@@ -3,7 +3,8 @@ import Faq from "../../../components/Faq.astro";
 import PageHead from "../../../components/PageHead.astro";
 import { applySteps } from "../../../lib/steps";
 import Base from "../../../layouts/Base.astro";
-import { PORTAL, intakes, programs } from "../../../lib/api";
+import { PORTAL, intakes, page, programs } from "../../../lib/api";
+import { faqFrom } from "../../../lib/faq";
 import {
   N,
   arrow,
@@ -12,6 +13,7 @@ import {
   count,
   fmtDate,
   href,
+  isArabic,
   type Lang,
   langPaths,
   num,
@@ -26,7 +28,7 @@ const lang = Astro.params.lang as Lang;
 const ar = lang === "ar";
 const L = (a: string, e: string) => (ar ? a : e);
 
-const [all, open] = await Promise.all([programs(), intakes()]);
+const [all, open, faqPage] = await Promise.all([programs(), intakes(), page("admissions/faq")]);
 const accepting = all.filter((p) => p.intake?.accepting);
 const cycle = accepting[0]?.intake ?? all.find((p) => p.intake)?.intake ?? null;
 const closes = accepting.length
@@ -54,7 +56,7 @@ const general = [...docs.values()].filter((d) => d.count === open.length);
 
 const steps = applySteps(lang);
 
-const faq = [
+const builtIn: [string, string][] = [
   [
     L("هل يمكن التقديم لأكثر من برنامج؟", "Can I apply to more than one programme?"),
     L(
@@ -84,6 +86,11 @@ const faq = [
     ),
   ],
 ];
+// The questions the site manager published (official page «admissions/faq»), else these; an
+// English page keeps its own while the published ones are in Arabic only.
+const published = faqPage ? faqFrom(faqPage.blocks) : [];
+const faq =
+  published.length && !(lang === "en" && isArabic(JSON.stringify(published))) ? published : builtIn;
 const jsonLd = faqLd(faq);
 const title = L("القبول", "Admission");
 const lead = L(

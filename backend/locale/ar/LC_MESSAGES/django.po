@@ -1925,3 +1925,15 @@ msgstr "لا يمكنك حذف هذا التسليم."
 
 msgid "The copy's files could not all be sent to Bunny; nothing was changed."
 msgstr "تعذّر إرسال كل ملفات النسخة إلى Bunny، فلم يتغيّر شيء."
+
+msgid "Links by network."
+msgstr "روابط حسب المنصة."
+
+msgid "A description."
+msgstr "وصف."
+
+msgid "At most 300 characters."
+msgstr "300 حرف على الأكثر."
+
+msgid "Use an https:// link."
+msgstr "استعمل رابطًا يبدأ بـ https://."

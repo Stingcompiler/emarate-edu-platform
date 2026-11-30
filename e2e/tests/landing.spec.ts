@@ -253,7 +253,10 @@ test("WhatsApp is one tap away, and parents have their own page", async ({ page 
     "مرحبًا، أستفسر عن:",
   );
   await page.getByRole("link", { name: "دليل وليّ الأمر" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("لأولياء الأمور");
+  // The guide is an official page the site manager writes and publishes (owner, 2026-11-30):
+  // its title and text (the demo's sample) show, and the fees still come from the programmes.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("دليل وليّ الأمر");
+  await expect(page.getByRole("heading", { name: "من يرعى الطلاب؟" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "كم تكلف الدراسة؟" })).toBeVisible();
   await page.goto(`${SITE}/ar/contact/`);
   await expect(page.getByText("ساعات العمل:")).toBeVisible();

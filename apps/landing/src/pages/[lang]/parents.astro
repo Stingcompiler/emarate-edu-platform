@@ -1,15 +1,18 @@
 ---
+import ArabicOnly from "../../components/ArabicOnly.astro";
+import Blocks from "../../components/Blocks.astro";
 import WhatsAppIcon from "../../components/WhatsAppIcon.astro";
 import { askAbout, whatsappUrl } from "../../lib/whatsapp";
 import PageHead from "../../components/PageHead.astro";
 import TrustStrip from "../../components/TrustStrip.astro";
 import Base from "../../layouts/Base.astro";
-import { PORTAL, departments, pages, programs, site } from "../../lib/api";
+import { PORTAL, departments, page, pages, programs, site } from "../../lib/api";
 import {
   type Lang,
   arrow,
   count,
   href,
+  isArabic,
   isolateNumbers,
   langPaths,
   money,
@@ -25,11 +28,15 @@ import {
  */
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
-const [s, all, depts, published] = await Promise.all([
+const [s, all, depts, published, guide] = await Promise.all([
   site(),
   programs(),
   departments(),
   pages().then((list) => new Set(list.map((p) => p.path))),
+  // The guide's own text, once the site manager publishes it (official page «parents»; owner,
+  // 2026-11-30: every word from the control panel): it takes the place of the built-in
+  // answers, and the fees, licence and programmes below still come from their own data.
+  page("parents"),
 ]);
 const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
 const official = (path: string) => (published.has(path) ? href(lang, `${path}/`) : null);
@@ -110,48 +117,53 @@ const answers: Answer[] = [
         },
       ]
     : []),
-  {
-    q: L("كيف أتابع طلب ابني أو ابنتي؟", "How do I follow an application?"),
-    a: L(
-      "التقديم إلكتروني بالكامل. تُتابع حالة الطلب في أي وقت برقمه المرجعي أو بالبريد الذي قُدّم به، بلا حساب أو زيارة.",
-      "Applying is entirely online. Follow the application any time with its reference number or the email it was made with — no account or visit.",
-    ),
-    links: [
-      [L("تابع الطلب", "Track the application"), `${PORTAL}/track`],
-      [L("خطوات القبول", "How to apply"), href(lang, "admissions/")],
-    ],
-  },
-  ...(official("student-life/affairs") || official("academics/student-guide")
-    ? [
+  ...(guide
+    ? []
+    : [
         {
-          q: L("من يرعى الطلاب؟", "Who looks after students?"),
+          q: L("كيف أتابع طلب ابني أو ابنتي؟", "How do I follow an application?"),
           a: L(
-            "شؤون الطلاب والإرشاد الأكاديمي، ودليل الطالب يشرح الحضور والامتحانات والخدمات.",
-            "Student affairs and academic advising; the student guide explains attendance, exams and services.",
+            "التقديم إلكتروني بالكامل. تُتابع حالة الطلب في أي وقت برقمه المرجعي أو بالبريد الذي قُدّم به، بلا حساب أو زيارة.",
+            "Applying is entirely online. Follow the application any time with its reference number or the email it was made with — no account or visit.",
           ),
           links: [
-            ...(official("student-life/affairs")
-              ? ([[L("شؤون الطلاب", "Student affairs"), official("student-life/affairs")!]] as [
-                  string,
-                  string,
-                ][])
-              : []),
-            ...(official("academics/student-guide")
-              ? ([[L("دليل الطالب", "Student guide"), official("academics/student-guide")!]] as [
-                  string,
-                  string,
-                ][])
-              : []),
+            [L("تابع الطلب", "Track the application"), `${PORTAL}/track`],
+            [L("خطوات القبول", "How to apply"), href(lang, "admissions/")],
           ],
         },
-      ]
-    : []),
+        ...(official("student-life/affairs") || official("academics/student-guide")
+          ? [
+              {
+                q: L("من يرعى الطلاب؟", "Who looks after students?"),
+                a: L(
+                  "شؤون الطلاب والإرشاد الأكاديمي، ودليل الطالب يشرح الحضور والامتحانات والخدمات.",
+                  "Student affairs and academic advising; the student guide explains attendance, exams and services.",
+                ),
+                links: [
+                  ...(official("student-life/affairs")
+                    ? ([
+                        [L("شؤون الطلاب", "Student affairs"), official("student-life/affairs")!],
+                      ] as [string, string][])
+                    : []),
+                  ...(official("academics/student-guide")
+                    ? ([
+                        [L("دليل الطالب", "Student guide"), official("academics/student-guide")!],
+                      ] as [string, string][])
+                    : []),
+                ],
+              },
+            ]
+          : []),
+      ]),
 ];
+const title = guide
+  ? pick(lang, guide.title_ar, guide.title_en)
+  : L("لأولياء الأمور", "For parents");
 ---
 
 <Base
   lang={lang}
-  title={L("لأولياء الأمور", "For parents")}
+  title={title}
   path="parents/"
   description={L(
     `ما يسأل عنه وليّ الأمر عن ${s.name_ar}: الاعتراف، والتكلفة، والبرامج، ومتابعة الطلب، ومن يُسأل.`,
@@ -160,11 +172,14 @@ const answers: Answer[] = [
 >
   <PageHead
     lang={lang}
-    title={L("لأولياء الأمور", "For parents")}
-    lead={L(
-      "إجابات مختصرة عمّا يسأل عنه وليّ الأمر قبل أن يطمئن، مع رابط إلى المصدر الرسمي لكل إجابة.",
-      "Short answers to what parents ask first, each linked to its official source.",
-    )}
+    title={title}
+    lead={
+      guide?.seo?.description ||
+      L(
+        "إجابات مختصرة عمّا يسأل عنه وليّ الأمر قبل أن يطمئن، مع رابط إلى المصدر الرسمي لكل إجابة.",
+        "Short answers to what parents ask first, each linked to its official source.",
+      )
+    }
     crumbs={[[L("لأولياء الأمور", "For parents"), "parents/"]]}
   />
   {/* On the subtle band, as on the home page, so the white figure cards stand out. */}
@@ -179,6 +194,13 @@ const answers: Answer[] = [
     />
   </div>
   <div class="mx-auto max-w-6xl px-4 py-10 lg:px-8">
+    {guide && (
+      <div class="mb-8 max-w-3xl">
+        <ArabicOnly lang={lang} when={isArabic(JSON.stringify(guide.blocks))}>
+          <Blocks blocks={guide.blocks} layout={guide.image_layout} />
+        </ArabicOnly>
+      </div>
+    )}
     <ul class="grid gap-3 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
       {answers.map((x) => (
         <li class="flex flex-col rounded-2xl border border-border-soft bg-surface p-5">

@@ -65,11 +65,25 @@ const canonical = new URL(href(lang, path), Astro.site);
 const alternate = (l: Lang) => new URL(href(l, path), Astro.site).toString();
 // Every page describes itself (review 2026-09-30: ~70 pages shared the college's name as
 // their description, so search results all looked alike).
-const desc =
+const desc = (
   description ||
   (title !== siteName
     ? `${title} — ${siteName}${s.tagline ? `. ${s.tagline}` : ""}`
-    : s.seo?.description || s.tagline || siteName);
+    : s.seo?.description || s.tagline || siteName)
+).replaceAll("{college}", siteName);
+// The college's pages on social networks, from the site settings (shown once set).
+const SOCIAL: Record<string, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  x: "X",
+  youtube: "YouTube",
+  linkedin: "LinkedIn",
+  tiktok: "TikTok",
+  telegram: "Telegram",
+};
+const social = Object.entries(s.social ?? {}).filter(
+  ([key, url]) => SOCIAL[key] && typeof url === "string" && url.startsWith("https://"),
+);
 // The logo the owner chose in the site settings, else the built-in mark.
 const logo = s.logo_url ? "/site-logo.webp" : "/favicon.svg";
 // A picture for WhatsApp/Facebook previews: the page's own, else the college's share image,
@@ -581,6 +595,20 @@ const ext = (external: boolean) => (external ? { rel: "noopener", target: "_blan
               </p>
             )}
           </address>
+          {social.length > 0 && (
+            <ul
+              class="mt-4 flex flex-wrap gap-x-4 gap-y-1"
+              aria-label={lang === "ar" ? "الكلية على الشبكات" : "The college online"}
+            >
+              {social.map(([key, url]) => (
+                <li>
+                  <a href={url} rel="noopener me" target="_blank" class="tap-44 hover:text-white">
+                    {SOCIAL[key]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <p class="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-semibold">
             <a href={`${PORTAL}/apply`} class="text-white hover:underline">
               {t(lang, "apply")}

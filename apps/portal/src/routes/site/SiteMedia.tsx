@@ -12,6 +12,7 @@ import {
   Notice,
   problemMessage,
   SectionLabel,
+  TextArea,
   WithSide,
   EmptyState,
 } from "../../components/ui";
@@ -444,6 +445,17 @@ function MenuRow({
 
 type Figure = { value: string; label_ar: string; label_en?: string };
 
+// The networks the site's footer links to (content.serializers.SiteSettingsSerializer.SOCIAL).
+const SOCIAL = [
+  ["facebook", "Facebook"],
+  ["instagram", "Instagram"],
+  ["x", "X"],
+  ["youtube", "YouTube"],
+  ["linkedin", "LinkedIn"],
+  ["tiktok", "TikTok"],
+  ["telegram", "Telegram"],
+] as const;
+
 function SiteSettingsForm() {
   const settings = useQuery({
     queryKey: ["site", "settings"],
@@ -457,7 +469,11 @@ function SiteSettingsForm() {
   });
   const [form, setForm] = useState({
     name_ar: "",
+    name_en: "",
     tagline: "",
+    hero_title_ar: "",
+    hero_title_en: "",
+    seo_description: "",
     email: "",
     phone: "",
     whatsapp_e164: "",
@@ -476,12 +492,17 @@ function SiteSettingsForm() {
     logo: "",
   });
   const [figures, setFigures] = useState<Figure[]>([]);
+  const [social, setSocial] = useState<Record<string, string>>({});
   useEffect(() => {
     const s = settings.data;
     if (s) {
       setForm({
         name_ar: s.name_ar ?? "",
+        name_en: s.name_en ?? "",
         tagline: s.tagline ?? "",
+        hero_title_ar: s.hero_title_ar ?? "",
+        hero_title_en: s.hero_title_en ?? "",
+        seo_description: ((s.seo ?? {}) as { description?: string }).description ?? "",
         email: s.email ?? "",
         phone: s.phone ?? "",
         whatsapp_e164: s.whatsapp_e164 ?? "",
@@ -500,14 +521,22 @@ function SiteSettingsForm() {
         logo: s.logo ?? "",
       });
       setFigures(((s.figures as Figure[] | undefined) ?? []).map((f) => ({ ...f })));
+      setSocial({ ...((s.social ?? {}) as Record<string, string>) });
     }
   }, [settings.data]);
   const toast = useToast();
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: async () => {
+      const { seo_description, ...fields } = form;
       const body = {
-        ...form,
+        ...fields,
+        seo: { description: seo_description.trim() },
+        social: Object.fromEntries(
+          Object.entries(social)
+            .map(([k, v]) => [k, v.trim()])
+            .filter(([, v]) => v),
+        ),
         founded_year: form.founded_year ? Number(form.founded_year) : null,
         hero_image: form.hero_image || null,
         share_image: form.share_image || null,
@@ -539,11 +568,68 @@ function SiteSettingsForm() {
               onChange={(e) => set({ name_ar: e.target.value })}
             />
             <Field
+              label="اسم الكلية بالإنجليزية"
+              dir="ltr"
+              value={form.name_en}
+              onChange={(e) => set({ name_en: e.target.value })}
+            />
+            <Field
               label="الشعار النصي"
               value={form.tagline}
               onChange={(e) => set({ tagline: e.target.value })}
             />
           </Card>
+        </div>
+        <div>
+          {/* Owner, 2026-11-30: every word of the site from here. */}
+          <SectionLabel>عنوان الصفحة الرئيسية — سطر أو سطران</SectionLabel>
+          <Card>
+            <TextArea
+              label="العنوان الرئيسي"
+              rows={2}
+              maxLength={160}
+              value={form.hero_title_ar}
+              placeholder={"ابدأ مستقبلك في كلية الإمارات،\nوقدّم من هاتفك في دقائق."}
+              onChange={(e) => set({ hero_title_ar: e.target.value })}
+            />
+            <TextArea
+              label="العنوان الرئيسي بالإنجليزية"
+              dir="ltr"
+              rows={2}
+              maxLength={160}
+              value={form.hero_title_en}
+              onChange={(e) => set({ hero_title_en: e.target.value })}
+            />
+          </Card>
+          <p className="mt-1.5 px-1 text-xs text-text-muted">
+            يُترك فارغًا للعنوان الافتراضي. كل سطر يظهر في سطر.
+          </p>
+        </div>
+        <div>
+          <SectionLabel>نتائج البحث ووسائل التواصل الاجتماعي</SectionLabel>
+          <Card>
+            <TextArea
+              label="وصف الموقع في نتائج البحث (حتى 300 حرف)"
+              rows={3}
+              maxLength={300}
+              value={form.seo_description}
+              placeholder="جملة أو جملتان: من الكلية، وما تقدّمه، وأين."
+              onChange={(e) => set({ seo_description: e.target.value })}
+            />
+            {SOCIAL.map(([key, label]) => (
+              <Field
+                key={key}
+                label={`${label} (https://…)`}
+                dir="ltr"
+                inputMode="url"
+                value={social[key] ?? ""}
+                onChange={(e) => setSocial((all) => ({ ...all, [key]: e.target.value }))}
+              />
+            ))}
+          </Card>
+          <p className="mt-1.5 px-1 text-xs text-text-muted">
+            تظهر الروابط في تذييل الموقع بعد حفظها؛ الفارغ لا يظهر.
+          </p>
         </div>
         <div>
           <SectionLabel>«الكوادر» — وصف قصير في الرئيسية وصفحة الكوادر</SectionLabel>

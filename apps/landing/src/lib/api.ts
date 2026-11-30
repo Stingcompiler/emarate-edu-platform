@@ -98,6 +98,9 @@ export type Site = {
   figures?: { value: string; label_ar: string; label_en?: string }[];
   office_hours_ar?: string;
   office_hours_en?: string;
+  /** The home page's headline, one line per line; blank shows the built-in promise. */
+  hero_title_ar?: string;
+  hero_title_en?: string;
   map_url?: string;
   staff_intro_ar?: string;
   staff_intro_en?: string;
@@ -369,8 +372,12 @@ export type PageRef = {
   title_en: string;
   updated_at: string;
 };
+/** Pages whose text shows inside another page and that have no address of their own: the
+ *  admissions questions (on the admissions page). Menus, the sitemap and the lists never link
+ *  them (a link would be a 404). */
+const INSIDE_ANOTHER = new Set(["admissions/faq"]);
 export const pages = async () => {
-  const refs = await get<PageRef[]>("pages", []);
+  const refs = (await get<PageRef[]>("pages", [])).filter((ref) => !INSIDE_ANOTHER.has(ref.path));
   if (!HIDE_SAMPLE) return refs;
   // A page made only of sample content is hidden (see lib/sample.mjs): drop it from the list too,
   // so menus, the sitemap and the about page never link to it.

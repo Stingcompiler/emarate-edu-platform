@@ -3,44 +3,45 @@ import type { Lang } from "./i18n";
 /**
  * What search results show for the listing pages (review 2026-11 R44): without one they fell
  * back to «title — college name», 41–64 characters, too short to say what the page holds.
- * Each stays within 70–170 characters (scripts/seo-check.mjs).
+ * Each stays within 70–170 characters (scripts/seo-check.mjs). «{college}» is the name in the
+ * site settings (owner, 2026-11-30: every word from the control panel), put in by Base.
  */
 const DESCRIPTIONS = {
   about: [
-    "عن كلية الإمارات للعلوم والتكنولوجيا: رسالتها ورؤيتها وأقسامها الأكاديمية وقيادتها.",
-    "About the Emirates College of Science and Technology: its mission, vision, academic departments and leadership.",
+    "عن {college}: رسالتها ورؤيتها وأقسامها الأكاديمية وقيادتها.",
+    "About {college}: its mission, vision, academic departments and leadership.",
   ],
   contact: [
-    "تواصل مع كلية الإمارات للعلوم والتكنولوجيا: العنوان والهاتف والبريد، ونموذج استفسار يصل إلى الجهة المختصة.",
-    "Contact the Emirates College of Science and Technology: address, phone, email and an enquiry form that reaches the right office.",
+    "تواصل مع {college}: العنوان والهاتف والبريد، ونموذج استفسار يصل إلى الجهة المختصة.",
+    "Contact {college}: address, phone, email and an enquiry form that reaches the right office.",
   ],
   programs: [
-    "برامج كلية الإمارات للعلوم والتكنولوجيا: الدرجة والمدة والساعات والرسوم وحالة التقديم لكل برنامج، مع البحث والتصفية.",
-    "Programmes at the Emirates College of Science and Technology: degree, duration, credit hours, fees and admission status for each.",
+    "برامج {college}: الدرجة والمدة والساعات والرسوم وحالة التقديم لكل برنامج، مع البحث والتصفية.",
+    "Programmes at {college}: degree, duration, credit hours, fees and admission status for each.",
   ],
   departments: [
-    "الأقسام الأكاديمية في كلية الإمارات للعلوم والتكنولوجيا: نبذة كل قسم وبرامجه وأعضاء هيئة التدريس فيه.",
-    "Academic departments of the Emirates College of Science and Technology: each department's overview, programmes and teaching staff.",
+    "الأقسام الأكاديمية في {college}: نبذة كل قسم وبرامجه وأعضاء هيئة التدريس فيه.",
+    "Academic departments of {college}: each department's overview, programmes and teaching staff.",
   ],
   announcements: [
-    "إعلانات كلية الإمارات للعلوم والتكنولوجيا الرسمية للطلاب والمتقدمين والزوار، مرتبة من الأحدث إلى الأقدم.",
-    "Official announcements from the Emirates College of Science and Technology for students, applicants and visitors, newest first.",
+    "إعلانات {college} الرسمية للطلاب والمتقدمين والزوار، مرتبة من الأحدث إلى الأقدم.",
+    "Official announcements from {college} for students, applicants and visitors, newest first.",
   ],
   calendar: [
-    "التقويم الأكاديمي لكلية الإمارات للعلوم والتكنولوجيا: مواعيد الفصول الدراسية والتسجيل والامتحانات والإجازات.",
-    "The academic calendar of the Emirates College of Science and Technology: term dates, registration, examinations and holidays.",
+    "التقويم الأكاديمي ل{college}: مواعيد الفصول الدراسية والتسجيل والامتحانات والإجازات.",
+    "The academic calendar of {college}: term dates, registration, examinations and holidays.",
   ],
   news: [
-    "أخبار كلية الإمارات للعلوم والتكنولوجيا: ما يجري في الأقسام من أنشطة وإنجازات، مرتبة من الأحدث إلى الأقدم.",
-    "News from the Emirates College of Science and Technology: what happens in its departments, activities and achievements, newest first.",
+    "أخبار {college}: ما يجري في الأقسام من أنشطة وإنجازات، مرتبة من الأحدث إلى الأقدم.",
+    "News from {college}: what happens in its departments, activities and achievements, newest first.",
   ],
   regulations: [
-    "اللوائح والأنظمة المنشورة في كلية الإمارات للعلوم والتكنولوجيا: الدراسة والامتحانات والسلوك الطلابي.",
-    "Published regulations of the Emirates College of Science and Technology: study, examinations and student conduct.",
+    "اللوائح والأنظمة المنشورة في {college}: الدراسة والامتحانات والسلوك الطلابي.",
+    "Published regulations of {college}: study, examinations and student conduct.",
   ],
   events: [
-    "فعاليات كلية الإمارات للعلوم والتكنولوجيا القادمة والسابقة، مع مواعيدها وأماكنها وتفاصيل كل فعالية.",
-    "Upcoming and past events at the Emirates College of Science and Technology, with the date, venue and details of each.",
+    "فعاليات {college} القادمة والسابقة، مع مواعيدها وأماكنها وتفاصيل كل فعالية.",
+    "Upcoming and past events at {college}, with the date, venue and details of each.",
   ],
 } as const;
 
