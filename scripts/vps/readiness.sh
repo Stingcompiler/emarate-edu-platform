@@ -90,8 +90,12 @@ say(failed == 0 and pending == 0, f"messages: {failed} failed, {pending} waiting
 ' 2>&1 | grep -E '^(ok|BAD|note) ' || no "the settings check could not run"
 
 part "the worker's schedule (beat)"
-sent=$(journalctl -u ecst-worker --since -1hour --no-pager -o cat 2>/dev/null | grep -c 'Scheduler: Sending due task')
-[ "$sent" -gt 0 ] && ok "beat sent $sent scheduled tasks in the last hour" || no "beat sent no scheduled task in the last hour"
+# Beat may run inside the worker or as its own service; either way the exams' minute task
+# (close_expired_attempts, every 60 s) reaches the worker — the surest sign the schedule runs.
+got=$(journalctl -u ecst-worker --since -10min --no-pager -o cat 2>/dev/null \
+  | grep -c 'close_expired_attempts.*received')
+[ "$got" -gt 0 ] && ok "schedule runs: the minute task arrived $got times in 10 minutes" \
+  || no "schedule: the minute task did not arrive in 10 minutes (is beat running?)"
 
 part "Bunny (a small probe file written, read, deleted)"
 manage check_bunny_storage >/dev/null 2>&1 && ok "both zones and both pull zones work" || no "check_bunny_storage failed"
