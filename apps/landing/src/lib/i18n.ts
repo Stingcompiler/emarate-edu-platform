@@ -62,8 +62,22 @@ const T = {
 export type Key = keyof typeof T;
 export const t = (lang: Lang, key: Key) => T[key][lang];
 export const dir = (lang: Lang) => (lang === "ar" ? "rtl" : "ltr");
-export const href = (lang: Lang, path = "") =>
-  `/${lang}/${path}`.replace(/\/+$/, "/").replace(/\/\/+/g, "/");
+/** One part of an address, encoded once: a code with a space («GRAD - MBA») or an Arabic slug
+ *  becomes a valid link; a part already encoded is left as it is. */
+const segment = (part: string) => {
+  try {
+    return encodeURIComponent(decodeURIComponent(part));
+  } catch {
+    return encodeURIComponent(part);
+  }
+};
+export const href = (lang: Lang, path = "") => {
+  const cut = path.search(/[?#]/);
+  const route = cut < 0 ? path : path.slice(0, cut);
+  const rest = cut < 0 ? "" : path.slice(cut);
+  const clean = `/${lang}/${route.split("/").map(segment).join("/")}`;
+  return clean.replace(/\/+$/, "/").replace(/\/\/+/g, "/") + rest;
+};
 /** True when the text is (or starts as) Arabic — an untranslated fallback on English pages. */
 export const isArabic = (text?: string | null) => !!text && /[\u0600-\u06FF]/.test(text);
 /** An admission cycle's name for the page's language: the college names cycles in Arabic
