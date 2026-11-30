@@ -31,7 +31,7 @@ export async function getStaticPaths() {
   const list = await pages();
   // These have their own page, which shows their text (about.astro, parents.astro, the
   // admissions page's questions); other pages live under p/.
-  const OWN = new Set(["about", "parents", "admissions/faq"]);
+  const OWN = new Set(["about", "parents"]);
   const official = list.filter((p) => !p.path.startsWith("p/") && !OWN.has(p.path));
   const full = await Promise.all(official.map((p) => loadPage(p.slug)));
   return LANGS.flatMap((lang) =>
