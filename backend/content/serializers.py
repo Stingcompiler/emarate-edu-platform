@@ -455,6 +455,8 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             "map_url",
             "staff_intro_ar",
             "staff_intro_en",
+            "hero_title_ar",
+            "hero_title_en",
             "hero_image",
             "hero_image_url",
             "hero_image_alt_ar",
@@ -494,6 +496,31 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
                 gettext("Use a portal path (/...) or an https:// link.")
             )
         return value
+
+    SOCIAL = ("facebook", "instagram", "x", "youtube", "linkedin", "tiktok", "telegram")
+
+    def validate_social(self, value):
+        """{network: https link} for the known networks; blank ones are dropped."""
+        if not isinstance(value, dict):
+            raise serializers.ValidationError(gettext("Links by network."))
+        clean = {}
+        for key in self.SOCIAL:
+            url = str(value.get(key, "") or "").strip()
+            if not url:
+                continue
+            if not url.startswith("https://") or len(url) > 300 or any(c.isspace() for c in url):
+                raise serializers.ValidationError({key: gettext("Use an https:// link.")})
+            clean[key] = url
+        return clean
+
+    def validate_seo(self, value):
+        """The description search results show for the site (one or two sentences)."""
+        if not isinstance(value, dict):
+            raise serializers.ValidationError(gettext("A description."))
+        description = " ".join(str(value.get("description", "") or "").split())
+        if len(description) > 300:
+            raise serializers.ValidationError(gettext("At most 300 characters."))
+        return {"description": description} if description else {}
 
     def validate_figures(self, value):
         """At most six {value, label_ar, label_en}; blank rows are dropped."""

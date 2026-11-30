@@ -98,6 +98,9 @@ export type Site = {
   figures?: { value: string; label_ar: string; label_en?: string }[];
   office_hours_ar?: string;
   office_hours_en?: string;
+  /** The home page's headline, one line per line; blank shows the built-in promise. */
+  hero_title_ar?: string;
+  hero_title_en?: string;
   map_url?: string;
   staff_intro_ar?: string;
   staff_intro_en?: string;

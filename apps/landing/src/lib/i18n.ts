@@ -42,7 +42,7 @@ const T = {
   // Administration as well as faculty since 2026-11-09 (owner).
   staffLead: {
     // Also the page's description: 70 characters or more (seo:check; review 2026-11-10, R64).
-    ar: "هيئة الإدارة وهيئة التدريس في كلية الإمارات للعلوم والتكنولوجيا، ومؤهلات أعضائها واهتماماتهم.",
+    ar: "هيئة الإدارة وهيئة التدريس في الكلية، ومؤهلات أعضائها واهتماماتهم البحثية وطرق التواصل معهم.",
     en: "The college's administration and faculty, with their degrees and interests.",
   },
   qualifications: { ar: "المؤهلات العلمية", en: "Qualifications" },

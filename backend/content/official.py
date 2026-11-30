@@ -145,6 +145,32 @@ OFFICIAL_PAGES: tuple[Official, ...] = (
             ("الطلاب الدوليون", "شروط القبول والتأشيرة والإقامة وجهة التواصل."),
         ),
     ),
+    # Shown on the admissions page in place of the built-in questions once published
+    # (owner, 2026-11-30: «جميع المحتوى من لوحة التحكم»).
+    Official(
+        "admissions/faq",
+        "أسئلة التقديم الشائعة",
+        "Admissions FAQ",
+        (
+            ("هل يمكنني التقديم لأكثر من برنامج؟", "الجواب كما تعتمده الكلية."),
+            ("ما شروط القبول؟", "أين يجدها المتقدم، وما يختلف بين البرامج."),
+            ("كيف أتابع طلبي؟", "الطريقة ومدة الرد."),
+            ("لمن أتوجه بسؤال آخر؟", "الجهة ووسيلة التواصل."),
+        ),
+    ),
+    # The parents' guide (/parents/): its text in place of the built-in answers once published;
+    # the fees, the licence and the programmes still come from their own data.
+    Official(
+        "parents",
+        "دليل وليّ الأمر",
+        "For parents",
+        (
+            ("كيف نتابع ابننا أو ابنتنا؟", "متابعة الطلب والدراسة والنتائج، ومن يُسأل."),
+            ("من يرعى الطلاب؟", "شؤون الطلاب والإرشاد ودليل الطالب."),
+            ("الرسوم والدفع", "ما يلزم وليّ الأمر معرفته عن الأقساط والمنح."),
+            ("التواصل مع الكلية", "الجهة والمواعيد ووسائل التواصل."),
+        ),
+    ),
     Official(
         "student-life/affairs",
         "شؤون الطلاب",

@@ -97,8 +97,14 @@ const homeDescription =
 // A short promise and how to act on it (UX review 2026-11-04); what is offered is the line
 // under it.
 const shortName = name.split(" ").slice(0, 2).join(" ");
-const heroLines =
-  lang === "ar"
+// The college's own headline from the site settings (owner, 2026-11-30), else the built-in one.
+const ownHeadline = (lang === "en" ? s.hero_title_en : s.hero_title_ar) ?? "";
+const heroLines = ownHeadline.trim()
+  ? ownHeadline
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+  : lang === "ar"
     ? [`ابدأ مستقبلك في ${shortName}،`, "وقدّم من هاتفك في دقائق."]
     : [`Start your future at ${shortName},`, "apply from your phone in minutes."];
 const heroSet = (format: "avif" | "webp") =>

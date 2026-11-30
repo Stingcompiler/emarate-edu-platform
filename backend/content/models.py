@@ -46,6 +46,10 @@ class SiteSettings(SingletonModel):
     # blank shows the built-in sentence.
     staff_intro_ar = models.CharField(max_length=300, blank=True)
     staff_intro_en = models.CharField(max_length=300, blank=True)
+    # The home page's headline (owner, 2026-11-30: «جميع المحتوى من لوحة التحكم»); one line per
+    # line. Blank shows the built-in promise.
+    hero_title_ar = models.CharField(max_length=160, blank=True)
+    hero_title_en = models.CharField(max_length=160, blank=True)
     hero_image = models.ForeignKey(
         "MediaAsset", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
