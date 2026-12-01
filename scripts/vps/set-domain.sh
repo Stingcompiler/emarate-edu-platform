@@ -62,7 +62,7 @@ say "DNS: $NEW, www.$NEW and portal.$NEW point at this server, IPv4 only"
 say "settings that name $OLD:"
 grep -E "^[A-Z_]+=.*$oldre" "$ENV" | cut -d= -f1 | grep -v '^DEFAULT_FROM_EMAIL$' | sed 's/^/  env: /' || true
 grep -E "^[A-Z_]+=.*$oldre" "$DEPLOY_ENV" | cut -d= -f1 | sed 's/^/  autodeploy: /' || true
-grep -nE "$oldre|SITE_NOINDEX" "$BUILD" | sed 's/=.*//; s/^/  build-site line /' || true
+grep -noE "[A-Z_]+=[^ ]*($oldre)|SITE_NOINDEX=" "$BUILD" | sed 's/=.*//; s/^/  build-site line /' || true
 say "  Caddy: $(grep -c "$oldre" "$CADDY") line(s)"
 grep -q '^DEFAULT_FROM_EMAIL=.*'"$oldre" "$ENV" && say "  (the sender address keeps $OLD: email on the new domain comes later)"
 links=$(sudo -u postgres psql -d ecst -At -c "
@@ -100,6 +100,17 @@ fi
 say "Caddy's new configuration is valid (not loaded yet)"
 
 # ─── 1–2. The platform's settings ───────────────────────────────────────────────────────
+# The site's build first: only the SITE_NOINDEX setting goes, wherever it stands (it may share a
+# line with SITE_URL); a line left with nothing but «export» goes too. Checked before anything
+# else is changed: SITE_URL must name the new domain.
+sed -i -E "s/$oldre/$NEW/g; s/[[:space:]]*SITE_NOINDEX=[^[:space:];]*//g; /^[[:space:]]*export[[:space:]]*;?[[:space:]]*$/d" "$BUILD"
+if ! grep -qE "SITE_URL=[\"']?https://$NEW" "$BUILD" || grep -q SITE_NOINDEX "$BUILD"; then
+  cp -p "$BUILD.before-$NEW-$stamp" "$BUILD"
+  cp -p "$CADDY.before-$NEW-$stamp" "$CADDY"
+  say "the site's build file is not as expected: it and Caddy are put back; nothing was changed"
+  exit 1
+fi
+sed -i "s/$oldre/$NEW/g" "$DEPLOY_ENV"
 
 python3 - "$ENV" "$OLD" "$NEW" <<'PY'
 import sys
@@ -122,8 +133,6 @@ for line in open(path, encoding="utf-8").read().splitlines():
     out.append(f"{key}{eq}{value}" if eq else line)
 open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
-sed -i "s/$oldre/$NEW/g" "$DEPLOY_ENV"
-sed -i "s/$oldre/$NEW/g; /SITE_NOINDEX/d" "$BUILD"
 say "1-2/5 settings moved to $NEW (the site will be indexed by search engines)"
 
 # ─── 3. Caddy loads the new configuration ────────────────────────────────────────────────
