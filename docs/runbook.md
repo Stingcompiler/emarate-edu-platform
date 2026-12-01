@@ -468,3 +468,18 @@ ssh -t <الخادم> 'sudo bash /tmp/set-bunny-storage.sh'
 ```bash
 sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend; /opt/ecst/venv/bin/python manage.py check_data'
 ```
+
+## 15. نقل المنصة إلى نطاقها (eust.edu.sd)
+
+قرار المالك (2026-12-01): `eust.edu.sd` هو النطاق الأساسي. سجلاته في Hostinger: `A` لـ `@` و`portal` إلى الخادم،
+و`www` يشير إلى `@`، **ولا سجل AAAA** (كان يرسل زوار IPv6 والتحقق من الشهادة إلى Hostinger). البريد (MX) باقٍ في Hostinger.
+
+```bash
+ssh <الخادم> 'sudo bash -s' < scripts/vps/set-domain.sh               # الخطة فقط
+ssh <الخادم> 'sudo bash -s -- --apply' < scripts/vps/set-domain.sh    # التنفيذ
+```
+
+يفحص Caddy الجديد قبل أي تغيير، ثم ينقل الإعدادات (يبقي العناوين القديمة مسموحة، ولا يغيّر عنوان المرسل)،
+ويرفع منع الفهرسة، ويعيد بناء الموقع والبوابة، ويحوّل العناوين القديمة تحويلًا دائمًا (301) إلى الصفحة نفسها
+في النطاق الجديد. نسخ الملفات قبل التغيير: `*.before-eust.edu.sd-<وقت>`. المشتركون في إشعارات الهاتف على
+العنوان القديم يفعّلونها من جديد على الجديد (الإشعارات مرتبطة بالعنوان).
