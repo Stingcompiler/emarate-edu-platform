@@ -29,10 +29,16 @@ failed=$(systemctl list-units 'ecst-*' --state=failed --no-legend --plain 2>/dev
 part "version"
 deployed=$(head -c 200 /opt/ecst/deployed/autodeploy 2>/dev/null | tr '\n' ' ')
 note "auto-deploy state: ${deployed:-none}"
-trouble=$(journalctl -u ecst-autodeploy --since -1day --no-pager -o cat 2>/dev/null \
+# Failures before the last successful deploy were fixed by it: only later ones count.
+since="-1day"
+if [ "$(cut -d' ' -f2 <<<"$deployed")" = deployed ]; then
+  at=$(date -d "$(cut -d' ' -f3 <<<"$deployed")" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || true)
+  [ -n "$at" ] && [ "$(date -d "$at" +%s)" -gt "$(date -d '1 day ago' +%s)" ] && since="$at"
+fi
+trouble=$(journalctl -u ecst-autodeploy --since "$since" --no-pager -o cat 2>/dev/null \
   | grep -Ei 'failed|error' | tail -3)
-[ -z "$trouble" ] && ok "auto-deploy: no failure in the last day" \
-  || { no "auto-deploy in the last day:"; printf '%s\n' "$trouble" | sed 's/^/      /'; }
+[ -z "$trouble" ] && ok "auto-deploy: no failure since $since" \
+  || { no "auto-deploy since $since:"; printf '%s\n' "$trouble" | sed 's/^/      /'; }
 
 part "the API"
 host=$(grep '^DJANGO_ALLOWED_HOSTS=' /opt/ecst/env | cut -d= -f2- | tr -d '"' | cut -d, -f1)
