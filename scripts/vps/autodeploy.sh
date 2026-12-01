@@ -20,6 +20,8 @@
 #
 # Check that a branch builds on the server without releasing or recording anything:
 #   sudo AUTODEPLOY_DRY_RUN=1 AUTODEPLOY_REF=<branch> /opt/ecst/bin/autodeploy
+# Build and release main again (CI must have passed on it), e.g. after the domain changed:
+#   sudo AUTODEPLOY_FORCE=1 /opt/ecst/bin/autodeploy
 set -euo pipefail
 exec 9>/run/ecst-autodeploy.lock
 flock -n 9 || exit 0 # a run is still going
@@ -71,8 +73,12 @@ if [ -n "$DRY_RUN" ]; then
   echo "Dry run: building ${sha:0:7} ($REF); nothing is released or recorded"
 else
   deployed=$(cut -d' ' -f1 /opt/ecst/deployed/backend 2>/dev/null || true)
-  [ -n "$deployed" ] && [[ "$sha" == "$deployed"* ]] && exit 0 # main is what runs
-  grep -q "^$sha " "$STATE" 2>/dev/null && exit 0                # tried already
+  # AUTODEPLOY_FORCE=1 builds and releases main again though it runs already: after a setting
+  # the builds read changed (scripts/vps/set-domain.sh — the portal's VITE_SITE_URL).
+  if [ -z "${AUTODEPLOY_FORCE:-}" ]; then
+    [ -n "$deployed" ] && [[ "$sha" == "$deployed"* ]] && exit 0 # main is what runs
+    grep -q "^$sha " "$STATE" 2>/dev/null && exit 0                # tried already
+  fi
   case "$(ci_state "$sha")" in
     success) ;;
     failure)
