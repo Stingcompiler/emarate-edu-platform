@@ -16,7 +16,8 @@
 # Each commit is tried once: /opt/ecst/deployed/autodeploy records "<commit> <result> <time>".
 # A failed build or release exits non-zero, so ecst-alert@ mails the operators; deploy that
 # commit by hand (scripts/deploy-vps.sh) or merge a fix. Settings: /opt/ecst/autodeploy.env
-# (VITE_SITE_URL, optional GITHUB_REPO); never in this public repository.
+# (VITE_SITE_URL, GITHUB_TOKEN for the private repository, optional GITHUB_REPO); never in the
+# repository. git reads the same token from the ecst user's credential store.
 #
 # Check that a branch builds on the server without releasing or recording anything:
 #   sudo AUTODEPLOY_DRY_RUN=1 AUTODEPLOY_REF=<branch> /opt/ecst/bin/autodeploy
@@ -52,21 +53,43 @@ fi
 as_ecst git -C "$REPO" fetch -q --depth 1 origin "$REF"
 sha=$(as_ecst git -C "$REPO" rev-parse FETCH_HEAD)
 
-# success | failure | pending: the required CI jobs on that commit.
+# success | failure | pending: the required CI jobs on that commit, from GitHub Actions. The
+# repository is private (owner, 2026-12-01): GITHUB_TOKEN (autodeploy.env, a read-only token for
+# this repository: Contents and Actions; scripts/vps/set-github-access.sh) goes in a header from
+# Python's environment — never on a command line, where sudo's log or ps would show it.
 ci_state() {
-  curl -fsS -m 20 -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/$GITHUB_REPO/commits/$1/check-runs?per_page=100" |
-    python3 -c '
-import json, sys
-required = set(json.loads(sys.argv[1]))
-runs = {r["name"]: r for r in json.load(sys.stdin)["check_runs"]}
-if not required <= runs.keys() or any(runs[n]["status"] != "completed" for n in required):
+  GITHUB_TOKEN="${GITHUB_TOKEN:-}" python3 - "$GITHUB_REPO" "$1" "$REQUIRED" <<'PY'
+import json, os, sys, urllib.request
+
+repo, sha, required = sys.argv[1], sys.argv[2], set(json.loads(sys.argv[3]))
+
+
+def get(path):
+    request = urllib.request.Request(
+        "https://api.github.com" + path,
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "ecst-autodeploy"},
+    )
+    if os.environ.get("GITHUB_TOKEN"):
+        request.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+try:
+    jobs = {}
+    for run in get(f"/repos/{repo}/actions/runs?head_sha={sha}&per_page=20")["workflow_runs"]:
+        for job in get(f"/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]:
+            jobs.setdefault(job["name"], job)  # the newest run's first
+except Exception:
+    print("pending")  # GitHub unreachable: next time
+    sys.exit()
+if not required <= jobs.keys() or any(jobs[n]["status"] != "completed" for n in required):
     print("pending")
-elif all(runs[n]["conclusion"] == "success" for n in required):
+elif all(jobs[n]["conclusion"] == "success" for n in required):
     print("success")
 else:
     print("failure")
-' "$REQUIRED"
+PY
 }
 
 if [ -n "$DRY_RUN" ]; then
