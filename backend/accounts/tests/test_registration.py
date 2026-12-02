@@ -2,6 +2,8 @@
 
 import pytest
 from django.core import mail
+from django.db import IntegrityError
+from django.db.models.query import QuerySet
 
 from accounts.models import RegistrationRequest, User
 from accounts.rbac import Role
@@ -194,6 +196,60 @@ def test_registered_student_cannot_register_twice(api, django_capture_on_commit_
     assert response.status_code == 409
     assert response.data["code"] == "already_registered"
     assert mail.outbox == []
+
+
+def test_unrelated_integrity_failure_is_not_reported_as_an_existing_account(
+    api, django_capture_on_commit_callbacks, student, monkeypatch
+):
+    request_id = _start(
+        api, django_capture_on_commit_callbacks, "26-IT-0001", "أحمد محمد علي", "a@x.test"
+    )
+    assert api().post(VERIFY, {"request_id": request_id, "code": last_code()}).status_code == 200
+    other = User.objects.create_user(email="other@x.test", password=PASSWORD)
+    create_user = User.objects.create_user
+
+    def conflicting_public_id(**kwargs):
+        return create_user(public_id=other.public_id, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(User.objects, "create_user", conflicting_public_id)
+        with pytest.raises(IntegrityError):
+            api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+
+    student.refresh_from_db()
+    assert student.user_id is None
+    assert not User.objects.filter(email="a@x.test").exists()
+    assert RegistrationRequest.objects.get(public_id=request_id).status == "verified"
+    # A failed insert leaves the verified request usable after the underlying issue is fixed.
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+    assert response.status_code == 201
+
+
+def test_email_insert_race_still_reports_email_taken(
+    api, django_capture_on_commit_callbacks, student, monkeypatch
+):
+    request_id = _start(
+        api, django_capture_on_commit_callbacks, "26-IT-0001", "أحمد محمد علي", "a@x.test"
+    )
+    assert api().post(VERIFY, {"request_id": request_id, "code": last_code()}).status_code == 200
+    other = User.objects.create_user(email="a@x.test", password=PASSWORD)
+    original_first = QuerySet.first
+
+    def before_concurrent_insert(queryset):
+        # Model the email lookup just before another transaction creates that account.
+        return None if queryset.model is User else original_first(queryset)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(QuerySet, "first", before_concurrent_insert)
+        response = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+
+    assert response.status_code == 409
+    assert response.data["code"] == "email_taken"
+    student.refresh_from_db()
+    assert student.user_id is None
+    assert User.objects.get(email="a@x.test").pk == other.pk
+    assert RegistrationRequest.objects.get(public_id=request_id).status == "verified"
 
 
 REPORT = "/api/public/registration/report"
@@ -779,3 +835,50 @@ def test_the_approvers_hear_of_the_first_report_on_an_account(
     )
     assert notified.count() == 1
     assert api(manager).get(REPORTS, {"status": "open"}).data["count"] == 5
+
+
+def test_a_left_behind_student_account_is_taken_back(
+    api, django_capture_on_commit_callbacks, student, make_user
+):
+    """Owner, 2026-12-02: after every step the last one said «the email is used», though no one
+    used it — the student's earlier account, whose record had been deleted, still held it. A
+    student-only account no record holds is the student's again: new password, this record."""
+    from accounts.models import IdentityReport
+
+    old = make_user(Role.STUDENT, email="ahmed@college.test")
+    old.full_name_ar = "اسم قديم"
+    old.save(update_fields=["full_name_ar"])
+    request_id = _start(
+        api, django_capture_on_commit_callbacks, "26-IT-0001", "أحمد محمد علي", "ahmed@college.test"
+    )
+    assert api().post(VERIFY, {"request_id": request_id, "code": last_code()}).status_code == 200
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+    assert response.status_code == 201, response.data
+    student.refresh_from_db()
+    old.refresh_from_db()
+    assert student.user_id == old.pk and old.full_name_ar == student.full_name_ar
+    assert (
+        api().post(LOGIN, {"identifier": "ahmed@college.test", "password": PASSWORD}).status_code
+        == 200
+    )
+
+    # Not a staff member's account, nor one stopped after an impersonation report.
+    staff = make_user(Role.TEACHER, email="t@x.test")
+    stopped = make_user(Role.STUDENT, email="s@x.test")
+    IdentityReport.objects.create(
+        student_record=student,
+        account=stopped,
+        contact_email="victim@x.test",
+        status=IdentityReport.Status.UPHELD,
+    )
+    student.user = None
+    student.save(update_fields=["user"])
+    for email in ("t@x.test", "s@x.test"):
+        request_id = _start(
+            api, django_capture_on_commit_callbacks, "26-IT-0001", "أحمد محمد علي", email
+        )
+        api().post(VERIFY, {"request_id": request_id, "code": last_code()})
+        refused = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+        assert refused.status_code == 409 and refused.data["code"] == "email_taken"
+    assert staff.is_active

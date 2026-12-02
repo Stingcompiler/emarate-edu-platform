@@ -40,7 +40,7 @@ class Regulation(PublicIdModel, TimestampedModel):
         help_text="The version this one supersedes when published.",
     )
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
 
     class Meta:
@@ -97,7 +97,7 @@ class StudentCase(PublicIdModel, TimestampedModel):
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
     published_to_student = models.BooleanField(default=False)
     opened_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
 
     class Meta:
@@ -120,7 +120,9 @@ class StudentCaseEvent(models.Model):
     case = models.ForeignKey(StudentCase, on_delete=models.CASCADE, related_name="events")
     kind = models.CharField(max_length=10, choices=Kind.choices)
     note = models.TextField(blank=True)
-    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -146,7 +148,7 @@ class MisconductReport(PublicIdModel, TimestampedModel):
         "students.StudentRecord", on_delete=models.PROTECT, related_name="misconduct_reports"
     )
     reported_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     evidence = models.TextField()
     attempt = models.ForeignKey(

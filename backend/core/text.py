@@ -3,6 +3,11 @@
 import re
 import unicodedata
 
+from django.utils.translation import gettext_lazy
+
+# Shown where an author's account was deleted: what it made stays (owner, 2026-12-02).
+DELETED_ACCOUNT = gettext_lazy("Deleted account")
+
 _DIACRITICS = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭ]")
 _TATWEEL = "ـ"
 _FOLD = str.maketrans(

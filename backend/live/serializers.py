@@ -2,6 +2,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from academic.models import CourseOffering
+from core.text import DELETED_ACCOUNT
 from organization.models import Program
 
 from .models import LiveSession
@@ -15,7 +16,9 @@ class LiveSessionSerializer(serializers.ModelSerializer):
         queryset=Program.objects.all(), required=False, allow_null=True
     )
     join_url = serializers.URLField(write_only=True, required=False)
-    host_name = serializers.CharField(source="host.full_name_ar", read_only=True)
+    host_name = serializers.CharField(
+        source="host.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     course_code = serializers.CharField(source="offering.course.code", read_only=True, default=None)
     course_name = serializers.CharField(
         source="offering.course.name_ar", read_only=True, default=None

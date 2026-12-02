@@ -92,7 +92,7 @@ class ResultImportBatch(PublicIdModel, TimestampedModel):
     )
     term = models.ForeignKey("academic.Term", on_delete=models.PROTECT, related_name="+")
     uploaded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     status = models.CharField(max_length=12, choices=Status.choices)
     detected_columns = models.JSONField(default=list)
@@ -163,7 +163,7 @@ class AcademicResult(TimestampedModel):
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
     published_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     import_batch = models.ForeignKey(
         ResultImportBatch, on_delete=models.PROTECT, related_name="results"
@@ -192,14 +192,14 @@ class ResultCorrection(PublicIdModel, TimestampedModel):
 
     result = models.ForeignKey(AcademicResult, on_delete=models.PROTECT, related_name="corrections")
     requested_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     old = models.JSONField(default=dict)
     new = models.JSONField(default=dict)
     reason = models.TextField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     decided_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.TextField(blank=True)
@@ -242,7 +242,7 @@ class TermResultRelease(TimestampedModel):
     )
     is_visible = models.BooleanField(default=True)
     released_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
 
     class Meta:

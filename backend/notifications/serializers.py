@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from django.utils.translation import gettext
 from rest_framework import serializers
 
+from core.text import DELETED_ACCOUNT
+
 from .models import Category, Channel, HRNotice, Notification, NotificationRecipient
 
 
@@ -171,8 +173,12 @@ class HRNoticeSerializer(serializers.ModelSerializer):
     teacher = serializers.SlugRelatedField(
         slug_field="public_id", queryset=get_user_model().objects.all()
     )
-    teacher_name = serializers.CharField(source="teacher.full_name_ar", read_only=True)
-    sent_by = serializers.CharField(source="sent_by.full_name_ar", read_only=True)
+    teacher_name = serializers.CharField(
+        source="teacher.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
+    sent_by = serializers.CharField(
+        source="sent_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     subject = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
     term_name = serializers.CharField(source="term.name_ar", read_only=True, default=None)
 

@@ -96,13 +96,13 @@ class StudentImportBatch(PublicIdModel, TimestampedModel):
     file_name = models.CharField(max_length=255)
     file = models.FileField(upload_to="imports/students/%Y/%m/")
     uploaded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     status = models.CharField(max_length=12, choices=Status.choices)
     summary = models.JSONField(default=dict)
     committed_at = models.DateTimeField(null=True, blank=True)
     committed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
 
     class Meta:

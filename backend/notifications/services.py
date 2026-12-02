@@ -70,8 +70,9 @@ def send(
 def notify(
     users, *, category, title, body="", action_url="", channels=None, kind=Notification.Kind.SYSTEM
 ) -> Notification | None:
-    """A system notification to specific users (automatic events)."""
-    ids = sorted({str(u.public_id) for u in users})
+    """A system notification to specific users (automatic events). A deleted account (an author
+    that is gone, owner 2026-12-02) is skipped."""
+    ids = sorted({str(u.public_id) for u in users if u is not None})
     if not ids:
         return None
     notification = Notification.objects.create(

@@ -731,3 +731,23 @@ def test_the_portal_shows_a_small_copy_of_the_logo(api, site, make_user):
     image = Image.open(io.BytesIO(response.content))
     assert image.format == "WEBP" and image.size == (128, 128) and image.mode == "RGBA"
     assert len(response.content) < len(buffer.getvalue()) // 10
+
+
+def test_a_deleted_teachers_announcement_stays(api, classroom, users):
+    """Owner, 2026-12-02: an account is deleted whatever it did; what it made stays, its author
+    shown as «حساب محذوف»."""
+    body = {
+        "scope": "offering",
+        "scope_id": classroom.offering.pk,
+        "audience": "students",
+        "title": "تأجيل المحاضرة",
+        "body": "<p>غدًا</p>",
+    }
+    created = api(classroom.teacher).post(A, body, format="json")
+    api(classroom.teacher).post(f"{A}/{created.data['public_id']}/publish")
+    admin = users[Role.SYSTEM_ADMIN]
+    gone = api(admin).delete(f"/api/v1/users/{classroom.teacher.public_id}")
+    assert gone.status_code == 204, gone.data
+    listed = api(classroom.student).get(A).data["results"]
+    assert [a["title"] for a in listed] == ["تأجيل المحاضرة"]
+    assert listed[0]["author"] == "حساب محذوف"

@@ -72,7 +72,7 @@ class InquiryMessage(models.Model):
     inquiry = models.ForeignKey(Inquiry, on_delete=models.CASCADE, related_name="messages")
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="+",
@@ -94,7 +94,7 @@ class InquiryStatusHistory(models.Model):
     from_status = models.CharField(max_length=18, blank=True)
     to_status = models.CharField(max_length=18)
     by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     note = models.CharField(max_length=300, blank=True)
     at = models.DateTimeField(auto_now_add=True)
