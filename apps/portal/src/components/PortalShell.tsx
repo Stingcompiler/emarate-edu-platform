@@ -9,6 +9,7 @@ import { navFor } from "../lib/nav";
 import { AppShell, Badge } from "./AppShell";
 import { ConnectivityBar } from "./ConnectivityBar";
 import { InstallHint } from "./InstallHint";
+import { InstallPopup } from "./InstallPopup";
 import { PushPrompt } from "./PushPrompt";
 import { Avatar, Notice } from "./ui";
 
@@ -86,6 +87,8 @@ export function PortalShell(props: Props) {
           {me.data && (pathname === "/" || pathname === "/me") && (
             <div className="mt-6 space-y-3">
               {pathname === "/" && <PushPrompt />}
+              {/* Owner 2026-12-02: the install asked on the home screen, for everyone. */}
+              {pathname === "/" && <InstallPopup />}
               {(me.data.student || hasRole(me.data, "teacher", "ta")) && <InstallHint />}
             </div>
           )}
