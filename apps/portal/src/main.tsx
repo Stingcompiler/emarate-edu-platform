@@ -18,6 +18,7 @@ import { MaintenanceGate } from "./components/MaintenanceGate";
 import { QueryErrorBanner } from "./components/QueryErrorBanner";
 import { ROUTE_ACCESS } from "./lib/access";
 import { queryClient } from "./lib/queryClient";
+import { listenForInstallOffer } from "./lib/install";
 
 /**
  * Pages load on demand, one chunk each (review 2026-10-04 D2: one 1 MB bundle held every
@@ -375,6 +376,9 @@ createRoot(root).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Before anything is lazy-loaded: the browser offers to install only once, on load.
+listenForInstallOffer();
 
 if ("serviceWorker" in navigator) {
   // In development the worker handles push only (no caching next to Vite's HMR).

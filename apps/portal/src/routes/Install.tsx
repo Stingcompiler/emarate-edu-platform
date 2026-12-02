@@ -1,15 +1,11 @@
 import { BellRing, CloudDownload, Share, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { PortalShell } from "../components/PortalShell";
 import { Segmented } from "../components/motion";
 import { Button, Card, Notice } from "../components/ui";
+import { install, useInstallOffer } from "../lib/install";
 import { isStandalone } from "../lib/push";
-
-type InstallPrompt = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: string }>;
-};
 
 const STEPS = {
   ios: [
@@ -39,22 +35,9 @@ export function Install() {
   const [platform, setPlatform] = useState<"ios" | "android">(
     /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : "android",
   );
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
-  const [installed, setInstalled] = useState(isStandalone());
-
-  useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setPrompt(event as InstallPrompt);
-    };
-    const onInstalled = () => setInstalled(true);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
+  // The browser's offer is kept from the app's start (lib/install.ts): it comes once, on load.
+  const { offer, installed: justInstalled } = useInstallOffer();
+  const installed = justInstalled || isStandalone();
 
   return (
     <PortalShell title="تثبيت التطبيق" back={{ label: "الإعدادات", to: "/settings" }}>
@@ -121,17 +104,16 @@ export function Install() {
                   </li>
                 ))}
               </ol>
-              {platform === "android" && prompt && (
-                <Button
-                  className="mt-2 w-full"
-                  onClick={async () => {
-                    await prompt.prompt();
-                    if ((await prompt.userChoice).outcome === "accepted") setInstalled(true);
-                    setPrompt(null);
-                  }}
-                >
+              {platform === "android" && offer && (
+                <Button className="mt-2 w-full" onClick={() => void install()}>
                   تثبيت التطبيق
                 </Button>
+              )}
+              {platform === "android" && !offer && (
+                <p className="mt-2 text-xs leading-relaxed text-text-muted">
+                  لا يظهر زر التثبيت؟ افتح الرابط في Chrome نفسه لا من داخل واتساب أو فيسبوك، ثم من
+                  قائمة ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
+                </p>
               )}
               {platform === "ios" && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-text-muted">
