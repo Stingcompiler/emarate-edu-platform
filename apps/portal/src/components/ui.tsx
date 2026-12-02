@@ -299,7 +299,13 @@ export function AuthLayout({
       <div className="lg:grid lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <main className="flex min-h-[calc(100dvh-4rem)] flex-col px-5 pb-6 pt-8 sm:px-8 lg:px-16 lg:pt-10">
           <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col lg:justify-center">
-            <img src={logo} alt="" width={64} height={64} className="size-16 rounded-full object-contain" />
+            <img
+              src={logo}
+              alt=""
+              width={64}
+              height={64}
+              className="size-16 rounded-full object-contain"
+            />
             <h1 className="mt-5 text-2xl font-bold text-text">{title}</h1>
             {subtitle && <p className="mt-1 text-sm leading-6 text-text-muted">{subtitle}</p>}
             <div className="mt-7">{children}</div>
