@@ -24,7 +24,7 @@ test("an admin resets a password and the account must choose its own", async ({
   // The account's own browser: the old password is gone, the temporary one leads to the change page.
   const owner = await (await browser.newContext()).newPage();
   await owner.goto("/login");
-  await owner.getByLabel("الرقم الجامعي أو البريد").fill("events@demo.ecst.test");
+  await owner.getByLabel("رقم النظام أو البريد").fill("events@demo.ecst.test");
   await owner.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await owner.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(owner.getByText("غير صحيحة")).toBeVisible();

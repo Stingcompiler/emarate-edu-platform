@@ -211,7 +211,7 @@ class ResultViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
         writer = csv.writer(response)
         writer.writerow(
             [
-                "الرقم الجامعي",
+                "رقم النظام",
                 "الاسم",
                 "رمز المقرر",
                 "المقرر",

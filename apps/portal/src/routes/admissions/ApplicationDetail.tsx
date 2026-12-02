@@ -402,7 +402,7 @@ export function ApplicationDetail() {
                         onClick={() => act.mutate("register")}
                         disabled={act.isPending}
                       >
-                        تحويل إلى طالب وإصدار الرقم الجامعي
+                        تحويل إلى طالب وإصدار رقم النظام
                       </Button>
                     </>
                   )}

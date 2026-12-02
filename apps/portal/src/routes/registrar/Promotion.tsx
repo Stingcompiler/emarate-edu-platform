@@ -98,8 +98,8 @@ export function Promotion() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث بالاسم أو الرقم الجامعي"
-            aria-label="بحث بالاسم أو الرقم الجامعي"
+            placeholder="بحث بالاسم أو رقم النظام"
+            aria-label="بحث بالاسم أو رقم النظام"
             className="min-h-10 min-w-0 flex-1 rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-sm"
           />
           <Picker

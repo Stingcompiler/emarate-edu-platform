@@ -7,7 +7,7 @@ export const PASSWORD = process.env.DEMO_PASSWORD ?? "e2e-pass-2026";
 /** Sign in through the real login form (cookies + CSRF exactly as in production). */
 export async function signIn(page: Page, identifier: string) {
   await page.goto("/login");
-  await page.getByLabel("الرقم الجامعي أو البريد").fill(identifier);
+  await page.getByLabel("رقم النظام أو البريد").fill(identifier);
   await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 }); // a busy machine signs in slowly

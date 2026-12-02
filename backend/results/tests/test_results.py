@@ -13,7 +13,7 @@ from notifications.models import Notification
 from results.models import AcademicResult, GradingScale, TermResultRelease
 
 URL = "/api/v1/result-imports"
-HEADER = "الرقم الجامعي,رمز المقرر,الدرجة,التقدير,الحالة"
+HEADER = "رقم النظام,رمز المقرر,الدرجة,التقدير,الحالة"
 
 
 @pytest.fixture

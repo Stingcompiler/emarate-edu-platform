@@ -129,8 +129,8 @@ export function DepartmentStudents() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="بحث بالاسم أو الرقم الجامعي"
-          aria-label="بحث بالاسم أو الرقم الجامعي"
+          placeholder="بحث بالاسم أو رقم النظام"
+          aria-label="بحث بالاسم أو رقم النظام"
           className="min-h-10 w-full rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-sm"
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -281,7 +281,7 @@ export function DepartmentStudents() {
               )}
               {[
                 [
-                  "الرقم الجامعي",
+                  "رقم النظام",
                   <bdi key="n" className="num">
                     {s.university_number}
                   </bdi>,

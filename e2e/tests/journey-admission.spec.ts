@@ -73,7 +73,7 @@ test("an application goes from the visitor to a student record, and the visitor 
   ).toBeVisible();
 
   // Registered: the page shows the new university number, and the record carries it.
-  await desk.getByRole("button", { name: "تحويل إلى طالب وإصدار الرقم الجامعي" }).click();
+  await desk.getByRole("button", { name: "تحويل إلى طالب وإصدار رقم النظام" }).click();
   const number = desk
     .getByText(/^\d{2}-[A-Z]+-\d{4}$/)
     .locator("visible=true")
@@ -81,7 +81,7 @@ test("an application goes from the visitor to a student record, and the visitor 
   await expect(number).toBeVisible();
   const universityNumber = (await number.textContent())!.trim();
   await desk.goto("/students");
-  await desk.getByLabel("بحث بالاسم أو الرقم الجامعي").fill(universityNumber);
+  await desk.getByLabel("بحث بالاسم أو رقم النظام").fill(universityNumber);
   await expect(desk.getByText(name).locator("visible=true").first()).toBeVisible();
   await expect(
     desk
