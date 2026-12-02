@@ -119,7 +119,8 @@
 /* Warm (owner, 2026-10-30; redone 2026-11-11 — owner: «الوضع الدافئ سيئ»): the first version
    was a dim grey-brown that read as muddy. Now a warm paper — cream surfaces, a dark brown ink —
    softer than the white of light mode without going dark: the reading mode phones call "warm".
-   Chosen only from the theme switch, never automatic. The college's navy header, blue and single
+   Chosen from the theme switch; the installed app opens in it until another is chosen (owner,
+   2026-12-02). The college's navy header, blue and single
    red are the light mode's own: 4.55:1 at the least (blue on --color-neutral-soft). Every ink on
    every warm ground keeps 4.5:1 — apps/portal/src/lib/warm-contrast.test.ts computes them all,
    and a11y.spec «warm mode keeps AA contrast» audits the pages. */

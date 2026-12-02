@@ -257,7 +257,13 @@ function Preview({ title, body, urgent }: { title: string; body: string; urgent:
   return (
     <div className="rounded-2xl bg-navy-800 p-3">
       <div className="flex gap-3 rounded-xl bg-surface/95 p-3 shadow-sm">
-        <img src={LOGO_ICON} alt="" width={36} height={36} className="size-9 rounded-lg bg-white" />
+        <img
+          src={LOGO_ICON}
+          alt=""
+          width={36}
+          height={36}
+          className="size-9 rounded-full bg-white"
+        />
         <div className="min-w-0 flex-1">
           <p className="flex justify-between text-xs text-text-muted">
             <span>بوابة الكلية{urgent ? " · عاجل" : ""}</span>

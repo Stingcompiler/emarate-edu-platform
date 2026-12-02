@@ -86,7 +86,7 @@ function Unavailable({ onRetry }: { onRetry: () => void }) {
 export function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center bg-bg-subtle" aria-busy="true">
-      <img src={LOGO_ICON} alt="" width={64} height={64} className="size-16 rounded-2xl" />
+      <img src={LOGO_ICON} alt="" width={64} height={64} className="size-16 rounded-full" />
     </div>
   );
 }

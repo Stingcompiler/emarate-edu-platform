@@ -178,7 +178,13 @@ const ext = (external: boolean) => (external ? { rel: "noopener", target: "_blan
           href={href(lang)}
           class="flex min-h-11 min-w-0 items-center gap-2 text-sm font-bold text-text"
         >
-          <img src={logo} alt="" width="32" height="32" class="size-8 rounded-md object-contain" />
+          <img
+            src={logo}
+            alt=""
+            width="32"
+            height="32"
+            class="size-8 rounded-full object-contain"
+          />
           {/* The full name needs the room of a wide screen: from 1024 the menu shares the
               floating bar with it (cut off at exactly 1024 otherwise). */}
           <span class="truncate sm:hidden lg:inline xl:hidden">{shortName}</span>
@@ -553,7 +559,7 @@ const ext = (external: boolean) => (external ? { rel: "noopener", target: "_blan
               width="36"
               height="36"
               loading="lazy"
-              class="size-9 rounded-md bg-white object-contain p-0.5"
+              class="size-9 rounded-full bg-white object-contain p-0.5"
             />
             {siteName}
           </p>

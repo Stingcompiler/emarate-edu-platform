@@ -56,7 +56,13 @@ export function VisitorNav() {
       <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-4 lg:px-8">
         {/* Visitors came from the college's site: its name takes them back (review 🟢). */}
         <a href={SITE_URL} className="flex min-w-0 items-center gap-2 hover:opacity-80">
-          <img src={logo} alt="" width={32} height={32} className="size-8 object-contain" />
+          <img
+            src={logo}
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 rounded-full object-contain"
+          />
           <span className="truncate text-sm font-bold text-text sm:hidden">كلية الإمارات</span>
           <span className="hidden truncate text-sm font-bold text-text sm:inline">
             كلية الإمارات للعلوم والتكنولوجيا

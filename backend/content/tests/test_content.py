@@ -731,3 +731,31 @@ def test_the_portal_shows_a_small_copy_of_the_logo(api, site, make_user):
     image = Image.open(io.BytesIO(response.content))
     assert image.format == "WEBP" and image.size == (128, 128) and image.mode == "RGBA"
     assert len(response.content) < len(buffer.getvalue()) // 10
+
+
+def test_the_logo_is_cut_out_of_its_paper():
+    """Owner, 2026-12-02 («أصلح تصميم اللوقو»): a round emblem on a white rectangle, with a faint
+    watermark under it, becomes the emblem alone — no white box on the warm or dark modes."""
+    from PIL import Image, ImageDraw
+
+    from content.portal_icons import cut_out
+
+    paper = Image.new("RGB", (400, 460), "white")
+    draw = ImageDraw.Draw(paper)
+    draw.ellipse((50, 40, 350, 340), outline=(31, 58, 120), width=12)  # the emblem's ring
+    draw.rectangle((150, 150, 250, 250), fill=(31, 58, 120))
+    draw.rectangle((160, 400, 240, 420), fill=(230, 230, 230))  # a faint watermark below
+    logo = cut_out(paper)
+    assert abs(logo.width - 300) <= 12 and abs(logo.height - 300) <= 12  # trimmed to the ring
+    alpha = logo.getchannel("A")
+    assert alpha.getpixel((0, 0)) == 0 and alpha.getpixel((logo.width - 1, logo.height - 1)) == 0
+    assert alpha.getpixel((logo.width // 2, logo.height // 2)) == 255  # the paper inside stays
+
+    square = Image.new("RGB", (300, 200), "white")
+    ImageDraw.Draw(square).rectangle((20, 20, 280, 180), fill=(31, 58, 120))
+    tile = cut_out(square)  # not round: a rounded rectangle, its corners filled
+    assert tile.getchannel("A").getpixel((tile.width // 2, 2)) == 255
+
+    transparent = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(transparent).rectangle((50, 60, 150, 140), fill=(31, 58, 120, 255))
+    assert cut_out(transparent).size == (101, 81)  # its own transparency: only trimmed
