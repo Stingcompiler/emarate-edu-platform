@@ -75,7 +75,7 @@ def test_a_department_results_file_finds_each_students_own_course(
     Enrollment.objects.create(offering=in_b, student_record=make_student(diploma, "26-B-1"))
     body = {
         "file": csv_upload(
-            "r.csv", "الرقم الجامعي,رمز المقرر,الدرجة", "26-A-1,GEN1,70", "26-B-1,GEN1,80"
+            "r.csv", "رقم النظام,رمز المقرر,الدرجة", "26-A-1,GEN1,70", "26-B-1,GEN1,80"
         ),
         "term": term.pk,
         "department": it_dept.pk,

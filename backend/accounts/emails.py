@@ -57,8 +57,8 @@ def registered_elsewhere(to: str, used: str) -> None:
     """To the college's address for a student whose record got an account with another email."""
     _send(
         to,
-        "أُنشئ حساب على رقمك الجامعي — بوابة كلية الإمارات",
-        f"أُنشئ حساب طالب على رقمك الجامعي بالبريد {_mask(used)}.\n\n"
+        "أُنشئ حساب على رقم النظام الخاص بك — بوابة كلية الإمارات",
+        f"أُنشئ حساب طالب على رقم النظام الخاص بك بالبريد {_mask(used)}.\n\n"
         "إن كنت أنت فلا تفعل شيئًا. وإن لم تكن أنت فأبلغ عن انتحال من صفحة إنشاء الحساب: "
         f"{settings.PORTAL_BASE_URL}/register",
     )
@@ -69,7 +69,7 @@ def account_moved(to: str, university_number: str, program: str) -> None:
     _send(
         to,
         "انتقل حسابك إلى برنامجك الجديد — بوابة كلية الإمارات",
-        f"انتقل حسابك إلى برنامج «{program}» برقمك الجامعي الجديد {university_number}.\n"
+        f"انتقل حسابك إلى برنامج «{program}» برقم النظام الجديد {university_number}.\n"
         "ادخل بهذا الرقم أو ببريدك وكلمة المرور التي اخترتها الآن. سجل مرحلتك السابقة محفوظ "
         "لدى الكلية ولا يظهر في حسابك.\n\n"
         "إن لم تكن أنت من فعل ذلك فراجع شؤون الطلاب فورًا.",
@@ -101,7 +101,7 @@ def account_move_rejected(to: str, program: str, reason: str = "") -> None:
 def identity_report_decided(to: str, upheld: bool, reason: str = "") -> None:
     if upheld:
         body = (
-            "راجع القسم بلاغك وأوقف الحساب الذي أُنشئ على رقمك الجامعي.\n"
+            "راجع القسم بلاغك وأوقف الحساب الذي أُنشئ على رقم النظام الخاص بك.\n"
             f"يمكنك الآن إنشاء حسابك: {settings.PORTAL_BASE_URL}/register"
         )
     else:

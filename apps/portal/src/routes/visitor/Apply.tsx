@@ -1098,7 +1098,7 @@ function Success({ app }: { app: Application }) {
         {[
           "يراجع مسجل القسم الطلب، وقد يطلب مستندًا إضافيًا برسالة على البريد.",
           "تتابع الحالة بلا حساب من «متابعة طلبي» ببريدك ورمز تحقق.",
-          "عند القبول يصلك رقمك الجامعي ورابط تفعيل حسابك.",
+          "عند القبول يصلك رقم النظام ورابط تفعيل حسابك.",
         ].map((t, i) => (
           <li key={t} className="flex gap-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">

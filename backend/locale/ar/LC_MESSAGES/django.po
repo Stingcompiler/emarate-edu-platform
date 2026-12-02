@@ -155,13 +155,13 @@ msgid ""
 "An account on this university number is waiting for the department's "
 "approval. If it is not yours, report it."
 msgstr ""
-"على هذا الرقم الجامعي حساب ينتظر اعتماد القسم. إن لم يكن حسابك فأبلغ عن "
+"على رقم النظام هذا حساب ينتظر اعتماد القسم. إن لم يكن حسابك فأبلغ عن "
 "انتحال."
 
 #: accounts/services.py:122
 msgid ""
 "This university number already has an account. If it is not yours, report it."
-msgstr "هذا الرقم الجامعي مرتبط بحساب. إن لم يكن حسابك فأبلغ عن انتحال."
+msgstr "رقم النظام هذا مرتبط بحساب. إن لم يكن حسابك فأبلغ عن انتحال."
 
 #: accounts/services.py:168
 msgid "Too many attempts. Start the registration again."
@@ -211,7 +211,7 @@ msgstr "حسابك بانتظار الموافقة."
 
 #: accounts/services.py:667
 msgid "Incorrect email/university number or password."
-msgstr "البريد أو الرقم الجامعي أو كلمة المرور غير صحيحة."
+msgstr "البريد أو رقم النظام أو كلمة المرور غير صحيحة."
 
 #: accounts/services.py:738
 msgid "Change your own password from your settings."
@@ -428,7 +428,7 @@ msgstr "%(field)s: اختر من يعبئ هذا الحقل."
 #, python-format
 msgid "%(field)s: the university number is filled by the college."
 msgstr ""
-"%(field)s: الرقم الجامعي يعبئه موظف التسجيل؛ اجعله «للموظفين» أو «يُتاح "
+"%(field)s: رقم النظام يعبئه موظف التسجيل؛ اجعله «للموظفين» أو «يُتاح "
 "للمتقدم»."
 
 #: admissions/services.py:265
@@ -606,7 +606,7 @@ msgstr "ليست من حقول الموظفين في هذه الاستمارة: 
 
 #: admissions/services.py:932
 msgid "The student is registered: change the number on the student record."
-msgstr "الطالب مسجَّل: عدّل رقمه الجامعي من سجل الطالب."
+msgstr "الطالب مسجَّل: عدّل رقم النظام من سجل الطالب."
 
 #: admissions/services.py:943
 #, python-format
@@ -615,7 +615,7 @@ msgstr "لا يزيد على %(n)s حرفًا."
 
 #: admissions/services.py:955 admissions/services.py:1013
 msgid "This university number is already in use."
-msgstr "هذا الرقم الجامعي مستخدم."
+msgstr "رقم النظام هذا مستخدم."
 
 #: admissions/services.py:960
 msgid "Only fields marked for release can be released."
@@ -623,7 +623,7 @@ msgstr "لا يُتاح للمتقدم إلا ما عُلِّم «يُتاح ل�
 
 #: admissions/services.py:1009
 msgid "Enter the university number first."
-msgstr "أدخل الرقم الجامعي أولًا."
+msgstr "أدخل رقم النظام أولًا."
 
 #: admissions/services.py:1050
 msgid "Only the head registrar registers applicants."
@@ -1457,7 +1457,7 @@ msgstr "%(field)s: مطلوب"
 
 #: results/importer.py:71
 msgid "university_number: no such student"
-msgstr "الرقم الجامعي: لا يوجد طالب بهذا الرقم"
+msgstr "رقم النظام: لا يوجد طالب بهذا الرقم"
 
 #: results/importer.py:75
 #, python-format
@@ -1470,7 +1470,7 @@ msgstr "رمز المقرر: خارج قسمك"
 
 #: results/importer.py:85
 msgid "university_number: not enrolled in this course"
-msgstr "الرقم الجامعي: الطالب غير مسجل في هذه المادة"
+msgstr "رقم النظام: الطالب غير مسجل في هذه المادة"
 
 #: results/importer.py:89
 msgid "status: use pass/fail/absent/withdrawn/incomplete"
@@ -1656,7 +1656,7 @@ msgstr "الطالب في هذه الحالة بالفعل."
 
 #: students/importer.py:40
 msgid "University number"
-msgstr "الرقم الجامعي"
+msgstr "رقم النظام"
 
 #: students/importer.py:41
 msgid "Name in Arabic"
@@ -1748,7 +1748,7 @@ msgstr "تاريخ الميلاد: استخدم YYYY-MM-DD أو DD/MM/YYYY"
 
 #: students/importer.py:343
 msgid "university_number: duplicated in this file"
-msgstr "الرقم الجامعي: مكرر في هذا الملف"
+msgstr "رقم النظام: مكرر في هذا الملف"
 
 #: students/promotion.py:40
 msgid "There is no current term."
@@ -1768,7 +1768,7 @@ msgstr "هذا الحقل مطلوب."
 
 #: students/services.py:78 students/services.py:83 students/services.py:105
 msgid "This number is already in use."
-msgstr "هذا الرقم الجامعي مستخدم لطالب آخر."
+msgstr "رقم النظام هذا مستخدم لطالب آخر."
 
 #: students/services.py:102
 msgid "The student has activated an account with it."

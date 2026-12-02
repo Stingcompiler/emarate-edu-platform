@@ -1,6 +1,6 @@
 """Results file import: parse → validate → preview (docs/05 §8.4).
 
-Columns (Arabic or English): university number, course code, optional
+Columns (Arabic or English): system number (رقم النظام), course code, optional
 section, score, optional letter, optional status. Each row must name a
 student enrolled in that course's offering for the batch's term.
 """
@@ -21,7 +21,9 @@ from .models import AcademicResult, GradingScale, ResultImportBatch, ResultImpor
 
 HEADERS = {
     "university_number": "university_number",
-    "الرقم الجامعي": "university_number",
+    # The portal says «رقم النظام» only (owner, 2026-12-02): the old name is gone.
+    "رقم النظام": "university_number",
+    "system number": "university_number",
     "course_code": "course_code",
     "course": "course_code",
     "رمز المقرر": "course_code",

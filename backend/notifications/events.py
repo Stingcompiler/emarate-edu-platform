@@ -124,7 +124,7 @@ def account_move_approved(user, record) -> None:
         [user],
         category=Category.ACCOUNT,
         title="اعتُمد نقل حسابك إلى برنامجك الجديد",
-        body=f"{record.program.name_ar} · رقمك الجامعي {record.university_number}",
+        body=f"{record.program.name_ar} · رقم النظام {record.university_number}",
         action_url="/",
         channels=["inapp"],
     )

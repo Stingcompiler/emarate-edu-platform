@@ -168,7 +168,7 @@ export function StudentForm({
           )}
         </label>
         <Field
-          label="الرقم الجامعي"
+          label="رقم النظام"
           dir="ltr"
           value={f.university_number}
           placeholder={student ? undefined : "يُصدر تلقائيًا إن تُرك فارغًا"}

@@ -33,7 +33,7 @@ test("a head asks to delete two students and the system admin approves it", asyn
     expect(made.status, JSON.stringify(made.json)).toBe(201);
   }
   await page.goto("/department/students");
-  await page.getByLabel("بحث بالاسم أو الرقم الجامعي").fill(`طلب حذف ${tag}`);
+  await page.getByLabel("بحث بالاسم أو رقم النظام").fill(`طلب حذف ${tag}`);
   for (const n of [1, 2]) await page.getByLabel(`تحديد طلب حذف ${tag} ${n}`).check();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),

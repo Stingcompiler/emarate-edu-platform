@@ -56,7 +56,7 @@ def test_import_reads_the_semester(api, head, it_program, make_student):
     make_student(it_program, "26-IT-0002", level=1)  # semester 1
     make_student(it_program, "26-IT-0003", level=1)
     file = _csv(
-        "الرقم الجامعي,الاسم,رمز البرنامج,المستوى,الفصل الدراسي",
+        "رقم النظام,الاسم,رمز البرنامج,المستوى,الفصل الدراسي",
         "26-IT-0001,أحمد,BIT,1,الثاني",
         "26-IT-0002,منى,BIT,1,2",
         "26-IT-0003,علي,BIT,1,",
@@ -89,7 +89,7 @@ def test_bulk_enroll_takes_the_students_in_the_terms_semester(
 def test_import_reads_the_plans_semester_number(api, head, it_program):
     """Owner, 2026-11-07: semesters run 1–10 through the programme; level 2 holds 3 and 4."""
     file = _csv(
-        "الرقم الجامعي,الاسم,رمز البرنامج,المستوى,الفصل الدراسي",
+        "رقم النظام,الاسم,رمز البرنامج,المستوى,الفصل الدراسي",
         "26-IT-0011,أحمد,BIT,2,3",
         "26-IT-0012,منى,BIT,2,الرابع",
         "26-IT-0013,علي,BIT,3,الفصل الخامس",

@@ -39,7 +39,7 @@ test("the system admin picks the students a search shows and deletes them", asyn
     expect(made.status, JSON.stringify(made.json)).toBe(201);
   }
   await page.goto("/students");
-  await page.getByLabel("بحث بالاسم أو الرقم الجامعي").fill(`للحذف ${tag}`);
+  await page.getByLabel("بحث بالاسم أو رقم النظام").fill(`للحذف ${tag}`);
   const bar = page.locator("[data-bulk-delete]");
   await expect(bar.getByRole("button", { name: /تحديد كل نتائج التصفية \(2\)/ })).toBeVisible();
   await bar.getByRole("button", { name: /تحديد كل نتائج التصفية/ }).click();

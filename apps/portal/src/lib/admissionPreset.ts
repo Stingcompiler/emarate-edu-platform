@@ -241,7 +241,7 @@ export const ADMISSION_PRESET: FormSchema = {
               key: "university_number",
               ltr: true,
               type: "text",
-              label: "الرقم الجامعي",
+              label: "رقم النظام",
               help: "يدخله موظف التسجيل بعد إتمام إجراءات القبول.",
               ...release,
               ...half,

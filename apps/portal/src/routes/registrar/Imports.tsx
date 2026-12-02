@@ -40,7 +40,7 @@ type Summary = {
 // (owner, 2026-12-02) — what a student types to register; the programme by its name, its code
 // is found from it.
 const TEMPLATE = [
-  "الرقم الجامعي",
+  "رقم النظام",
   "الاسم",
   "البرنامج",
   "المستوى",
@@ -135,7 +135,7 @@ export function StudentImports() {
             <FileUp size={28} aria-hidden />
             {upload.isPending ? "يُتحقق من الملف…" : "اختر ملف .xlsx أو .csv"}
             <span className="text-xs">
-              المطلوب: الرقم الجامعي، الاسم، البرنامج (اسمه كما في الهيكل، ويُضاف رمزه تلقائيًا).
+              المطلوب: رقم النظام، الاسم، البرنامج (اسمه كما في الهيكل، ويُضاف رمزه تلقائيًا).
               اختياري: المستوى (إن تُرك فالمستوى 1 للجديد)، الفصل الدراسي (رقمه في الخطة 1–10؛ إن
               تُرك فالفصل الحالي)، البريد… يُتحقق منها قبل أي تغيير.
             </span>
@@ -298,7 +298,7 @@ function ImportDetailBody({ id }: { id: string }) {
                   <tr>
                     {[
                       "#",
-                      "الرقم الجامعي",
+                      "رقم النظام",
                       "الاسم",
                       "البرنامج",
                       "المستوى والفصل",

@@ -27,7 +27,7 @@ PATH = {
 NUMBER = {
     "key": "university_number",
     "type": "text",
-    "label": "الرقم الجامعي",
+    "label": "رقم النظام",
     "audience": "release",
 }
 
@@ -139,7 +139,7 @@ def test_conditions_name_an_applicant_answer_and_state_it():
 
 
 def test_the_university_number_is_never_an_applicant_field():
-    field = {"key": "university_number", "type": "text", "label": "الرقم الجامعي"}
+    field = {"key": "university_number", "type": "text", "label": "رقم النظام"}
     assert services.check_schema(_form(PATH, field))
     assert services.check_schema(_form(PATH, NUMBER)) == []
 
