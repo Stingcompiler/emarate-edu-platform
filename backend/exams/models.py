@@ -45,7 +45,7 @@ class Exam(PublicIdModel, TimestampedModel):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     reminder_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
 
     class Meta:
@@ -160,7 +160,7 @@ class StudentAnswer(models.Model):
     marks_awarded = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     needs_manual = models.BooleanField(default=False)
     graded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     graded_at = models.DateTimeField(null=True, blank=True)
 

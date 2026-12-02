@@ -3,6 +3,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from accounts import rbac
+from core.text import DELETED_ACCOUNT
 from organization.models import Program
 
 from .models import StudentImportBatch, StudentImportRow, StudentRecord
@@ -112,7 +113,9 @@ class ImportUploadSerializer(serializers.Serializer):
 
 
 class ImportBatchSerializer(serializers.ModelSerializer):
-    uploaded_by = serializers.CharField(source="uploaded_by.full_name_ar", read_only=True)
+    uploaded_by = serializers.CharField(
+        source="uploaded_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
 
     class Meta:
         model = StudentImportBatch

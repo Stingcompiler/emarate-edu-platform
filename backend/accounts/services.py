@@ -18,7 +18,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F, ProtectedError, RestrictedError
+from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -173,6 +173,67 @@ def verify_registration(request: RegistrationRequest, code: str) -> None:
     request.save(update_fields=["status", "verified_at", "updated_at"])
 
 
+def _left_behind(account: User) -> bool:
+    """A student's account that no record holds any more: its record was deleted, or the
+    student was removed and added again (owner, 2026-12-02: registering said «the email is
+    used» though nobody used it). Only an account that was nothing but a student's, and not
+    one stopped after an impersonation report."""
+    if account.is_staff or account.is_superuser:
+        return False
+    if not rbac.roles_of(account) <= {Role.STUDENT}:
+        return False
+    if StudentRecord.objects.filter(user=account).exists():
+        return False
+    return not IdentityReport.objects.filter(
+        account=account, status=IdentityReport.Status.UPHELD
+    ).exists()
+
+
+def _take_back(account: User, record_: StudentRecord, password: str, needs_approval: bool) -> User:
+    """The student's left-behind account, for their record: the code just sent to this inbox
+    proves it is theirs, so it takes the new password and the record's name, and starts as a
+    new account would — active now, or waiting for the department with no role yet."""
+    account.set_password(password)
+    account.full_name_ar = record_.full_name_ar
+    account.full_name_en = record_.full_name_en
+    account.is_active = not needs_approval
+    account.must_change_password = False
+    account.save(
+        update_fields=[
+            "password",
+            "full_name_ar",
+            "full_name_en",
+            "is_active",
+            "must_change_password",
+        ]
+    )
+    _revoke_refresh_tokens(account)
+    RoleAssignment.objects.filter(user=account).delete()  # given again with the approval
+    return account
+
+
+def _new_student_account(
+    request: RegistrationRequest, record_: StudentRecord, password: str, needs_approval: bool
+) -> User:
+    try:
+        # Roll back the failed insert before checking for an email race. Other integrity
+        # failures must reach error logging, not claim an account exists.
+        with transaction.atomic():
+            return User.objects.create_user(
+                email=request.email,
+                password=password,
+                full_name_ar=record_.full_name_ar,
+                full_name_en=record_.full_name_en,
+                is_active=not needs_approval,
+            )
+    except IntegrityError:
+        if not User.objects.filter(email=request.email).exists():
+            raise
+        raise Conflict(
+            gettext("This email is already used by another account."), code="email_taken"
+        ) from None
+
+
 def complete_registration(request: RegistrationRequest, password: str) -> str:
     """Step 3. Creates the account, active at once or pending approval, or moves a graduate's
     own account to this record. Returns ``"active"``, ``"pending_approval"`` or ``"moved"``."""
@@ -209,23 +270,15 @@ def complete_registration(request: RegistrationRequest, password: str) -> str:
                 code="pending_approval",
             )
         existing = User.objects.select_for_update().filter(email=request.email).first()
-        if existing is not None:
+        if existing is not None and not _left_behind(existing):
             # A graduate's own inbox on a new record (the master's): the account moves.
             return _request_move(
                 request, locked, existing, password, official_email, needs_approval
             )
-        try:
-            user = User.objects.create_user(
-                email=request.email,
-                password=password,
-                full_name_ar=locked.full_name_ar,
-                full_name_en=locked.full_name_en,
-                is_active=not needs_approval,
-            )
-        except IntegrityError:
-            raise Conflict(
-                gettext("This email is already used by another account."), code="email_taken"
-            ) from None
+        if existing is not None:
+            user = _take_back(existing, locked, password, needs_approval)
+        else:
+            user = _new_student_account(request, locked, password, needs_approval)
         locked.user = user
         locked.save(update_fields=["user", "updated_at"])
         if not needs_approval:
@@ -1044,41 +1097,27 @@ def revoke_role(meta: RequestMeta, assignment: RoleAssignment) -> None:
 
 
 def delete_account(meta: RequestMeta, user: User) -> None:
-    """Delete an account that never did anything: an invitation sent by mistake, a duplicate, a
-    test. An account anything points at (the audit log, content, grades…) cannot go, because
-    those records must keep their author: it is disabled instead (docs/03: nothing with a
-    history is deleted)."""
+    """Delete an account, whatever it did (owner, 2026-12-02: «يجب أن يكون الحذف متاحًا حتى لو
+    كان مرتبطًا بأي نشاط، يبقى النشاط محفوظًا»). What it made stays — lectures, grades, files,
+    messages, the audit log — with its author shown as a deleted account; its own settings,
+    roles and sessions go with it. A student's record stays and is free to register again.
+    The log entry keeps who the account was (email, name, roles)."""
     if not rbac.can(meta.actor, "users.delete"):
         raise PermissionDenied()
     if user.pk == meta.actor.pk:
         raise PermissionDenied(gettext("You cannot delete your own account."))
+    _not_above(meta.actor, user)
     snapshot = {
         "email": user.email,
         "name": user.full_name_ar,
         "roles": sorted(rbac.roles_of(user)),
     }
-    from audit.models import AuditLog
-
-    history = Conflict(
-        gettext(
-            "This account has a history (records, grades or log entries): "
-            "disable it instead of deleting it."
-        ),
-        code="has_history",
-    )
-    # The log no longer holds its actors by a constraint (a student is deleted with everything,
-    # owner 2026-11-15, core.deletions): an account that acted is still not «made by mistake».
-    if AuditLog.objects.filter(actor=user).exists():
-        raise history
-    try:
-        with transaction.atomic():
-            # The log entry first: it is a plain record (the target is text, not a link), so
-            # it survives the account it names; it rolls back with the delete if that fails.
-            record(meta, "account.delete", user, old=snapshot)
-            user.delete()
-            _site_staff_changed()
-    except (ProtectedError, RestrictedError):
-        raise history from None
+    with transaction.atomic():
+        # The log entry first: it is a plain record (the target is text, not a link), so it
+        # survives the account it names; it rolls back with the delete if that fails.
+        record(meta, "account.delete", user, old=snapshot)
+        user.delete()
+        _site_staff_changed()
 
 
 def rename_account(

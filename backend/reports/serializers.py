@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from academic.models import OfferingInstructor
+from core.text import DELETED_ACCOUNT
 from notifications.serializers import HRNoticeSerializer
 
 from .models import ReportSnapshot
@@ -246,7 +247,9 @@ class AffairsReportSerializer(S.Serializer):
 
 
 class ReportSnapshotListSerializer(S.ModelSerializer):
-    created_by_name = S.CharField(source="created_by.full_name_ar", read_only=True)
+    created_by_name = S.CharField(
+        source="created_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
 
     class Meta:
         model = ReportSnapshot

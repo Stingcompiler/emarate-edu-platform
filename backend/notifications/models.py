@@ -34,7 +34,7 @@ class Notification(PublicIdModel, TimestampedModel):
 
     sender = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="+",
@@ -134,10 +134,14 @@ class HRNotice(PublicIdModel, TimestampedModel):
         OTHER = "other", "أخرى"
 
     teacher = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="hr_notices"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="hr_notices",
     )
     sent_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     subject = models.CharField(max_length=160)
     body = models.TextField(max_length=4000)

@@ -164,7 +164,7 @@ class OfferingInstructor(TimestampedModel):
         CourseOffering, on_delete=models.CASCADE, related_name="instructors"
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="teaching"
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="teaching"
     )
     role = models.CharField(max_length=10, choices=Kind.choices)
 

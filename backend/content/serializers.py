@@ -2,6 +2,8 @@ from django.utils.translation import gettext
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from core.text import DELETED_ACCOUNT
+
 from .models import (
     Announcement,
     DeletionRequest,
@@ -143,7 +145,9 @@ class PageSerializer(serializers.ModelSerializer):
 
 
 class DeletionRequestSerializer(serializers.ModelSerializer):
-    requested_by_name = serializers.CharField(source="requested_by.full_name_ar", read_only=True)
+    requested_by_name = serializers.CharField(
+        source="requested_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     decided_by_name = serializers.CharField(
         source="decided_by.full_name_ar", read_only=True, default=None
     )
@@ -197,7 +201,9 @@ class DeletionDecisionSerializer(serializers.Serializer):
 class AnnouncementSerializer(serializers.ModelSerializer):
     cover = CoverField()
     cover_url = serializers.SerializerMethodField()
-    author = serializers.CharField(source="created_by.full_name_ar", read_only=True)
+    author = serializers.CharField(
+        source="created_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     mine = serializers.SerializerMethodField()
     deletion_pending = serializers.SerializerMethodField()
 

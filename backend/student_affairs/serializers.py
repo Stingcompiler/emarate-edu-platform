@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from academic.models import CourseOffering
+from core.text import DELETED_ACCOUNT
 from exams.models import ExamAttempt
 from files.models import StoredFile
 from files.serializers import StoredFileSerializer
@@ -51,7 +52,7 @@ class StudentBriefSerializer(serializers.ModelSerializer):
 
 
 class CaseEventSerializer(serializers.ModelSerializer):
-    by = serializers.CharField(source="by.full_name_ar", read_only=True)
+    by = serializers.CharField(source="by.full_name_ar", read_only=True, default=DELETED_ACCOUNT)
 
     class Meta:
         model = StudentCaseEvent
@@ -136,7 +137,9 @@ class ReportSerializer(serializers.ModelSerializer):
     )
     student = StudentBriefSerializer(source="student_record", read_only=True)
     course_code = serializers.CharField(source="offering.course.code", read_only=True)
-    reported_by = serializers.CharField(source="reported_by.full_name_ar", read_only=True)
+    reported_by = serializers.CharField(
+        source="reported_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     case = serializers.SlugRelatedField(slug_field="public_id", read_only=True)
     attempt = serializers.SlugRelatedField(
         slug_field="public_id", queryset=ExamAttempt.objects.all(), required=False, allow_null=True

@@ -39,7 +39,9 @@ class LiveSession(PublicIdModel, TimestampedModel):
     join_url_encrypted = models.TextField(help_text="Encrypted at rest (core.crypto).")
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
-    host = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.SCHEDULED)
     recording_url = models.URLField(blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True, editable=False)

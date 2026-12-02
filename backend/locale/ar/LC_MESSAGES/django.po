@@ -1944,3 +1944,6 @@ msgstr "300 حرف على الأكثر."
 
 msgid "Use an https:// link."
 msgstr "استعمل رابطًا يبدأ بـ https://."
+
+msgid "Deleted account"
+msgstr "حساب محذوف"

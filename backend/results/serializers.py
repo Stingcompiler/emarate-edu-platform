@@ -2,6 +2,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from academic.models import Term
+from core.text import DELETED_ACCOUNT
 from organization.models import Department, Program
 
 from .models import (
@@ -28,7 +29,9 @@ class ResultUploadSerializer(serializers.Serializer):
 
 
 class ResultBatchSerializer(serializers.ModelSerializer):
-    uploaded_by = serializers.CharField(source="uploaded_by.full_name_ar", read_only=True)
+    uploaded_by = serializers.CharField(
+        source="uploaded_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     term_name = serializers.CharField(source="term.name_ar", read_only=True)
     program_name = serializers.CharField(source="program.name_ar", read_only=True, default=None)
     department_name = serializers.CharField(
@@ -113,7 +116,9 @@ class CorrectionRequestSerializer(serializers.Serializer):
 
 class CorrectionSerializer(serializers.ModelSerializer):
     result = ResultSerializer(read_only=True)
-    requested_by = serializers.CharField(source="requested_by.full_name_ar", read_only=True)
+    requested_by = serializers.CharField(
+        source="requested_by.full_name_ar", read_only=True, default=DELETED_ACCOUNT
+    )
     decided_by = serializers.CharField(
         source="decided_by.full_name_ar", read_only=True, default=None
     )

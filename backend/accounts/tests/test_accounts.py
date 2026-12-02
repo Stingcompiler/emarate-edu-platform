@@ -58,13 +58,19 @@ def test_role_counts_follow_what_the_caller_may_grant(api, users):
     assert head["counts"] == {Role.REGISTRAR: 1}
 
 
-def test_the_admin_deletes_an_unused_account(api, users, make_user):
-    """Owner request 2026-10-13: the system admin deletes an account nothing points at (made by
-    mistake); one with a history is refused, because its records keep their author."""
+def test_the_admin_deletes_an_account_and_its_work_stays(api, users, make_user):
+    """Owner request 2026-10-13: the system admin deletes an account. Owner, 2026-12-02: even one
+    with a history — «يجب أن يكون الحذف متاحًا حتى لو كان مرتبطًا بأي نشاط، يبقى النشاط محفوظًا»."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
     from accounts.models import User
     from accounts.rbac import Role
     from audit.models import AuditLog
     from audit.services import RequestMeta, record
+    from content.models import MediaAsset
 
     admin = users[Role.SYSTEM_ADMIN]
     client = api(admin)
@@ -78,21 +84,27 @@ def test_the_admin_deletes_an_unused_account(api, users, make_user):
     entry = AuditLog.objects.get(action="account.delete")
     assert entry.actor_id == admin.pk and entry.old["email"] == unused.email
 
-    # An account with a history (here: it acted in the audit log) is not deleted; disable it.
-    worked = make_user(Role.HR)
+    # An account with a history goes too; what it did stays, without its author.
+    worked = make_user(Role.SITE_MANAGER)
     record(RequestMeta(actor=worked), "something.done", worked)
-    refused = client.delete(f"/api/v1/users/{worked.public_id}")
-    assert refused.status_code == 409 and refused.data["code"] == "has_history"
-    assert User.objects.filter(pk=worked.pk).exists()
-    assert not AuditLog.objects.filter(action="account.delete", target_id=str(worked.pk)).exists()
+    out = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(out, "PNG")
+    asset = MediaAsset.objects.create(
+        file=SimpleUploadedFile("x.png", out.getvalue(), "image/png"), uploaded_by=worked
+    )
+    assert client.delete(f"/api/v1/users/{worked.public_id}").status_code == 204
+    assert not User.objects.filter(pk=worked.pk).exists()
+    asset.refresh_from_db()
+    assert asset.uploaded_by_id is None
+    assert AuditLog.objects.filter(action="something.done", actor_id=worked.pk).exists()
+    gone = AuditLog.objects.get(action="account.delete", target_id=str(worked.pk))
+    assert gone.old["email"] == worked.email
 
-    # Never one's own account. A second admin can delete a fresh admin, but not the first one,
-    # who has a history by now (the deletion above is in the log under their name).
+    # Never one's own account.
     assert client.delete(f"/api/v1/users/{admin.public_id}").status_code == 403
     second = make_user(Role.SYSTEM_ADMIN)
     spare = make_user(Role.SYSTEM_ADMIN)
     assert api(second).delete(f"/api/v1/users/{spare.public_id}").status_code == 204
-    assert api(second).delete(f"/api/v1/users/{admin.public_id}").status_code == 409
 
 
 def test_the_admin_renames_a_staff_account(api, users, make_user, make_student, it_program):
