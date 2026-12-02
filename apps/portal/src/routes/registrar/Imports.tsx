@@ -36,11 +36,13 @@ type Summary = {
   updated?: number;
 };
 
-// The importer's columns (backend students/importer.py HEADERS): the first four are required.
+// The importer's columns (backend students/importer.py HEADERS): the first three are required
+// (owner, 2026-12-02) — what a student types to register; the programme by its name, its code
+// is found from it.
 const TEMPLATE = [
   "الرقم الجامعي",
   "الاسم",
-  "رمز البرنامج",
+  "البرنامج",
   "المستوى",
   "الفصل الدراسي",
   "البريد",
@@ -49,7 +51,7 @@ const TEMPLATE = [
   "تاريخ الميلاد",
   "الرقم الوطني",
 ];
-const REQUIRED_COLUMNS = 4;
+const REQUIRED_COLUMNS = 3;
 
 /** Board: DesktopStudentsImport step 1 — upload (Excel/CSV), then preview per batch; the steps,
  *  the columns and a blank template beside them on large screens. */
@@ -133,9 +135,9 @@ export function StudentImports() {
             <FileUp size={28} aria-hidden />
             {upload.isPending ? "يُتحقق من الملف…" : "اختر ملف .xlsx أو .csv"}
             <span className="text-xs">
-              الأعمدة: الرقم الجامعي، الاسم، البرنامج، المستوى، الفصل الدراسي (رقمه في الخطة 1–10
-              ويوافق المستوى: المستوى 2 ← 3 أو 4؛ إن تُرك فالفصل الحالي)، البريد… يُتحقق منها قبل أي
-              تغيير.
+              المطلوب: الرقم الجامعي، الاسم، البرنامج (اسمه كما في الهيكل، ويُضاف رمزه تلقائيًا).
+              اختياري: المستوى (إن تُرك فالمستوى 1 للجديد)، الفصل الدراسي (رقمه في الخطة 1–10؛ إن
+              تُرك فالفصل الحالي)، البريد… يُتحقق منها قبل أي تغيير.
             </span>
           </button>
           <input

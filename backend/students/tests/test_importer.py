@@ -46,7 +46,7 @@ def test_preview_then_commit(api, head, it_program):
     errors = {row["row_no"]: " ".join(row["errors"]) for row in rows}
     assert "المستوى" in errors[3]
     assert "الاسم بالعربية" in errors[4]
-    assert "رمز البرنامج" in errors[5] and "البريد" in errors[5]
+    assert "لا يوجد برنامج" in errors[5] and "البريد" in errors[5]
     assert "مكرر" in errors[6]
 
     committed = api(head).post(f"{URL}/{batch['public_id']}/commit")
@@ -192,3 +192,71 @@ def test_an_import_finds_a_number_in_another_case(api, head, it_program):
     assert list(StudentRecord.objects.values_list("university_number", "level")) == [
         ("26-IT-0001", 2)
     ]
+
+
+def test_the_three_columns_the_owner_asked_for(api, head, it_program, make_student):
+    """Owner, 2026-12-02: the file needs the number, the name and the programme's name only;
+    the programme's code is found from its name, and the level is optional."""
+    make_student(it_program, "26-IT-0009", name="منى حسن", level=3)
+    file = _csv(
+        "الرقم الجامعي,الاسم,البرنامج",
+        "26-it-0001,أحمد محمد,بكالوريوس تقانة المعلومات",
+        "26-IT-0002,سارة عمر,  بكالوريوس  تقانه المعلومات ",  # spacing and ة/ه folded
+        "26-IT-0003,علي حسن,BIT",  # the code still works
+        "26-IT-0009,منى حسن,بكالوريوس تقانة المعلومات",  # blank level keeps the record's
+    )
+    batch = _upload(api(head), file).data
+    assert batch["status"] == "validated", batch
+    assert batch["summary"] == {"rows": 4, "create": 3, "update": 0, "skip": 1, "error": 0}
+    api(head).post(f"{URL}/{batch['public_id']}/commit")
+    records = StudentRecord.objects.order_by("university_number")
+    assert [(r.university_number, r.program_id, r.level) for r in records] == [
+        ("26-IT-0001", it_program.pk, 1),
+        ("26-IT-0002", it_program.pk, 1),
+        ("26-IT-0003", it_program.pk, 1),
+        ("26-IT-0009", it_program.pk, 3),
+    ]
+
+
+def test_a_name_two_programmes_share_asks_for_the_code(api, head, it_program, it_dept):
+    from organization.models import Program
+
+    Program.objects.create(
+        department=it_dept,
+        code="DIT",
+        name_ar="بكالوريوس تقانة المعلومات",
+        degree=Program.Degree.DIPLOMA,
+        levels_count=3,
+        duration_terms=6,
+    )
+    file = _csv(
+        "الرقم الجامعي,الاسم,اسم البرنامج",
+        "26-IT-0001,أحمد,بكالوريوس تقانة المعلومات",
+        "26-IT-0002,سارة,DIT",
+    )
+    batch = _upload(api(head), file).data
+    assert batch["summary"]["create"] == 1 and batch["summary"]["error"] == 1
+    rows = api(head).get(f"{URL}/{batch['public_id']}/rows", {"action": "error"}).data["results"]
+    assert "BIT" in rows[0]["errors"][0] and "DIT" in rows[0]["errors"][0]
+
+
+def test_a_file_without_the_programme_is_refused(api, head, db):
+    response = _upload(api(head), _csv("الرقم الجامعي,الاسم,المستوى", "26-IT-0001,أحمد,1"))
+    assert response.status_code == 400
+    assert "البرنامج" in response.data["errors"]["file"][0]
+
+
+def test_a_semester_without_a_level_reads_within_level_one(api, head, it_program):
+    file = _csv("الرقم الجامعي,الاسم,البرنامج,الفصل الدراسي", "26-IT-0001,أحمد,BIT,2")
+    batch = _upload(api(head), file).data
+    api(head).post(f"{URL}/{batch['public_id']}/commit")
+    record = StudentRecord.objects.get()
+    assert (record.level, record.semester) == (1, 2)
+
+
+def test_plain_english_headers(api, head, it_program):
+    file = _csv(
+        "University Number,Student Name,Program", "26-IT-0001,أحمد,بكالوريوس تقانة المعلومات"
+    )
+    batch = _upload(api(head), file).data
+    assert batch["summary"]["create"] == 1, batch

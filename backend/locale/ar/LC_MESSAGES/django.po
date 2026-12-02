@@ -1702,8 +1702,15 @@ msgstr "الملف يتجاوز %(MAX_ROWS)s صفًا."
 
 #: students/importer.py:234
 #, python-format
-msgid "program_code: unknown program %(get)s"
-msgstr "رمز البرنامج: برنامج غير معروف %(get)s"
+msgid "program: unknown programme %(get)s"
+msgstr "البرنامج: لا يوجد برنامج بهذا الاسم أو الرمز %(get)s"
+
+#, python-format
+msgid "program: %(name)s is the name of several programmes; write its code (%(codes)s)"
+msgstr "البرنامج: %(name)s اسم أكثر من برنامج؛ اكتب رمزه (%(codes)s)"
+
+msgid "Program"
+msgstr "البرنامج"
 
 #: students/importer.py:244
 msgid "level: must be a number"
