@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { isStandalone } from "./push";
+
 export type Theme = "light" | "warm" | "dark" | "system";
 /** What is on screen once "system" is resolved. */
 export type Mode = "light" | "warm" | "dark";
@@ -12,23 +14,32 @@ export const MODE_LABEL: Record<Mode, string> = {
 };
 const KEY = "ecst-theme";
 
+/** Before anyone chooses: the installed app opens warm (owner, 2026-12-02: «اجعل الوضع الدافئ
+ *  الافتراضي في شاشة تسجيل دخول تطبيق الويب المتقدم»); a browser tab follows the OS. The same
+ *  rule runs before first paint in index.html. */
+export function defaultTheme(): Theme {
+  return isStandalone() ? "warm" : "system";
+}
+
 export function storedTheme(): Theme {
   try {
     const value = localStorage.getItem(KEY);
-    return value === "light" || value === "warm" || value === "dark" ? value : "system";
+    return value === "light" || value === "warm" || value === "dark" || value === "system"
+      ? value
+      : defaultTheme();
   } catch {
-    return "system";
+    return defaultTheme();
   }
 }
 
-/** "system" follows the OS (tokens.css media query); the others pin data-theme. */
+/** "system" follows the OS (tokens.css media query); the others pin data-theme. The choice is
+ *  kept, «system» too: in the installed app no choice means warm. */
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement;
   if (theme === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", theme);
   try {
-    if (theme === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, theme);
+    localStorage.setItem(KEY, theme);
   } catch {
     /* private mode: the choice lasts for this visit */
   }
