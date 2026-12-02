@@ -139,10 +139,14 @@ jobs:
 
   # The end-to-end suite in three parts on three runners, each with its own servers and demo
   # database (about 30 minutes in one part before, 2026-10-26).
+  # Only on main, not on pull requests (owner, 2026-12-02): the repository is private, so
+  # Actions minutes are billed, and these three parts are about two thirds of a run's minutes.
+  # A pull request that changes what a page shows runs its end-to-end specs locally first
+  # (`CI=1 pnpm e2e <spec>`); main still runs all of it before auto-deploy.
   e2e-shard:
     name: End-to-end part ${{ matrix.shard }}/3
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -196,11 +200,16 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every part passed (or there was no code to test)
+      - name: Every part passed (or there was no code to test, or this is a pull request)
         env:
           CODE: ${{ needs.changes.outputs.code }}
           PARTS: ${{ needs.e2e-shard.result }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "code changed: $CODE, end-to-end parts: $PARTS"
+          echo "event: $EVENT, code changed: $CODE, end-to-end parts: $PARTS"
           if [ "$CODE" = "false" ] && [ "$PARTS" = "skipped" ]; then exit 0; fi
+          if [ "$EVENT" = "pull_request" ] && [ "$PARTS" = "skipped" ]; then
+            echo "::notice::End-to-end runs on main only (Actions minutes); run the specs this change touches locally"
+            exit 0
+          fi
           [ "$PARTS" = "success" ]

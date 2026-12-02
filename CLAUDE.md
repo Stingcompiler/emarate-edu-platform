@@ -18,7 +18,7 @@ do what: that is `docs/roles-matrix.md` (the owner's approved matrix), which win
 - **No Docker.** Development runs on SQLite with zero services (`pnpm dev`);
   production is PostgreSQL + Redis. Code must work on both databases (docs/05 §4);
   tests run on both in CI.
-- **One branch and one PR per phase or change**, targeting `main`. When local checks pass (tests on SQLite and Postgres, typecheck, build) and CI is green, **merge it to `main` yourself** (`gh pr merge --merge`), without asking the owner, and continue to the next phase. Never force-push or rebase.
+- **One branch and one PR per phase or change**, targeting `main`. When local checks pass (tests on SQLite and Postgres, typecheck, build, and the end-to-end specs a UI change touches — CI runs end-to-end only on `main`) and CI is green, **merge it to `main` yourself** (`gh pr merge --merge`), without asking the owner, and continue to the next phase. Never force-push or rebase.
 - The department manager dashboard keeps the old sections and workflows; only
   additions are allowed (docs/02 D20).
 - **No Zustand.** Server state lives in TanStack Query; UI state is a small Context.
