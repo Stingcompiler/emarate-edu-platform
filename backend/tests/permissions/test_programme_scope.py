@@ -424,7 +424,7 @@ def test_a_programme_head_uploads_the_results_of_the_programme(
     theirs = make_student(sibling, "26-IT-0912")
     Enrollment.objects.create(offering=own["offering"], student_record=mine)
     Enrollment.objects.create(offering=other["offering"], student_record=theirs)
-    header = "الرقم الجامعي,رمز المقرر,الدرجة,التقدير,الحالة"
+    header = "رقم النظام,رمز المقرر,الدرجة,التقدير,الحالة"
     lines = (
         f"{mine.university_number},{own['course'].code},90,,",
         f"{theirs.university_number},{other['course'].code},80,,",

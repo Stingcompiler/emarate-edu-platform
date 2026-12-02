@@ -55,8 +55,9 @@ def column_label(field: str) -> str:
 # Accepted headers (Arabic or English) → field name.
 HEADERS = {
     "university_number": "university_number",
-    "university number": "university_number",
-    "الرقم الجامعي": "university_number",
+    # The portal says «رقم النظام» only (owner, 2026-12-02): the old name is gone.
+    "رقم النظام": "university_number",
+    "system number": "university_number",
     "full_name_ar": "full_name_ar",
     # Plain English headers too (owner, 2026-12-02: the template's columns in English).
     "student name": "full_name_ar",

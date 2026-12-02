@@ -81,7 +81,7 @@ test("the impersonation report on /register", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("التخصص").click();
   await page.getByRole("option").first().click();
-  await page.getByLabel("الرقم الجامعي").fill("26-IT-0001");
+  await page.getByLabel("رقم النظام").fill("26-IT-0001");
   await page.getByLabel("الاسم الرباعي").fill("محمد أحمد علي حسن");
   await page.getByLabel("البريد الإلكتروني").fill("someone@example.test");
   await page.getByRole("button", { name: "متابعة", exact: true }).click();

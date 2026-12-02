@@ -164,7 +164,7 @@ export function CaseNew() {
                 ) : (
                   <>
                     <Field
-                      label="الرقم الجامعي أو الاسم"
+                      label="رقم النظام أو الاسم"
                       value={number}
                       onChange={(e) => setNumber(e.target.value)}
                       hint="اكتب الرقم كاملًا أو اختر من النتائج."

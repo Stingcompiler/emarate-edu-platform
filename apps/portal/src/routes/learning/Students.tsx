@@ -56,7 +56,7 @@ export function Students() {
     downloadCsv(
       `gradebook-${course?.code ?? offering}`,
       [
-        "الرقم الجامعي",
+        "رقم النظام",
         "الاسم",
         ...b.assignments.map((a) => `${a.title} /${Number(a.max_grade)}`),
         `المجموع /${max}`,
@@ -73,8 +73,8 @@ export function Students() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="بحث بالاسم أو الرقم الجامعي"
-        aria-label="بحث بالاسم أو الرقم الجامعي"
+        placeholder="بحث بالاسم أو رقم النظام"
+        aria-label="بحث بالاسم أو رقم النظام"
         className="mt-3 block min-h-10 w-full rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-sm"
       />
       <div className="mt-3 flex flex-wrap gap-2">

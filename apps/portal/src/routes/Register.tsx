@@ -153,7 +153,7 @@ export function Register() {
     return (
       <AuthLayout
         title={waiting ? "حساب بانتظار الاعتماد" : "هذا الرقم مسجَّل بحساب"}
-        subtitle={`الرقم الجامعي \u2066${number.trim()}\u2069`}
+        subtitle={`رقم النظام \u2066${number.trim()}\u2069`}
       >
         <form onSubmit={report} className="space-y-4">
           {waiting ? (
@@ -235,13 +235,13 @@ export function Register() {
         >
           {status === "moved"
             ? // A graduate's own account now holds the new record (owner, 2026-11-08).
-              "ادخل برقمك الجامعي الجديد أو ببريدك، وبكلمة المرور التي اخترتها الآن. سجل مرحلتك السابقة محفوظ لدى الكلية."
+              "ادخل برقم النظام الجديد أو ببريدك، وبكلمة المرور التي اخترتها الآن. سجل مرحلتك السابقة محفوظ لدى الكلية."
             : status === "move_pending"
               ? // The account itself works meanwhile (review 2026-11-10: the page used to say
                 // «حسابك بانتظار الاعتماد», as for a new account).
-                "سيراجع قسمك نقل حسابك إلى برنامجك الجديد، وسنرسل لك بريدًا عند الاعتماد. حتى ذلك يعمل حسابك كما هو: ادخل ببريدك أو برقمك الجامعي السابق، وبكلمة المرور التي اخترتها الآن."
+                "سيراجع قسمك نقل حسابك إلى برنامجك الجديد، وسنرسل لك بريدًا عند الاعتماد. حتى ذلك يعمل حسابك كما هو: ادخل ببريدك أو برقم النظام السابق، وبكلمة المرور التي اخترتها الآن."
               : status === "active"
-                ? "يمكنك الدخول الآن برقمك الجامعي أو بريدك."
+                ? "يمكنك الدخول الآن برقم النظام أو بريدك."
                 : "سيعتمد مدير قسمك الحساب قريبًا، وسنرسل لك بريدًا عند الاعتماد."}
         </Notice>
         <Link to="/login" className="mt-4 block">
@@ -282,7 +282,7 @@ export function Register() {
                 autoFocus
               />
               <Field
-                label="الرقم الجامعي"
+                label="رقم النظام"
                 dir="ltr"
                 className="text-end"
                 value={number}
@@ -333,7 +333,7 @@ export function Register() {
         </Card>
         {step === "details" && (
           <p className="px-1 text-xs leading-relaxed text-text-muted">
-            نتحقق من الرقم الجامعي والتخصص والاسم كما في سجل الكلية، ثم يصلك رمز على البريد. استخدم
+            نتحقق من رقم النظام والتخصص والاسم كما في سجل الكلية، ثم يصلك رمز على البريد. استخدم
             بريد الكلية ليُفعَّل حسابك فورًا.
           </p>
         )}

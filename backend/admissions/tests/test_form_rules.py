@@ -203,7 +203,7 @@ COLLEGE = {
                         {
                             "key": "university_number",
                             "type": "text",
-                            "label": "الرقم الجامعي",
+                            "label": "رقم النظام",
                             "audience": "release",
                             "required": True,
                         },

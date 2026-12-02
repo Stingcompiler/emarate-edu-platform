@@ -56,8 +56,8 @@ export function ResultSearch() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="الرقم الجامعي أو الاسم"
-            aria-label="الرقم الجامعي أو الاسم"
+            placeholder="رقم النظام أو الاسم"
+            aria-label="رقم النظام أو الاسم"
             dir="auto"
             className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
           />
@@ -77,9 +77,7 @@ export function ResultSearch() {
       {!submitted && (
         // Before a search, explain what the page does instead of an empty wide screen.
         <div className="mt-5 grid gap-3 lg:grid-cols-3">
-          <SideNote title="1 · ابحث">
-            بالرقم الجامعي أو باسم الطالب؛ تظهر كل نتائجه المعتمدة.
-          </SideNote>
+          <SideNote title="1 · ابحث">برقم النظام أو باسم الطالب؛ تظهر كل نتائجه المعتمدة.</SideNote>
           <SideNote title="2 · اختر النتيجة">تظهر درجتها وإصدارها وحالة نشرها.</SideNote>
           <SideNote title="3 · اطلب التعديل">
             بالقيمة الجديدة والسبب؛ لا تتغير قبل موافقة أمين الشؤون العلمية.

@@ -32,7 +32,7 @@ export function PrintTranscript() {
         <>
           <p>أُصدر {fmtDate(d.issued_at)}</p>
           <p>
-            الرقم الجامعي <bdi className="font-semibold">{d.university_number}</bdi>
+            رقم النظام <bdi className="font-semibold">{d.university_number}</bdi>
           </p>
         </>
       }
