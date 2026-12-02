@@ -19,7 +19,10 @@ export function InstallPopup() {
   const { offer, installed } = useInstallOffer();
   const [closed, setClosed] = useState(closedThisLoad);
   const ios = isIOS();
-  const open = !closed && !installed && !isStandalone() && (offer !== null || ios);
+  // Not for a browser driven by a program (the end-to-end tests): it cannot install, and the
+  // sheet would cover the sign-in form. The popup itself is tested in InstallPopup.test.tsx.
+  const open =
+    !closed && !installed && !navigator.webdriver && !isStandalone() && (offer !== null || ios);
   if (!open) return null;
   const close = () => {
     closedThisLoad = true;
