@@ -27,6 +27,7 @@ from django.utils.translation import gettext, gettext_lazy
 from openpyxl import load_workbook
 
 from audit.services import RequestMeta, record
+from core.text import normalize_name
 from organization.models import Program
 
 from .models import StudentImportBatch, StudentImportRow, StudentRecord
@@ -40,6 +41,7 @@ COLUMN_LABELS = {
     "university_number": gettext_lazy("University number"),
     "full_name_ar": gettext_lazy("Name in Arabic"),
     "program_code": gettext_lazy("Program code"),
+    "program": gettext_lazy("Program"),
     "level": gettext_lazy("Level"),
     "semester": gettext_lazy("Semester"),
     "course_code": gettext_lazy("Course code"),
@@ -53,16 +55,28 @@ def column_label(field: str) -> str:
 # Accepted headers (Arabic or English) → field name.
 HEADERS = {
     "university_number": "university_number",
+    "university number": "university_number",
     "الرقم الجامعي": "university_number",
     "full_name_ar": "full_name_ar",
+    # Plain English headers too (owner, 2026-12-02: the template's columns in English).
+    "student name": "full_name_ar",
+    "name": "full_name_ar",
+    "full name": "full_name_ar",
     "الاسم": "full_name_ar",
     "الاسم بالعربية": "full_name_ar",
     "full_name_en": "full_name_en",
     "الاسم بالإنجليزية": "full_name_en",
-    "program_code": "program_code",
-    "program": "program_code",
-    "رمز البرنامج": "program_code",
-    "البرنامج": "program_code",
+    # The programme by its name, Arabic or English, or by its code (owner, 2026-12-02: the
+    # college's file names the programme; the code is found from it).
+    "program": "program",
+    "program_name": "program",
+    "program name": "program",
+    "programme": "program",
+    "programme name": "program",
+    "program_code": "program",
+    "البرنامج": "program",
+    "اسم البرنامج": "program",
+    "رمز البرنامج": "program",
     "level": "level",
     "المستوى": "level",
     "semester": "semester",
@@ -80,7 +94,10 @@ HEADERS = {
     "national_id": "national_id",
     "الرقم الوطني": "national_id",
 }
-REQUIRED = ("university_number", "full_name_ar", "program_code", "level")
+# What the college's file must hold (owner, 2026-12-02): the number, the name and the programme
+# — what a student types to register. The level is optional: blank keeps an existing record's,
+# and a new record starts at level 1.
+REQUIRED = ("university_number", "full_name_ar", "program")
 # The study plan's semesters run through the programme (owner, 2026-11-07): level 1 holds 1–2,
 # level 2 holds 3–4 … level 5 holds 9–10. Written as the number or its Arabic ordinal.
 ORDINALS = {
@@ -215,7 +232,36 @@ def _parse_date(value) -> str | None:
     raise ValueError
 
 
-def _normalize(raw: dict, programs: dict[str, Program]) -> tuple[dict, list[str]]:
+class Programs:
+    """Finds a programme by its code or its name (Arabic or English), spelt in any of the ways
+    ``normalize_name`` folds together. A name two programmes share is not guessed."""
+
+    def __init__(self, programs):
+        self.by_code: dict[str, Program] = {}
+        self.by_name: dict[str, list[Program]] = {}
+        for program in programs:
+            self.by_code[program.code.upper()] = program
+            for name in {normalize_name(program.name_ar), normalize_name(program.name_en)} - {""}:
+                self.by_name.setdefault(name, []).append(program)
+
+    def find(self, value: str) -> tuple[Program | None, str]:
+        """The programme, or None and why."""
+        text = " ".join(value.split())
+        if program := self.by_code.get(text.upper()):
+            return program, ""
+        found = self.by_name.get(normalize_name(text), [])
+        if len(found) == 1:
+            return found[0], ""
+        if found:
+            return None, gettext(
+                "program: %(name)s is the name of several programmes; write its code (%(codes)s)"
+            ) % {"name": repr(text), "codes": "، ".join(sorted(p.code for p in found))}
+        return None, gettext("program: unknown programme %(get)s") % {"get": repr(text)}
+
+
+def _normalize(
+    raw: dict, programs: Programs, known_level: int | None = None
+) -> tuple[dict, list[str]]:
     errors: list[str] = []
     out: dict = {}
     for field in REQUIRED:
@@ -228,13 +274,14 @@ def _normalize(raw: dict, programs: dict[str, Program]) -> tuple[dict, list[str]
     out["full_name_ar"] = " ".join(str(raw.get("full_name_ar", "")).split())
     out["full_name_en"] = " ".join(str(raw.get("full_name_en", "")).split())
 
-    program = programs.get(str(raw.get("program_code", "")).strip().upper())
-    if raw.get("program_code") and program is None:
-        errors.append(
-            gettext("program_code: unknown program %(get)s")
-            % {"get": repr(raw.get("program_code"))}
-        )
+    typed = str(raw.get("program", "")).strip()
+    program = None
+    if typed:
+        program, problem = programs.find(typed)
+        if problem:
+            errors.append(problem)
     out["program_id"] = program.pk if program else None
+    out["program_code"] = program.code if program else typed
 
     level_raw = str(raw.get("level", "")).strip()
     try:
@@ -257,12 +304,14 @@ def _normalize(raw: dict, programs: dict[str, Program]) -> tuple[dict, list[str]
         number = plan_semester(semester_raw)
         if number is None:
             errors.append(gettext("semester: a number from 1 to 10 (الأول … العاشر)"))
-        elif level is not None:
-            out["semester"] = semester_in_level(number, level)
+        else:
+            # A blank level: the record's own, or 1 for a new one.
+            within = level or known_level or 1
+            out["semester"] = semester_in_level(number, within)
             if out["semester"] is None:
                 errors.append(
                     gettext("semester: level %(level)s holds semesters %(first)s and %(second)s")
-                    % {"level": level, "first": 2 * level - 1, "second": 2 * level}
+                    % {"level": within, "first": 2 * within - 1, "second": 2 * within}
                 )
 
     email = str(raw.get("email", "")).strip().lower()
@@ -324,7 +373,7 @@ def validate_file(meta: RequestMeta, name: str, uploaded) -> StudentImportBatch:
     content = uploaded.read()
     rows = read_rows(name, content)
     uploaded.seek(0)
-    programs = {p.code.upper(): p for p in Program.objects.all()}
+    programs = Programs(Program.objects.all())
     existing = {
         r.university_number: r
         for r in StudentRecord.objects.filter(
@@ -337,8 +386,9 @@ def validate_file(meta: RequestMeta, name: str, uploaded) -> StudentImportBatch:
     counts = {"create": 0, "update": 0, "skip": 0, "error": 0}
     row_objects = []
     for index, raw in enumerate(rows, start=2):  # row 1 is the header
-        normalized, errors = _normalize(raw, programs)
-        number = normalized["university_number"]
+        number = str(raw.get("university_number", "")).strip().upper()
+        current = existing.get(number)
+        normalized, errors = _normalize(raw, programs, current.level if current else None)
         if number and number in seen:
             errors.append(gettext("university_number: duplicated in this file"))
         seen.add(number)
@@ -350,6 +400,8 @@ def validate_file(meta: RequestMeta, name: str, uploaded) -> StudentImportBatch:
             action = StudentImportRow.Action.UPDATE if changes else StudentImportRow.Action.SKIP
         else:
             action = StudentImportRow.Action.CREATE
+            if normalized["level"] is None:
+                normalized["level"] = 1
         counts[action] += 1
         row_objects.append(
             StudentImportRow(
@@ -408,7 +460,7 @@ def commit(meta: RequestMeta, batch: StudentImportBatch) -> StudentImportBatch:
                     full_name_ar=data["full_name_ar"],
                     full_name_en=data["full_name_en"],
                     program=programs[data["program_id"]],
-                    level=data["level"],
+                    level=data["level"] or 1,
                     semester=data.get("semester") or semester,
                     email=data["email"],
                     phone_e164=data["phone_e164"],
