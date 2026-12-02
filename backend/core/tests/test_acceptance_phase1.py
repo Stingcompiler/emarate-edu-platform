@@ -27,7 +27,7 @@ def test_import_register_approve_and_see_courses(
     manager = make_user(Role.DEPARTMENT_MANAGER, department=it_dept)
 
     # 1. The head registrar imports the college file.
-    csv = "الرقم الجامعي,الاسم,رمز البرنامج,المستوى,البريد الإلكتروني\n"
+    csv = "رقم النظام,الاسم,رمز البرنامج,المستوى,البريد الإلكتروني\n"
     csv += "26-IT-0042,مريم عثمان الطيب,BIT,1,mariam@college.test\n"
     upload = api(head).post(
         "/api/v1/student-imports",

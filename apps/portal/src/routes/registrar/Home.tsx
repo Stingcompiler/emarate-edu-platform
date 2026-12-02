@@ -133,7 +133,7 @@ export function RegistrarHome() {
     {
       n: accepted,
       title: "مقبولون لم يُحوَّلوا إلى طلاب",
-      meta: "تحويل + رقم جامعي + رابط تفعيل",
+      meta: "تحويل + رقم نظام + رابط تفعيل",
       to: "/applications?status=accepted",
       action: "تحويل",
     },

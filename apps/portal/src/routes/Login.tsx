@@ -47,19 +47,19 @@ export function Login() {
     } else if (response.status === 429) {
       setError({ tone: "danger", text: "محاولات كثيرة خاطئة. انتظر 15 دقيقة ثم أعد المحاولة." });
     } else {
-      setError({ tone: "danger", text: "الرقم الجامعي أو البريد أو كلمة المرور غير صحيحة." });
+      setError({ tone: "danger", text: "رقم النظام أو البريد أو كلمة المرور غير صحيحة." });
     }
   }
 
   return (
     <AuthLayout
       title="مرحبًا بك في بوابة الكلية"
-      subtitle="الطلاب برقمهم الجامعي، والأساتذة والموظفون ببريدهم"
+      subtitle="الطلاب برقم النظام، والأساتذة والموظفون ببريدهم"
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Card>
           <Field
-            label="الرقم الجامعي أو البريد"
+            label="رقم النظام أو البريد"
             name="username"
             autoComplete="username"
             dir="ltr"
@@ -82,7 +82,7 @@ export function Login() {
         </Card>
         <div className="flex items-center justify-between px-1 text-sm">
           <Link to="/register" className="font-semibold text-primary">
-            لديك رقم جامعي؟ أنشئ حساب البوابة
+            لديك رقم نظام؟ أنشئ حساب البوابة
           </Link>
           <Link to="/forgot-password" className="text-text-muted">
             نسيت كلمة المرور
@@ -93,7 +93,7 @@ export function Login() {
           type="submit"
           className="w-full"
           disabled={busy || !identifier || !password}
-          why="أدخل الرقم الجامعي أو البريد وكلمة المرور"
+          why="أدخل رقم النظام أو البريد وكلمة المرور"
         >
           {busy ? "جارٍ الدخول…" : "تسجيل الدخول"}
         </Button>

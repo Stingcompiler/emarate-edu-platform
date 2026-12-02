@@ -110,8 +110,8 @@ export function StudentRecords() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="بحث بالاسم أو الرقم الجامعي"
-            aria-label="بحث بالاسم أو الرقم الجامعي"
+            placeholder="بحث بالاسم أو رقم النظام"
+            aria-label="بحث بالاسم أو رقم النظام"
             className="min-h-10 flex-1 rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-sm"
           />
           <Picker
@@ -190,7 +190,7 @@ export function StudentRecords() {
                   <span className="sr-only">تحديد</span>
                 </th>
               )}
-              {["الطالب", "الرقم الجامعي", "البرنامج", "المستوى والفصل", "الحساب", "الحالة"].map(
+              {["الطالب", "رقم النظام", "البرنامج", "المستوى والفصل", "الحساب", "الحالة"].map(
                 (h) => (
                   <th key={h} scope="col" className="px-4 py-2 text-start font-medium">
                     {h}

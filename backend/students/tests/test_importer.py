@@ -28,7 +28,7 @@ def head(make_user):
 
 def test_preview_then_commit(api, head, it_program):
     file = _csv(
-        "الرقم الجامعي,الاسم,رمز البرنامج,المستوى,البريد الإلكتروني,الهاتف,الجنس,الرقم الوطني",
+        "رقم النظام,الاسم,رمز البرنامج,المستوى,البريد الإلكتروني,الهاتف,الجنس,الرقم الوطني",
         "26-IT-0001,أحمد  محمد علي,bit,1,Ahmed@X.test,0912345678,ذكر,1234",
         "26-IT-0002,سارة عمر,BIT,9,,,,",
         "26-IT-0003,,BIT,1,,,,",
@@ -185,7 +185,7 @@ def test_an_import_finds_a_number_in_another_case(api, head, it_program):
         program=it_program, university_number="26-IT-0001", full_name_ar="أحمد", level=1
     )
     batch = _upload(
-        api(head), _csv("الرقم الجامعي,الاسم,رمز البرنامج,المستوى", "26-it-0001,أحمد محمد,BIT,2")
+        api(head), _csv("رقم النظام,الاسم,رمز البرنامج,المستوى", "26-it-0001,أحمد محمد,BIT,2")
     ).data
     assert batch["summary"]["create"] == 0 and batch["summary"]["update"] == 1, batch["summary"]
     assert api(head).post(f"{URL}/{batch['public_id']}/commit").status_code == 200
@@ -199,7 +199,7 @@ def test_the_three_columns_the_owner_asked_for(api, head, it_program, make_stude
     the programme's code is found from its name, and the level is optional."""
     make_student(it_program, "26-IT-0009", name="منى حسن", level=3)
     file = _csv(
-        "الرقم الجامعي,الاسم,البرنامج",
+        "رقم النظام,الاسم,البرنامج",
         "26-it-0001,أحمد محمد,بكالوريوس تقانة المعلومات",
         "26-IT-0002,سارة عمر,  بكالوريوس  تقانه المعلومات ",  # spacing and ة/ه folded
         "26-IT-0003,علي حسن,BIT",  # the code still works
@@ -230,7 +230,7 @@ def test_a_name_two_programmes_share_asks_for_the_code(api, head, it_program, it
         duration_terms=6,
     )
     file = _csv(
-        "الرقم الجامعي,الاسم,اسم البرنامج",
+        "رقم النظام,الاسم,اسم البرنامج",
         "26-IT-0001,أحمد,بكالوريوس تقانة المعلومات",
         "26-IT-0002,سارة,DIT",
     )
@@ -241,13 +241,13 @@ def test_a_name_two_programmes_share_asks_for_the_code(api, head, it_program, it
 
 
 def test_a_file_without_the_programme_is_refused(api, head, db):
-    response = _upload(api(head), _csv("الرقم الجامعي,الاسم,المستوى", "26-IT-0001,أحمد,1"))
+    response = _upload(api(head), _csv("رقم النظام,الاسم,المستوى", "26-IT-0001,أحمد,1"))
     assert response.status_code == 400
     assert "البرنامج" in response.data["errors"]["file"][0]
 
 
 def test_a_semester_without_a_level_reads_within_level_one(api, head, it_program):
-    file = _csv("الرقم الجامعي,الاسم,البرنامج,الفصل الدراسي", "26-IT-0001,أحمد,BIT,2")
+    file = _csv("رقم النظام,الاسم,البرنامج,الفصل الدراسي", "26-IT-0001,أحمد,BIT,2")
     batch = _upload(api(head), file).data
     api(head).post(f"{URL}/{batch['public_id']}/commit")
     record = StudentRecord.objects.get()
@@ -255,8 +255,14 @@ def test_a_semester_without_a_level_reads_within_level_one(api, head, it_program
 
 
 def test_plain_english_headers(api, head, it_program):
-    file = _csv(
-        "University Number,Student Name,Program", "26-IT-0001,أحمد,بكالوريوس تقانة المعلومات"
-    )
+    file = _csv("System Number,Student Name,Program", "26-IT-0001,أحمد,بكالوريوس تقانة المعلومات")
     batch = _upload(api(head), file).data
     assert batch["summary"]["create"] == 1, batch
+
+
+def test_the_portals_word_for_the_number_is_a_header(api, head, it_program):
+    """Owner, 2026-12-02: the portal says «رقم النظام» only; the old name is not a header."""
+    file = _csv("رقم النظام,الاسم,البرنامج", "202600001,أحمد,BIT")
+    assert _upload(api(head), file).data["summary"]["create"] == 1
+    old = _upload(api(head), _csv("الرقم" + " الجامعي,الاسم,البرنامج", "202600002,سارة,BIT"))
+    assert old.status_code == 400 and "رقم النظام" in old.data["errors"]["file"][0]

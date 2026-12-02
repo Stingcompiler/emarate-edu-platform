@@ -83,7 +83,7 @@ export function Me() {
         </span>
         {s && (
           <span className="text-end text-xs text-text-muted">
-            الرقم الجامعي
+            رقم النظام
             <bdi className="block text-base font-bold text-text">{s.university_number}</bdi>
           </span>
         )}
@@ -195,7 +195,7 @@ export function MyStatus() {
       <Card className="divide-y divide-border-soft text-sm">
         {[
           ["البرنامج", s?.program ?? "—"],
-          ["الرقم الجامعي", <bdi key="n">{s?.university_number}</bdi>],
+          ["رقم النظام", <bdi key="n">{s?.university_number}</bdi>],
           [
             "المعدل التراكمي",
             results.data?.cumulative_gpa ? <bdi key="g">{results.data.cumulative_gpa}</bdi> : "—",
