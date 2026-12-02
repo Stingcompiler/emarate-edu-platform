@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
+import { KeyRound, UserPlus } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { AuthLayout, Button, Card, Field, Notice, PasswordField } from "../components/ui";
@@ -56,7 +57,10 @@ export function Login() {
       title="مرحبًا بك في بوابة الكلية"
       subtitle="الطلاب برقم النظام، والأساتذة والموظفون ببريدهم"
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      {/* Owner, 2026-12-02: «زحمة بيانات… رتّب العناصر، وزر نسيت كلمة المرور أوضح». One task per
+          block: sign in (the reset link right under the password), then the account for a
+          student who has none, then the applicants' way in. */}
+      <form onSubmit={submit} noValidate>
         <Card>
           <Field
             label="رقم النظام أو البريد"
@@ -64,7 +68,7 @@ export function Login() {
             autoComplete="username"
             dir="ltr"
             className="text-end"
-            placeholder="26-IT-0042"
+            placeholder="202600042"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             required
@@ -80,35 +84,56 @@ export function Login() {
             required
           />
         </Card>
-        <div className="flex items-center justify-between px-1 text-sm">
-          <Link to="/register" className="font-semibold text-primary">
-            لديك رقم نظام؟ أنشئ حساب البوابة
-          </Link>
-          <Link to="/forgot-password" className="text-text-muted">
-            نسيت كلمة المرور
+        <div className="mt-2 flex justify-end">
+          <Link
+            to="/forgot-password"
+            className="tap-44 inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-primary-soft hover:underline"
+          >
+            <KeyRound size={16} aria-hidden />
+            نسيت كلمة المرور؟
           </Link>
         </div>
-        {error && <Notice tone={error.tone}>{error.text}</Notice>}
+        {error && (
+          <div className="mt-3">
+            <Notice tone={error.tone}>{error.text}</Notice>
+          </div>
+        )}
         <Button
           type="submit"
-          className="w-full"
+          className="mt-4 w-full"
           disabled={busy || !identifier || !password}
           why="أدخل رقم النظام أو البريد وكلمة المرور"
         >
           {busy ? "جارٍ الدخول…" : "تسجيل الدخول"}
         </Button>
       </form>
+
+      <div className="mt-8">
+        <p className="flex items-center gap-3 text-xs text-text-muted">
+          <span aria-hidden className="h-px flex-1 bg-border-soft" />
+          طالب وليس لديك حساب بعد؟
+          <span aria-hidden className="h-px flex-1 bg-border-soft" />
+        </p>
+        <Link
+          to="/register"
+          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-alt"
+        >
+          <UserPlus size={16} aria-hidden />
+          أنشئ حساب البوابة برقم النظام
+        </Link>
+      </div>
+
       {/* Applicants often land here first: they need no account. */}
-      <p className="mt-8 border-t border-border-soft pt-5 text-sm text-text-muted">
+      <p className="mt-6 text-center text-sm text-text-muted">
         تتقدّم للالتحاق؟{" "}
-        <Link to="/apply" className="font-semibold text-primary">
+        <Link to="/apply" className="font-semibold text-primary hover:underline">
           قدّم الآن
         </Link>{" "}
         أو{" "}
-        <Link to="/track" className="font-semibold text-primary">
+        <Link to="/track" className="font-semibold text-primary hover:underline">
           تابع طلبك
         </Link>{" "}
-        — بلا حساب.
+        بلا حساب.
       </p>
     </AuthLayout>
   );
