@@ -198,7 +198,7 @@ function Brand() {
         alt=""
         width={40}
         height={40}
-        className="size-10 shrink-0 rounded-lg bg-white object-contain"
+        className="size-10 shrink-0 rounded-full bg-white object-contain"
       />
       <span className="min-w-0">
         <span className="block text-base font-bold">بوابة الكلية</span>

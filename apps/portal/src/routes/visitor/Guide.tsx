@@ -91,7 +91,7 @@ export function Guide() {
       {chosen && (
         <Card className="space-y-5 p-5 text-sm print:border-0 print:p-0 print:shadow-none">
           <header className="flex items-center gap-4 border-b border-border pb-4">
-            <img src={logo} alt="" className="size-14 object-contain" />
+            <img src={logo} alt="" className="size-14 rounded-full object-contain" />
             <div className="min-w-0">
               <p className="font-bold text-text">{site.data?.name_ar}</p>
               <h2 className="text-lg font-bold text-text">
