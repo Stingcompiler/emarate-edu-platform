@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { KeyRound, UserPlus } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 
+import { InstallPopup } from "../components/InstallPopup";
 import { AuthLayout, Button, Card, Field, Notice, PasswordField } from "../components/ui";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -135,6 +136,7 @@ export function Login() {
         </Link>{" "}
         بلا حساب.
       </p>
+      <InstallPopup />
     </AuthLayout>
   );
 }
