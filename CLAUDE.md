@@ -42,5 +42,5 @@ do what: that is `docs/roles-matrix.md` (the owner's approved matrix), which win
 | Regenerate the API client | `pnpm api:generate` |
 | Typecheck, test and build the frontend | `pnpm typecheck && pnpm test && pnpm build` |
 | End-to-end tests (own API :8001 + portal :5174, fresh demo data) | `CI=1 pnpm e2e [spec]` — Playwright's own Chromium; plain `pnpm e2e` drives the installed Google Chrome, which closes mid-run on this Mac |
-| Launch film (stills, then frames → MP4; needs ffmpeg) | `CI=1 E2E_PORTAL_DEV=1 pnpm exec playwright test -c film/playwright.config.ts` · `node film/render.mjs [--chapters student,credit] [--frames 3,12.5]` — output in `Claude outputs/launch-film/` |
+| Launch film (stills ~8 min, then frames → MP4; needs ffmpeg) | `CI=1 E2E_PORTAL_DEV=1 pnpm exec playwright test -c film/playwright.config.ts` · `node film/render.mjs [--chapters student,credit] [--vertical 1] [--frames 3,12.5]` — output in `Claude outputs/launch-film/` |
 | Find a page's design boards | `python3 scripts/boards.py list "<keyword>"` |
