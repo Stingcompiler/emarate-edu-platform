@@ -1,0 +1,506 @@
+/* The launch film's stage: 1920×1080, the college's colours and fonts (docs/brand). */
+:root {
+  --navy: #1f2b47;
+  --navy-deep: #151e31;
+  --primary: #2d64a7;
+  --primary-light: #96b1d3;
+  --accent: #ff6b84;
+  --warm: #f3ebdd;
+  --white: #ffffff;
+  --display: "Noto Kufi Arabic", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --body: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Sting Systems, from its own site. */
+  --sting: #0e7c86;
+  --sting-ink: #12253b;
+  --sting-bg: #f6f8fb;
+  --sting-light: #8fe0e4;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: #000;
+}
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--body);
+  direction: rtl;
+  transform-origin: 0 0;
+}
+/* Every animated element reads its state from variables the timeline sets. */
+.a {
+  opacity: var(--o, 1);
+  transform: translate(calc(var(--x, 0) * 1px), calc(var(--y, 0) * 1px)) scale(var(--s, 1))
+    rotate(calc(var(--r, 0) * 1deg));
+  will-change: transform, opacity;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Backdrop: the logo's orbits, very large and very faint. */
+.orbits {
+  position: absolute;
+  left: -260px;
+  top: -180px;
+  width: 1400px;
+  height: 1400px;
+  opacity: 0.16;
+}
+.orbits ellipse,
+.orbits circle {
+  fill: none;
+  stroke: var(--primary-light);
+  stroke-width: 2;
+}
+.glow {
+  position: absolute;
+  right: -300px;
+  bottom: -420px;
+  width: 1100px;
+  height: 1100px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(45, 100, 167, 0.55), rgba(45, 100, 167, 0));
+}
+
+/* Chapter card. */
+.chapter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 18px;
+}
+.chapter .kicker {
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--primary-light);
+  letter-spacing: 0;
+}
+.chapter .title {
+  font-family: var(--display);
+  font-size: 150px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.chapter .line {
+  font-size: 48px;
+  font-weight: 500;
+  color: #e3e8f2;
+}
+.chapter .rule {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+  margin: 6px auto 0;
+}
+
+/* The phone. Its screen is 390×844 CSS px, like the shots. */
+.phone {
+  position: absolute;
+  left: 250px;
+  top: 83px;
+  width: 426px;
+  height: 914px;
+  transform-origin: 50% 50%;
+}
+.phone .body {
+  position: absolute;
+  inset: 0;
+  border-radius: 58px;
+  background: #0b0f18;
+  box-shadow:
+    0 0 0 2px #2a3550,
+    0 40px 90px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+/* The status bar is the phone's own (black, like the bezel): the page starts square under it. */
+.phone .status {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 390px;
+  height: 34px;
+  border-radius: 42px 42px 0 0;
+  background: #0b0f18;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 30px 0;
+  direction: ltr;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.phone .status i {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.phone .status i b {
+  display: block;
+  width: 22px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid #fff;
+  position: relative;
+}
+.phone .status i b::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  right: 5px;
+  background: #fff;
+  border-radius: 1px;
+}
+.phone .status i u {
+  display: block;
+  width: 15px;
+  height: 11px;
+  background: linear-gradient(
+    90deg,
+    #fff 0 3px,
+    transparent 3px 4px,
+    #fff 4px 7px,
+    transparent 7px 8px,
+    #fff 8px 11px,
+    transparent 11px 12px,
+    #fff 12px 15px
+  );
+  clip-path: polygon(
+    0 60%,
+    3px 60%,
+    3px 40%,
+    7px 40%,
+    7px 20%,
+    11px 20%,
+    11px 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.phone .screen {
+  position: absolute;
+  left: 18px;
+  top: 52px;
+  width: 390px;
+  height: 844px;
+  border-radius: 0 0 42px 42px;
+  overflow: hidden;
+  background: #fff;
+}
+.phone .shot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+}
+.phone .shot img {
+  display: block;
+  width: 390px;
+}
+.phone .tabs {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 390px;
+}
+.phone .tabs img {
+  display: block;
+  width: 390px;
+}
+.tap {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: rgba(45, 100, 167, 0.28);
+  box-shadow: 0 0 0 3px rgba(45, 100, 167, 0.75);
+}
+
+/* Captions beside the phone. */
+.captions {
+  position: absolute;
+  right: 150px;
+  top: 0;
+  width: 900px;
+  height: 1080px;
+}
+.role {
+  position: absolute;
+  right: 0;
+  top: 236px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--primary-light);
+}
+.role i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: block;
+}
+.caption {
+  position: absolute;
+  right: 0;
+  top: 312px;
+  width: 900px;
+}
+.caption h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 84px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.caption p {
+  margin: 26px 0 0;
+  font-size: 38px;
+  line-height: 1.7;
+  font-weight: 400;
+  color: #d5dcea;
+  max-width: 820px;
+}
+.steps {
+  position: absolute;
+  right: 0;
+  bottom: 150px;
+  display: flex;
+  gap: 12px;
+}
+.steps span {
+  display: block;
+  width: 56px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.steps span b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--white);
+  border-radius: 4px;
+  transform: scaleX(var(--p, 0));
+  transform-origin: 100% 50%;
+}
+.brandline {
+  position: absolute;
+  right: 150px;
+  top: 70px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 28px;
+  font-weight: 600;
+  opacity: var(--o, 1);
+}
+.brandline img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+/* Sting Systems: its own colours, so it reads as a signature and not as a chapter. */
+.credit {
+  position: absolute;
+  inset: 0;
+  background: var(--sting-bg);
+  color: var(--sting-ink);
+  clip-path: circle(calc(var(--w, 0) * 1px) at 50% 50%);
+}
+.credit .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1500px;
+  height: 1500px;
+  margin: -750px 0 0 -750px;
+  border-radius: 50%;
+  border: 2px solid rgba(14, 124, 134, 0.14);
+}
+.credit .ring.two {
+  width: 1050px;
+  height: 1050px;
+  margin: -525px 0 0 -525px;
+  border-color: rgba(14, 124, 134, 0.2);
+}
+.credit .by {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 150px;
+  text-align: center;
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--sting);
+}
+.credit .mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+}
+.credit .mark svg {
+  display: block;
+  width: 300px;
+  height: 300px;
+  overflow: visible;
+  filter: drop-shadow(0 24px 40px rgba(14, 124, 134, 0.28));
+}
+.credit .mark .plate {
+  transform: scale(var(--s, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.credit .mark .bar {
+  transform: scaleY(var(--g, 1));
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.credit .mark .hook {
+  stroke-dasharray: 80;
+  stroke-dashoffset: calc(var(--d, 0) * 1px);
+}
+.credit .mark .dot {
+  transform: scale(var(--s, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.credit .name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 470px;
+  text-align: center;
+  font-size: 132px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.credit .name span {
+  color: var(--sting);
+}
+.credit .slogan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 660px;
+  text-align: center;
+  font-size: 46px;
+  font-weight: 500;
+}
+.credit .chips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 770px;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.credit .chips span {
+  font-size: 30px;
+  font-weight: 600;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sting-ink);
+  box-shadow: 0 0 0 2px rgba(14, 124, 134, 0.22);
+}
+.credit .promises {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 770px;
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  font-size: 34px;
+  font-weight: 600;
+}
+.credit .promises span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.credit .promises span::before {
+  content: "";
+  width: 14px;
+  height: 26px;
+  border: solid var(--sting);
+  border-width: 0 5px 5px 0;
+  transform: rotate(45deg) translateY(-6px);
+  display: block;
+}
+.credit .contact {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 890px;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  direction: ltr;
+}
+.credit .contact span {
+  font-size: 40px;
+  font-weight: 700;
+  padding: 16px 40px;
+  border-radius: 18px;
+  background: var(--sting);
+  color: #fff;
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+.credit .contact span.wa {
+  background: #fff;
+  color: var(--sting-ink);
+  box-shadow: 0 0 0 2px rgba(14, 124, 134, 0.3);
+}
+.credit .contact small {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--sting);
+}
+
+/* Preview controls (never in a rendered frame). */
+#bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  background: #111;
+  color: #fff;
+  font: 14px system-ui;
+  direction: ltr;
+  z-index: 9;
+}
+#bar input {
+  flex: 1;
+}
