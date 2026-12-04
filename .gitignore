@@ -52,3 +52,6 @@ backend/.vapid-dev.json
 
 # review screenshots (pnpm shots)
 /shots/
+
+# launch film: Playwright results of the shot run (film/)
+film/.results/
