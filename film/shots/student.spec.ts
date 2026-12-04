@@ -3,28 +3,13 @@ import path from "node:path";
 import { type Page, test } from "@playwright/test";
 
 import { PASSWORD } from "../../e2e/tests/helpers";
+import { OUT, PHONE, collegeLogo, settle } from "./common";
+
+test.beforeAll(({ browser }) => collegeLogo(browser));
 
 /** The stills of the student's chapter: a phone, the demo student, the real pages. */
-const OUT = path.resolve(
-  __dirname,
-  process.env.FILM_OUT ?? "../../Claude outputs/launch-film/shots",
-);
-const PHONE = {
-  viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 3,
-  isMobile: true,
-  hasTouch: true,
-  // An Android phone: the install popup then offers «تثبيت» (an iPhone gets Safari's steps).
-  userAgent:
-    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-};
 const HIDE_TABS = "nav.fixed[aria-label='التنقل الرئيسي'] { visibility: hidden !important; }";
 
-async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
-}
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
 /** The whole page as one tall image, without the docked tab bar (the film lays it on top). */
 async function tall(page: Page, name: string) {

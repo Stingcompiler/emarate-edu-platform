@@ -1,6 +1,7 @@
 // Renders the film to an MP4: every frame is asked for by its second and drawn by Chromium,
 // then piped to ffmpeg. `node film/render.mjs [--chapters student,credit] [--frames 3,12.5]
-// [--out file.mp4] [--fps 30]`. With --frames it writes those seconds as PNG stills instead.
+// [--out file.mp4] [--fps 30] [--vertical 1]`. With --frames it writes those seconds as PNG
+// stills instead; --vertical renders the 1080×1920 cut.
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -44,11 +45,11 @@ const server = createServer((request, response) => {
   createReadStream(file).pipe(response);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const base = `http://127.0.0.1:${server.address().port}/film/index.html?render${args.chapters ? `&chapters=${args.chapters}` : ""}`;
+const base = `http://127.0.0.1:${server.address().port}/film/index.html?render${args.chapters ? `&chapters=${args.chapters}` : ""}${args.vertical ? "&vertical" : ""}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({
-  viewport: { width: 1920, height: 1080 },
+  viewport: args.vertical ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 },
   deviceScaleFactor: 1,
 });
 page.on("pageerror", (error) => console.error("page error:", error.message));
@@ -60,7 +61,10 @@ const duration = await page.evaluate(() => window.film.duration);
 if (args.frames) {
   for (const second of args.frames.split(",").map(Number)) {
     await page.evaluate((t) => window.film.seek(t), second);
-    const file = path.join(path.dirname(out), `frame-${second.toFixed(1)}.png`);
+    const file = path.join(
+      path.dirname(out),
+      `frame-${args.vertical ? "v-" : ""}${second.toFixed(1)}.png`,
+    );
     await page.screenshot({ path: file });
     console.log(file);
   }

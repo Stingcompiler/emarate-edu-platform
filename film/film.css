@@ -15,6 +15,53 @@
   --sting-bg: #f6f8fb;
   --sting-light: #8fe0e4;
 }
+/* The timeline's variables belong to the element they are set on: a still inside a phone must
+   not take the phone's own move or scale as well. */
+@property --o {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --s {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --r {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --w {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --g {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --d {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 * {
   box-sizing: border-box;
 }
@@ -233,7 +280,7 @@ body {
 /* Captions beside the phone. */
 .captions {
   position: absolute;
-  right: 150px;
+  right: 120px;
   top: 0;
   width: 900px;
   height: 1080px;
@@ -313,10 +360,11 @@ body {
   font-weight: 600;
   opacity: var(--o, 1);
 }
-.brandline img {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+.brandline .emblem {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
 }
 
 /* Sting Systems: its own colours, so it reads as a signature and not as a chapter. */
@@ -483,6 +531,423 @@ body {
   font-size: 28px;
   font-weight: 600;
   color: var(--sting);
+}
+
+/* The college's own logo: a round emblem on white. */
+.emblem {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 6px rgba(255, 255, 255, 0.14),
+    0 30px 70px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.emblem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A browser window on a large screen. Its page is 1280×800, drawn at 1120×700. */
+.window {
+  position: absolute;
+  left: 70px;
+  top: 168px;
+  width: 1120px;
+  height: 746px;
+  border-radius: 18px;
+  background: #0b0f18;
+  box-shadow:
+    0 0 0 2px #2a3550,
+    0 40px 90px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+.window .bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 18px;
+  direction: ltr;
+}
+.window .bar i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #3a4664;
+}
+.window .bar span {
+  margin: 0 auto;
+  transform: translateX(-30px);
+  min-width: 360px;
+  padding: 5px 20px;
+  border-radius: 9px;
+  background: #1a2236;
+  color: #b9c4dc;
+  font-size: 17px;
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+.window .screen {
+  position: absolute;
+  left: 0;
+  top: 46px;
+  width: 1120px;
+  height: 700px;
+  overflow: hidden;
+  background: #fff;
+}
+.window .shot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1120px;
+}
+.window .shot img {
+  display: block;
+  width: 1120px;
+}
+.window .tap {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+}
+
+/* Beside a window the words have less room. */
+.caption.narrow {
+  width: 540px;
+}
+.caption.narrow h2 {
+  font-size: 60px;
+  line-height: 1.5;
+}
+.caption.narrow p {
+  font-size: 32px;
+  max-width: 540px;
+}
+
+/* Opening. */
+.opening {
+  position: absolute;
+  inset: 0;
+}
+.opening .emblem {
+  position: absolute;
+  left: 50%;
+  top: 250px;
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+}
+.opening .halo {
+  position: absolute;
+  left: 50%;
+  top: 400px;
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  border: 3px solid rgba(150, 177, 211, 0.55);
+}
+.opening .college {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 610px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 88px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.opening .latin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 760px;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--primary-light);
+  direction: ltr;
+  letter-spacing: 1px;
+}
+.headline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 74px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 84px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.subline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 204px;
+  text-align: center;
+  font-size: 38px;
+  font-weight: 500;
+  color: #d5dcea;
+}
+.opening .window {
+  left: 110px;
+  top: 300px;
+}
+.opening .phone {
+  left: 1390px;
+  top: 150px;
+}
+.roles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 420px;
+  display: flex;
+  justify-content: center;
+  gap: 64px;
+}
+.roles .one {
+  width: 240px;
+  text-align: center;
+}
+.roles .disc {
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(45, 100, 167, 0.3);
+  box-shadow: inset 0 0 0 3px rgba(150, 177, 211, 0.6);
+  display: grid;
+  place-items: center;
+}
+.roles svg {
+  width: 96px;
+  height: 96px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.roles .label {
+  margin-top: 26px;
+  font-size: 42px;
+  font-weight: 600;
+}
+.roles .one:nth-child(3) .disc {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+/* Trust: four cards, each with a piece of the page it speaks of. */
+.cards {
+  position: absolute;
+  left: 100px;
+  right: 100px;
+  top: 330px;
+  display: flex;
+  gap: 32px;
+}
+.card {
+  flex: 1;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 2px rgba(150, 177, 211, 0.28);
+  overflow: hidden;
+}
+.card .view {
+  height: 290px;
+  overflow: hidden;
+  background: #fff;
+  direction: ltr;
+}
+.card .view img {
+  display: block;
+  width: 100%;
+}
+.card h3 {
+  margin: 28px 30px 0;
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.card p {
+  margin: 10px 30px 34px;
+  font-size: 28px;
+  line-height: 1.7;
+  color: #d5dcea;
+}
+
+/* Closing: where to start. */
+.closing .emblem {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  width: 190px;
+  height: 190px;
+  margin-left: -95px;
+}
+.closing .headline {
+  top: 320px;
+  font-size: 112px;
+}
+.closing .subline {
+  top: 486px;
+}
+.doors {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 610px;
+  display: flex;
+  justify-content: center;
+  gap: 60px;
+}
+.door {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 26px 34px 26px 44px;
+  border-radius: 30px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+}
+.door img {
+  display: block;
+  width: 230px;
+  height: 230px;
+}
+.door b {
+  display: block;
+  font-size: 40px;
+  font-weight: 700;
+}
+.door span {
+  display: block;
+  margin-top: 10px;
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--primary);
+  direction: ltr;
+  text-align: right;
+}
+.door small {
+  display: block;
+  margin-top: 14px;
+  font-size: 26px;
+  color: #56617a;
+}
+
+/* Sting's QR sits beside its address. */
+.credit .contact {
+  align-items: center;
+}
+.credit .contact img {
+  display: block;
+  width: 132px;
+  height: 132px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(14, 124, 134, 0.3);
+}
+.credit.short .by {
+  top: 250px;
+}
+.credit.short .name {
+  top: 560px;
+}
+.credit.short .slogan {
+  top: 750px;
+}
+.credit.short .contact {
+  top: 850px;
+}
+
+/* The vertical cut (1080×1920): the words above, the phone below. */
+.vertical #stage {
+  width: 1080px;
+  height: 1920px;
+}
+.vertical .brandline {
+  right: 0;
+  left: 0;
+  top: 84px;
+  justify-content: center;
+  font-size: 34px;
+}
+.vertical .captions {
+  right: 70px;
+  width: 940px;
+  height: 1920px;
+}
+.vertical .role {
+  top: 196px;
+  font-size: 34px;
+}
+.vertical .caption,
+.vertical .caption.narrow {
+  top: 262px;
+  width: 940px;
+}
+.vertical .caption h2,
+.vertical .caption.narrow h2 {
+  font-size: 78px;
+  line-height: 1.42;
+}
+.vertical .caption p,
+.vertical .caption.narrow p {
+  font-size: 38px;
+  max-width: 940px;
+  margin-top: 18px;
+}
+.vertical .steps {
+  bottom: 56px;
+}
+.vertical .phone {
+  left: 327px;
+  top: 790px;
+}
+.vertical .chapter .title {
+  font-size: 128px;
+}
+.vertical .orbits {
+  left: -420px;
+  top: 300px;
+}
+.vertical .credit .ring {
+  width: 1300px;
+  height: 1300px;
+  margin: -650px 0 0 -650px;
+}
+.vertical .credit.short .by {
+  top: 560px;
+  font-size: 42px;
+}
+.vertical .credit.short .name {
+  top: 990px;
+  font-size: 120px;
+}
+.vertical .credit.short .slogan {
+  top: 1180px;
+  font-size: 40px;
+  padding: 0 80px;
+  line-height: 1.7;
+}
+.vertical .credit.short .contact {
+  top: 1380px;
+  flex-direction: column;
+  gap: 24px;
 }
 
 /* Preview controls (never in a rendered frame). */
