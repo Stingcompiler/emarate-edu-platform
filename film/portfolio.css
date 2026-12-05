@@ -1,0 +1,108 @@
+/* Portfolio images: 1600×1000 boards (16:10) that reuse the film's colours, phone and window. */
+#board {
+  position: relative;
+  width: 1600px;
+  height: 1000px;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--body);
+  direction: rtl;
+}
+#board .orbits {
+  left: -420px;
+  top: -260px;
+  width: 1200px;
+  height: 1200px;
+}
+#board .glow {
+  right: -380px;
+  bottom: -520px;
+}
+/* Devices are the film's, scaled from their top corner. */
+#board .phone,
+#board .window {
+  transform-origin: 0 0;
+}
+
+.head {
+  position: absolute;
+  right: 96px;
+  left: 96px;
+  top: 62px;
+}
+.head .role {
+  position: static;
+}
+.head h2 {
+  margin: 10px 0 0;
+  font-family: var(--display);
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.head p {
+  margin: 6px 0 0;
+  font-size: 25px;
+  line-height: 1.6;
+  color: #d5dcea;
+}
+.mark {
+  position: absolute;
+  left: 96px;
+  top: 74px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #d5dcea;
+}
+.mark .emblem {
+  width: 46px;
+  height: 46px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+
+/* The cover: the college's name beside the devices. */
+.cover {
+  position: absolute;
+  right: 96px;
+  top: 0;
+  width: 540px;
+  height: 1000px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cover .emblem {
+  width: 132px;
+  height: 132px;
+}
+.cover .college {
+  margin-top: 30px;
+  font-size: 30px;
+  font-weight: 600;
+  color: #e3e8f2;
+}
+.cover h1 {
+  margin: 14px 0 0;
+  font-family: var(--display);
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.cover .rule {
+  width: 96px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+  margin: 26px 0 0;
+}
+.cover p {
+  margin: 26px 0 0;
+  font-size: 27px;
+  line-height: 1.7;
+  color: #d5dcea;
+}
