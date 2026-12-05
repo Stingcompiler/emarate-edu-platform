@@ -3,11 +3,11 @@
 // [--out file.mp4] [--fps 30] [--vertical 1]`. With --frames it writes those seconds as PNG
 // stills instead; --vertical renders the 1080×1920 cut.
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { serve } from "./serve.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(path.join(root, "e2e/"));
@@ -23,29 +23,8 @@ const outDir = path.join(root, "Claude outputs/launch-film");
 const out = path.resolve(args.out ?? path.join(outDir, "film.mp4"));
 mkdirSync(path.dirname(out), { recursive: true });
 
-// The page loads modules, fonts and stills by relative path: a file server for this run only.
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-  ".woff": "font/woff",
-};
-const server = createServer((request, response) => {
-  const file = path.join(root, decodeURIComponent(new URL(request.url, "http://x").pathname));
-  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
-    response.writeHead(404).end();
-    return;
-  }
-  response.writeHead(200, {
-    "content-type": TYPES[path.extname(file)] ?? "application/octet-stream",
-  });
-  createReadStream(file).pipe(response);
-});
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const base = `http://127.0.0.1:${server.address().port}/film/index.html?render${args.chapters ? `&chapters=${args.chapters}` : ""}${args.vertical ? "&vertical" : ""}`;
+const server = await serve(root);
+const base = `${server.origin}/film/index.html?render${args.chapters ? `&chapters=${args.chapters}` : ""}${args.vertical ? "&vertical" : ""}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({
