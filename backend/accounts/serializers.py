@@ -66,7 +66,6 @@ class MeStudentSerializer(serializers.Serializer):
     levels_count = serializers.IntegerField()
     semester_asked = serializers.BooleanField()
     semester_changeable = serializers.BooleanField()
-    open_semesters = serializers.ListField(child=serializers.IntegerField())
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -148,7 +147,6 @@ class MeSerializer(serializers.ModelSerializer):
             "levels_count": record_.program.levels_count,
             "semester_asked": placement.asked(record_),
             "semester_changeable": placement.may_change(record_),
-            "open_semesters": placement.open_semesters(record_.program),
         }
 
 
@@ -171,8 +169,6 @@ class RegistrationStartWithSemesterSerializer(RegistrationStartSerializer):
 
 class RegistrationOptionsSerializer(serializers.Serializer):
     requires_semester = serializers.BooleanField()
-    # The current term's semester (1 or 2): the plan's semesters taught now; null = any.
-    term_order = serializers.IntegerField(allow_null=True)
 
 
 class MySemesterSerializer(serializers.Serializer):

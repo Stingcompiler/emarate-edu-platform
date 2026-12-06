@@ -29,25 +29,10 @@ def number_of(level: int, semester: int) -> int:
     return (level - 1) * 2 + semester
 
 
-def term_order() -> int | None:
-    """The current term's semester (1 or 2), or None when no term is current."""
-    from academic.models import Term
-
-    term = Term.current()
-    return term.order if term is not None and term.order in (1, 2) else None
-
-
-def open_semesters(program) -> list[int]:
-    """The semesters of ``program``'s plan a student may pick now: those taught in the current
-    term (the first term teaches the odd ones, the second the even), all of them when no term
-    is current. The others have no courses open, so picking one would show nothing."""
-    order = term_order()
-    every = range(1, 2 * program.levels_count + 1)
-    return [n for n in every if order is None or split(n)[1] == order]
-
-
 def check(program, number: int | None) -> int:
-    """``number`` if a student of ``program`` may pick it now; else a 400 on ``semester``."""
+    """``number`` if it is a semester of ``program``'s plan; else a 400 on ``semester``. Every
+    semester of the plan may be picked, whichever the current term teaches (owner, 2026-12-07:
+    the student says where they are; the term's courses follow when the term teaches it)."""
     if number is None:
         raise Invalid(
             {"semester": [gettext("Choose your semester.")]},
@@ -57,11 +42,6 @@ def check(program, number: int | None) -> int:
         raise Invalid(
             {"semester": [gettext("Your programme has no such semester.")]},
             code="semester_invalid",
-        )
-    if number not in open_semesters(program):
-        raise Invalid(
-            {"semester": [gettext("This semester is not taught in the current term.")]},
-            code="semester_closed",
         )
     return number
 

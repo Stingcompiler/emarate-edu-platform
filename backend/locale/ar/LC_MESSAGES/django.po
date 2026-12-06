@@ -1975,10 +1975,6 @@ msgid "Your programme has no such semester."
 msgstr "ليس في برنامجك فصل دراسي بهذا الرقم."
 
 #: students/placement.py
-msgid "This semester is not taught in the current term."
-msgstr "هذا الفصل لا يُدرَّس في الفصل الدراسي الجاري. اختر الفصل الموافق له."
-
-#: students/placement.py
 msgid "This account has no student record."
 msgstr "هذا الحساب ليس له سجل طالب."
 

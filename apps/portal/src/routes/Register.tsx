@@ -134,7 +134,7 @@ export function Register() {
     queryFn: async () => (await api.GET("/api/public/registration/programs")).data ?? [],
     staleTime: 5 * 60_000,
   });
-  // Whether the college asks for the semester, and which ones are taught in the current term.
+  // Whether the college asks for the semester of the plan.
   const options = useQuery({
     queryKey: ["public", "registration-options"],
     queryFn: async () => (await api.GET("/api/public/registration/options")).data ?? null,
@@ -142,11 +142,6 @@ export function Register() {
   });
   const asksSemester = options.data?.requires_semester ?? false;
   const levels = programs.data?.find((p) => p.code === program)?.levels_count ?? 0;
-  const order = options.data?.term_order ?? null;
-  const openSemesters =
-    order === null
-      ? null
-      : Array.from({ length: 2 * levels }, (_, i) => i + 1).filter((n) => (n % 2 || 2) === order);
   const steps = stepsOf(asksSemester);
   const choices: Choice[] = (programs.data ?? []).map((p) => ({
     value: p.code,
@@ -527,7 +522,6 @@ export function Register() {
                 (levels > 0 ? (
                   <SemesterPicker
                     levels={levels}
-                    open={openSemesters}
                     value={semester}
                     onChange={(value) => {
                       setSemester(value);
