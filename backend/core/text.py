@@ -38,4 +38,6 @@ def normalize_name(value: str) -> str:
 
 
 def names_match(typed: str, official: str) -> bool:
-    return normalize_name(typed) == normalize_name(official)
+    """The same name, however its words are spaced: the college's lists write «عبدالله» and
+    «محمدعلي» where a student types «عبد الله» and «محمد علي» (owner, 2026-12-06)."""
+    return normalize_name(typed).replace(" ", "") == normalize_name(official).replace(" ", "")

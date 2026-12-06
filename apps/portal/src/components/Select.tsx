@@ -262,6 +262,7 @@ export function ChoiceField({
   loading = false,
   required = false,
   autoFocus = false,
+  error,
 }: {
   label: string;
   value: string;
@@ -273,6 +274,8 @@ export function ChoiceField({
   loading?: boolean;
   required?: boolean;
   autoFocus?: boolean;
+  /** Shown under the field, as `Field` shows its own. */
+  error?: string;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -291,6 +294,8 @@ export function ChoiceField({
         aria-controls={open ? `${id}-list` : undefined}
         aria-labelledby={`${id}-label`}
         aria-required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         autoFocus={autoFocus}
         onClick={() => setOpen(true)}
         onKeyDown={(event) => {
@@ -325,6 +330,11 @@ export function ChoiceField({
           className="shrink-0 text-text-muted"
         />
       </button>
+      {error && (
+        <span id={`${id}-error`} className="block px-4 pb-2.5 text-xs text-danger-strong">
+          {error}
+        </span>
+      )}
       <HiddenValue
         value={value}
         required={required}

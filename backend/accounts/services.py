@@ -51,8 +51,11 @@ def _email(value: str) -> str:
 # ─── Registration (docs/05 §8.1) ──────────────────────────────────────────
 
 
-def _identity(university_number: str, full_name: str, program: str) -> StudentRecord | None:
-    """The record these details name: number, programme and name all match it.
+def _lookup(
+    university_number: str, full_name: str, program: str
+) -> tuple[StudentRecord | None, str]:
+    """The record these details name, or which detail does not match it: ``unknown_number``,
+    ``program_mismatch`` or ``name_mismatch``.
 
     The details are public (owner, 2026-11-07); the email code then proves the inbox, and a
     student whose record was claimed by someone else reports it (``report_identity``). The
@@ -64,12 +67,41 @@ def _identity(university_number: str, full_name: str, program: str) -> StudentRe
         .select_related("user", "program")
         .first()
     )
-    if record_ is None or record_.program.code.casefold() != program.strip().casefold():
-        return None
+    if record_ is None:
+        return None, "unknown_number"
+    if record_.program.code.casefold() != program.strip().casefold():
+        return None, "program_mismatch"
     names = [record_.full_name_ar, record_.full_name_en]
     if not any(name and names_match(full_name, name) for name in names):
-        return None
-    return record_
+        return None, "name_mismatch"
+    return record_, ""
+
+
+def _identity(university_number: str, full_name: str, program: str) -> StudentRecord | None:
+    """The record these details name: number, programme and name all match it."""
+    return _lookup(university_number, full_name, program)[0]
+
+
+def _mismatch(problem: str) -> Invalid:
+    """What to tell a student whose details do not match, on the field to correct."""
+    field, message = {
+        "unknown_number": (
+            "university_number",
+            gettext("This university number is not in the college records. Check it."),
+        ),
+        "program_mismatch": (
+            "program",
+            gettext("This university number is not registered in the programme you chose."),
+        ),
+        "name_mismatch": (
+            "full_name",
+            gettext(
+                "The name does not match the one on this university number. Write your full "
+                "name as it is in the college lists."
+            ),
+        ),
+    }[problem]
+    return Invalid({field: [message]}, code=problem)
 
 
 def registration_programs():
@@ -93,15 +125,18 @@ def registration_programs():
 def start_registration(
     university_number: str, full_name: str, program: str, email: str
 ) -> RegistrationRequest:
-    """Step 1. Always returns a request; only a real match gets an email.
+    """Step 1. The student hears at once which detail is wrong (owner, 2026-12-06: with one
+    answer for every case a student waited for a code that was never sent, and could not
+    tell a mistyped number from a late email); a match gets the code by email.
 
-    A request with no student_record behaves exactly like a real one for the
-    caller (verify will just fail). Details that name a record already holding an
-    account get 409, so its student can report the account (owner, 2026-11-07).
+    Details that name a record already holding an account get 409, so its student can
+    report the account (owner, 2026-11-07).
     """
     email = _email(email)
-    record_ = _identity(university_number, full_name, program)
-    if record_ is not None and record_.user_id is not None:
+    record_, problem = _lookup(university_number, full_name, program)
+    if problem:
+        raise _mismatch(problem)
+    if record_.user_id is not None:
         if (
             not record_.user.is_active
             and record_.registration_requests.filter(
@@ -123,12 +158,9 @@ def start_registration(
             ),
             code="already_registered",
         )
-    if (
-        record_ is not None
-        and record_.registration_requests.filter(
-            status=RegistrationRequest.Status.PENDING_APPROVAL, moves_account=True
-        ).exists()
-    ):
+    if record_.registration_requests.filter(
+        status=RegistrationRequest.Status.PENDING_APPROVAL, moves_account=True
+    ).exists():
         # A graduate's account waits to move here (owner, 2026-11-08): no second account.
         raise Conflict(
             gettext(
@@ -137,25 +169,33 @@ def start_registration(
             ),
             code="pending_approval",
         )
-    # A record whose account moved on (to a master's) is archived: never offered an account
-    # again, even if its status is later corrected (review 2026-11-08).
-    matched = (
-        record_ is not None
-        and record_.status == StudentRecord.Status.ACTIVE
-        and record_.account_moved_at is None
-        and record_.account_moved_to_id is None
-    )
-    with transaction.atomic():
-        request = RegistrationRequest.objects.create(
-            student_record=record_ if matched else None, email=email
+    # Only a student on the rolls gets an account. A record whose account moved on (to a
+    # master's) is archived: never offered an account again, even if its status is later
+    # corrected (review 2026-11-08).
+    if (
+        record_.status != StudentRecord.Status.ACTIVE
+        or record_.account_moved_at is not None
+        or record_.account_moved_to_id is not None
+    ):
+        raise Invalid(
+            {
+                "university_number": [
+                    gettext(
+                        "No account can be created on this record: it is not an enrolled "
+                        "student's. Ask your department."
+                    )
+                ]
+            },
+            code="record_closed",
         )
-        if matched:
-            code_row, code = otp.issue(OneTimeCode.Purpose.REGISTER, email)
-            request.otp = code_row
-            request.save(update_fields=["otp", "updated_at"])
-            transaction.on_commit(
-                lambda: emails.registration_code(email, code, SystemSettings.load().otp_ttl_minutes)
-            )
+    with transaction.atomic():
+        request = RegistrationRequest.objects.create(student_record=record_, email=email)
+        code_row, code = otp.issue(OneTimeCode.Purpose.REGISTER, email)
+        request.otp = code_row
+        request.save(update_fields=["otp", "updated_at"])
+        transaction.on_commit(
+            lambda: emails.registration_code(email, code, SystemSettings.load().otp_ttl_minutes)
+        )
     return request
 
 

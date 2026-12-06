@@ -517,10 +517,7 @@ class RegistrationStartView(APIView):
         return Response(
             {
                 "request_id": reg.public_id,
-                # Identical wording whether or not the details matched a record.
-                "detail": gettext(
-                    "If the details match the college records, a code was sent to the email."
-                ),
+                "detail": gettext("A code was sent to the email."),
             }
         )
 
