@@ -283,10 +283,13 @@ export function AuthLayout({
   title,
   subtitle,
   children,
+  aside,
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
+  /** Replaces the wide screens' side panel text (the registration page lists its steps). */
+  aside?: ReactNode;
 }) {
   const logo = useSiteLogo();
   return (
@@ -336,29 +339,33 @@ export function AuthLayout({
             كلية الإمارات للعلوم والتكنولوجيا
           </p>
           <div className="relative max-w-md">
-            <p className="text-3xl font-bold leading-snug">
-              بوابتك إلى الكلية —
-              <br />
-              في مكان واحد.
-            </p>
-            <ul className="mt-8 space-y-4 text-sm leading-6 opacity-90">
-              {[
-                ["موادك ومحاضراتك", "المحاضرات والملفات والبث المباشر لكل مادة."],
-                ["مهامك ونتائجك", "الواجبات والاختبارات ومواعيدها، ودرجاتك حين تُنشر."],
-                ["إشعارات فورية", "على هاتفك حتى والتطبيق مغلق — لا يفوتك شيء."],
-              ].map(([head, body]) => (
-                <li key={head} className="flex gap-3">
-                  <span
-                    className="mt-2 size-2 shrink-0 rounded-full bg-accent"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    <b className="block text-base">{head}</b>
-                    {body}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {aside ?? (
+              <>
+                <p className="text-3xl font-bold leading-snug">
+                  بوابتك إلى الكلية —
+                  <br />
+                  في مكان واحد.
+                </p>
+                <ul className="mt-8 space-y-4 text-sm leading-6 opacity-90">
+                  {[
+                    ["موادك ومحاضراتك", "المحاضرات والملفات والبث المباشر لكل مادة."],
+                    ["مهامك ونتائجك", "الواجبات والاختبارات ومواعيدها، ودرجاتك حين تُنشر."],
+                    ["إشعارات فورية", "على هاتفك حتى والتطبيق مغلق — لا يفوتك شيء."],
+                  ].map(([head, body]) => (
+                    <li key={head} className="flex gap-3">
+                      <span
+                        className="mt-2 size-2 shrink-0 rounded-full bg-accent"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <b className="block text-base">{head}</b>
+                        {body}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
           <p className="relative text-xs opacity-70">
             للطلاب وأعضاء هيئة التدريس والإدارة. المتقدمون الجدد يستخدمون «قدّم الآن» و«تابع طلبك»

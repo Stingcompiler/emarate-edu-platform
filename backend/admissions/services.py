@@ -1069,6 +1069,8 @@ def register_applicant(
             email=locked.email,
             phone_e164=locked.phone_e164,
             admitted_term=Term.current(),
+            # The registration staff chose the level and semester: the student is not asked.
+            semester_chosen_at=timezone.now(),
         )
         locked.student_record = record_
         locked.status = S.REGISTERED

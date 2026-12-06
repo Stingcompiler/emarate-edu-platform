@@ -544,6 +544,9 @@ COVERED_ELSEWHERE = {
     "photo": _PROFILE + "test_everyone_has_a_photo_cropped_small_and_seen_by_colleagues",
     # A student's own email change (decisions item 13): POST only.
     "me-name": _PROFILE + "test_staff_correct_their_own_name",
+    # A student's own semester of the plan (owner, 2026-12-06): POST only.
+    "me-semester": "accounts.tests.test_registration_semester::"
+    + "test_only_a_student_with_a_record_sets_a_semester",
     "me-email": _PROFILE + "test_a_student_changes_their_email_with_a_code",
     "me-email-confirm": _PROFILE
     + "test_a_taken_address_gets_no_code_and_a_code_is_for_one_account",

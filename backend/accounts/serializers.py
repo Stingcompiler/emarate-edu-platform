@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from files.models import StoredFile
 from organization.models import Department, Program
+from students import placement
 
 from . import rbac
 from .models import (
@@ -61,6 +62,11 @@ class MeStudentSerializer(serializers.Serializer):
     semester = serializers.IntegerField()
     status = serializers.CharField()
     status_label = serializers.CharField()
+    # The student's own place in the plan (owner, 2026-12-06).
+    levels_count = serializers.IntegerField()
+    semester_asked = serializers.BooleanField()
+    semester_changeable = serializers.BooleanField()
+    open_semesters = serializers.ListField(child=serializers.IntegerField())
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -137,6 +143,12 @@ class MeSerializer(serializers.ModelSerializer):
             "semester": record_.semester,
             "status": record_.status,
             "status_label": record_.get_status_display(),
+            # The student's own place in the plan (owner, 2026-12-06): asked once at sign-in
+            # while nobody chose it, changed later only if the system admin allows it.
+            "levels_count": record_.program.levels_count,
+            "semester_asked": placement.asked(record_),
+            "semester_changeable": placement.may_change(record_),
+            "open_semesters": placement.open_semesters(record_.program),
         }
 
 
@@ -149,6 +161,22 @@ class RegistrationStartSerializer(serializers.Serializer):
     # The programme's code, picked from the public list (owner, 2026-11-07).
     program = serializers.CharField(max_length=20)
     email = serializers.EmailField()
+
+
+class RegistrationStartWithSemesterSerializer(RegistrationStartSerializer):
+    # The semester of the plan, 1–10 (owner, 2026-12-06); required while the system asks for
+    # it, and the answer names the field then.
+    semester = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=10)
+
+
+class RegistrationOptionsSerializer(serializers.Serializer):
+    requires_semester = serializers.BooleanField()
+    # The current term's semester (1 or 2): the plan's semesters taught now; null = any.
+    term_order = serializers.IntegerField(allow_null=True)
+
+
+class MySemesterSerializer(serializers.Serializer):
+    semester = serializers.IntegerField(min_value=1, max_value=10)
 
 
 class IdentityReportCreateSerializer(RegistrationStartSerializer):
@@ -282,6 +310,8 @@ class RegistrationRequestSerializer(serializers.ModelSerializer):
             "full_name_ar",
             "program",
             "level",
+            # The semester of the plan the student picked (1–10); null if none was asked.
+            "plan_semester",
             "email",
             "official_email",
             "email_matches_record",

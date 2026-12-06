@@ -106,6 +106,8 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
         model = SystemSettings
         fields = [
             "student_registration_requires_approval",
+            "registration_requires_semester",
+            "students_change_semester",
             "applications_fallback_to_head_registrar",
             "delegate_decisions_to_registrars",
             "otp_ttl_minutes",

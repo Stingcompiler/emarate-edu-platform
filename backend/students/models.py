@@ -61,6 +61,14 @@ class StudentRecord(PublicIdModel, TimestampedModel):
     admitted_term = models.ForeignKey(
         "academic.Term", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # When the level and semester were last chosen for this student on purpose: by the student
+    # (registering, or asked at sign-in) or by the staff member who added the record. Empty on
+    # an imported record, whose student is asked once (owner, 2026-12-06).
+    semester_chosen_at = models.DateTimeField(null=True, blank=True)
+    # The term in which the student last changed it themselves: once a term (same decision).
+    semester_changed_term = models.ForeignKey(
+        "academic.Term", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     notes = models.TextField(blank=True)
 
     class Meta:

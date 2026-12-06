@@ -82,6 +82,13 @@ class SystemSettings(SingletonModel, TimestampedModel):
     """Switches that change who may do what (docs/03 §2). Only system_admin edits."""
 
     student_registration_requires_approval = models.BooleanField(default=True)
+    # A student creating an account picks their semester of the plan (1–10), and an account
+    # from before is asked once (owner, 2026-12-06: the college's lists carry no levels; on
+    # unless the system admin turns it off).
+    registration_requires_semester = models.BooleanField(default=True)
+    # Students may change that semester themselves afterwards, once a term (same decision:
+    # off until the system admin turns it on).
+    students_change_semester = models.BooleanField(default=False)
     applications_fallback_to_head_registrar = models.BooleanField(default=True)
     delegate_decisions_to_registrars = models.BooleanField(default=False)
     otp_ttl_minutes = models.PositiveSmallIntegerField(default=10)

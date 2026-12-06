@@ -202,6 +202,9 @@ class RegistrationRequest(PublicIdModel, TimestampedModel):
     # Pending: a graduate's own account waits to move to this record rather than a new account
     # (owner, 2026-11-08; review: the move needs the same approval as a new account).
     moves_account = models.BooleanField(default=False)
+    # The semester of the plan (1–10) the student picked; it reaches the record when the
+    # account does — at once, or with the department's approval (owner, 2026-12-06).
+    plan_semester = models.PositiveSmallIntegerField(null=True, blank=True)
     otp = models.ForeignKey(OneTimeCode, on_delete=models.SET_NULL, null=True, related_name="+")
     verified_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(

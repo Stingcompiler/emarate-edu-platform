@@ -15,9 +15,84 @@ import {
 import { api } from "../lib/api";
 import { type Choice, ChoiceField } from "../components/Select";
 import { OtpInput } from "../components/OtpInput";
+import { SemesterPicker } from "../components/SemesterPicker";
 
-type Step = "details" | "code" | "password" | "done" | "taken" | "reported";
-type DetailField = "university_number" | "full_name" | "program" | "email";
+type Step = "intro" | "details" | "code" | "password" | "done" | "taken" | "reported";
+type DetailField = "university_number" | "full_name" | "program" | "email" | "semester";
+const FIELDS: DetailField[] = ["university_number", "full_name", "program", "email", "semester"];
+
+/**
+ * What a student does to get an account, shown before the form and beside it on wide screens
+ * (owner, 2026-12-06: a prominent notice at the start that explains the steps). ``at`` is the
+ * form's screen the step belongs to.
+ */
+function stepsOf(semester: boolean): { at: Step; text: string }[] {
+  return [
+    {
+      at: "intro",
+      text: "جهّز رقم النظام، واسمك كما في كشف الكلية، وبريدًا إلكترونيًا تستطيع فتحه الآن.",
+    },
+    {
+      at: "details",
+      text: "اختر تخصصك، واكتب رقم النظام واسمك. إن كان فيها خطأ نخبرك فورًا.",
+    },
+    ...(semester
+      ? [
+          {
+            at: "details" as const,
+            text: "اختر فصلك الدراسي، وسيظهر لك مستواك. الفصل ليس المستوى: كل مستوى فيه فصلان.",
+          },
+        ]
+      : []),
+    {
+      at: "code",
+      text: "يصلك رمز من 6 أرقام على بريدك فتدخله. إن لم تجده فانظر في Spam.",
+    },
+    { at: "password", text: "اختر كلمة المرور." },
+    { at: "done", text: "قد ينتظر حسابك اعتماد قسمك، ويصلك بريد عند الاعتماد." },
+  ];
+}
+
+function StepList({
+  steps,
+  at,
+  inverse,
+}: {
+  steps: { at: Step; text: string }[];
+  at?: Step;
+  inverse?: boolean;
+}) {
+  return (
+    <ol className="space-y-3">
+      {steps.map((step, i) => {
+        const now = at !== undefined && step.at === at;
+        return (
+          <li key={step.text} className="flex gap-3" aria-current={now ? "step" : undefined}>
+            <span
+              aria-hidden
+              className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                inverse
+                  ? now
+                    ? "bg-white text-header"
+                    : "bg-white/15 text-text-inverse"
+                  : "bg-primary text-text-inverse"
+              }`}
+            >
+              {(i + 1).toLocaleString("ar-u-nu-latn")}
+            </span>
+            <span
+              className={`pt-0.5 text-sm leading-6 ${
+                inverse ? (now ? "font-semibold" : "opacity-80") : "text-text"
+              }`}
+            >
+              {step.text}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** Seconds before the code may be asked for again. */
 const RESEND_AFTER = 60;
@@ -31,7 +106,8 @@ const RESEND_AFTER = 60;
  * No dedicated board: follows the Login and AuthReset boards in the auth card.
  */
 export function Register() {
-  const [step, setStep] = useState<Step>("details");
+  const [step, setStep] = useState<Step>("intro");
+  const [semester, setSemester] = useState<number | null>(null);
   const [requestId, setRequestId] = useState("");
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
@@ -58,6 +134,20 @@ export function Register() {
     queryFn: async () => (await api.GET("/api/public/registration/programs")).data ?? [],
     staleTime: 5 * 60_000,
   });
+  // Whether the college asks for the semester, and which ones are taught in the current term.
+  const options = useQuery({
+    queryKey: ["public", "registration-options"],
+    queryFn: async () => (await api.GET("/api/public/registration/options")).data ?? null,
+    staleTime: 5 * 60_000,
+  });
+  const asksSemester = options.data?.requires_semester ?? false;
+  const levels = programs.data?.find((p) => p.code === program)?.levels_count ?? 0;
+  const order = options.data?.term_order ?? null;
+  const openSemesters =
+    order === null
+      ? null
+      : Array.from({ length: 2 * levels }, (_, i) => i + 1).filter((n) => (n % 2 || 2) === order);
+  const steps = stepsOf(asksSemester);
   const choices: Choice[] = (programs.data ?? []).map((p) => ({
     value: p.code,
     label: p.name_ar,
@@ -91,12 +181,24 @@ export function Register() {
     program,
     email: email.trim(),
   });
+  const aside = (
+    <>
+      <p className="text-3xl font-bold leading-snug">خطوات إنشاء حسابك</p>
+      <div className="mt-8">
+        <StepList steps={steps} at={step} inverse />
+      </div>
+    </>
+  );
 
   /** Asks for a code; a detail the college records do not match is named under its field. */
   async function send(): Promise<string | null> {
     setFieldErrors({});
+    if (asksSemester && semester === null) {
+      setFieldErrors({ semester: "اختر فصلك الدراسي." });
+      return null;
+    }
     const { data, error } = await api.POST("/api/public/registration/start", {
-      body: details(),
+      body: { ...details(), ...(asksSemester ? { semester } : {}) },
     });
     const problem = error as { code?: string; errors?: Record<string, string[]> } | undefined;
     if (problem?.code === "already_registered" || problem?.code === "pending_approval") {
@@ -106,7 +208,7 @@ export function Register() {
     }
     if (!data) {
       const named: Partial<Record<DetailField, string>> = {};
-      for (const field of ["university_number", "full_name", "program", "email"] as const) {
+      for (const field of FIELDS) {
         const message = problem?.errors?.[field]?.[0];
         if (message) named[field] = message;
       }
@@ -295,9 +397,48 @@ export function Register() {
     );
   }
 
+  if (step === "intro") {
+    return (
+      <AuthLayout
+        title="إنشاء حساب طالب"
+        subtitle="لطلاب الكلية المقيدين. اقرأ الخطوات قبل أن تبدأ."
+      >
+        <div className="space-y-4">
+          <section
+            aria-labelledby="register-steps"
+            className="rounded-2xl border-2 border-primary bg-primary-soft/40 p-5"
+          >
+            <h2 id="register-steps" className="text-lg font-bold text-text">
+              خطوات إنشاء حسابك
+            </h2>
+            <div className="mt-4">
+              <StepList steps={steps} />
+            </div>
+          </section>
+          <Button className="min-h-12 w-full" autoFocus onClick={() => setStep("details")}>
+            فهمت — أبدأ التسجيل
+          </Button>
+          <Link to="/login" className="block text-center text-sm text-text-muted">
+            لديك حساب؟ الدخول
+          </Link>
+          <p className="border-t border-border-soft pt-4 text-center text-sm text-text-muted">
+            تريد الالتحاق بالكلية؟{" "}
+            <Link to="/apply" className="font-semibold text-primary">
+              قدّم من هنا
+            </Link>{" "}
+            — بلا حساب.
+          </p>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  const screen = step === "details" ? 1 : step === "code" ? 2 : 3;
+
   return (
     <AuthLayout
       title="إنشاء حساب طالب"
+      aside={aside}
       subtitle={
         step === "details"
           ? "لطلاب الكلية المقيدين: أدخل بياناتك كما في سجل الكلية"
@@ -310,6 +451,21 @@ export function Register() {
         onSubmit={step === "details" ? start : step === "code" ? verify : complete}
         className="space-y-4"
       >
+        <p className="flex items-center justify-between text-xs font-semibold text-text-muted">
+          <span>
+            الخطوة {screen.toLocaleString("ar-u-nu-latn")} من 3:{" "}
+            {screen === 1 ? "بياناتك" : screen === 2 ? "رمز التحقق" : "كلمة المرور"}
+          </span>
+          {step === "details" && (
+            <button
+              type="button"
+              className="text-primary lg:hidden"
+              onClick={() => setStep("intro")}
+            >
+              عرض الخطوات
+            </button>
+          )}
+        </p>
         <Card>
           {step === "details" && (
             <>
@@ -318,6 +474,7 @@ export function Register() {
                 value={program}
                 onChange={(value) => {
                   setProgram(value);
+                  setSemester(null);
                   clearError("program");
                 }}
                 options={choices}
@@ -366,6 +523,23 @@ export function Register() {
                 autoComplete="email"
                 error={fieldErrors.email}
               />
+              {asksSemester &&
+                (levels > 0 ? (
+                  <SemesterPicker
+                    levels={levels}
+                    open={openSemesters}
+                    value={semester}
+                    onChange={(value) => {
+                      setSemester(value);
+                      clearError("semester");
+                    }}
+                    error={fieldErrors.semester}
+                  />
+                ) : (
+                  <p className="px-4 py-3 text-xs text-text-muted">
+                    الفصل الدراسي: اختر تخصصك أولًا لتظهر فصوله.
+                  </p>
+                ))}
             </>
           )}
           {step === "code" && (

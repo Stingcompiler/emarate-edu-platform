@@ -8,6 +8,7 @@ import { when, count, N } from "../../lib/format";
 import { initials, num } from "../../lib/reports";
 import { useToast } from "../../components/Toast";
 import { useConfirm } from "../../components/Confirm";
+import { placeOf } from "../../components/SemesterPicker";
 
 /** Board: AdminApprovals (phone); desktop derived — cards in two columns. */
 export function Approvals() {
@@ -217,6 +218,11 @@ export function Approvals() {
               <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-neutral-strong">
                 المستوى {num(r.level)} · {r.program}
               </span>
+              {r.plan_semester != null && (
+                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-primary">
+                  اختار: الفصل {num(r.plan_semester)} ({placeOf(r.plan_semester)})
+                </span>
+              )}
               {r.moves_account && (
                 <span className="rounded-full bg-info-soft px-2 py-0.5 text-info-strong">
                   نقل حساب خريج

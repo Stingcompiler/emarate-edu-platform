@@ -18,6 +18,9 @@ import {
   problemMessage,
 } from "../components/ui";
 import { OtpInput } from "../components/OtpInput";
+import { SemesterDialog } from "../components/SemesterDialog";
+import { placeOf } from "../components/SemesterPicker";
+import { planSemester } from "../lib/format";
 import { api, ok } from "../lib/api";
 import { initials } from "../lib/reports";
 import { formData, postWithProgress } from "../lib/upload";
@@ -1012,6 +1015,8 @@ function MyDetails() {
     },
   });
   const failed = saveContact.error ?? sendCode.error ?? confirm.error;
+  const [changing, setChanging] = useState(false);
+  const student = me.data?.student ?? null;
   const currentPhone = me.data?.phone_e164 ?? "";
   return (
     <Card className="divide-y divide-border-soft">
@@ -1085,10 +1090,31 @@ function MyDetails() {
           </Button>
         </div>
       </form>
+      {student && (
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <span className="min-w-0">
+            <span className="block text-xs text-text-muted">الفصل الدراسي</span>
+            <span className="block text-sm text-text">
+              {placeOf(planSemester(student.level, student.semester))}
+            </span>
+            {!student.semester_changeable && (
+              <span className="block text-xs text-text-muted">لتعديله راجع قسمك.</span>
+            )}
+          </span>
+          {student.semester_changeable && (
+            <Button variant="secondary" onClick={() => setChanging(true)}>
+              تبديل الفصل
+            </Button>
+          )}
+        </div>
+      )}
       {failed && (
         <div className="px-4 py-3">
           <Notice>{problemMessage(failed)}</Notice>
         </div>
+      )}
+      {student && changing && (
+        <SemesterDialog student={student} mode="change" onClose={() => setChanging(false)} />
       )}
     </Card>
   );

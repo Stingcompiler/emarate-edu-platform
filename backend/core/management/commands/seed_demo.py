@@ -14,6 +14,7 @@ from datetime import date
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from academic import services as academic_services
 from academic.models import AcademicYear, Course, CourseOffering, DepartmentMembership, Term
@@ -359,8 +360,13 @@ class Command(BaseCommand):
                         "gender": "female" if first in FEMALE else "male",
                         # Half the file carries an official email (instant activation).
                         "email": f"s{n:04d}@students.{DOMAIN}" if n % 2 else "",
+                        # The demo's cohorts are placed: nobody is asked for a semester.
+                        "semester_chosen_at": timezone.now(),
                     },
                 )
+        StudentRecord.objects.filter(
+            university_number__startswith="26-", semester_chosen_at__isnull=True
+        ).update(semester_chosen_at=timezone.now())  # a demo seeded before the question
         for program_code, level in {(p, lv) for p, lv, _ in COHORTS}:
             academic_services.bulk_enroll(meta, semester_one, programs[program_code], level)
 

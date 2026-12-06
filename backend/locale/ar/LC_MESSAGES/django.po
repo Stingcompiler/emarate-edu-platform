@@ -1965,3 +1965,23 @@ msgid ""
 "No account can be created on this record: it is not an enrolled student's. "
 "Ask your department."
 msgstr "لا يُنشأ حساب على هذا السجل لأنه ليس لطالب منتظم. راجع قسمك."
+
+#: students/placement.py
+msgid "Choose your semester."
+msgstr "اختر فصلك الدراسي."
+
+#: students/placement.py
+msgid "Your programme has no such semester."
+msgstr "ليس في برنامجك فصل دراسي بهذا الرقم."
+
+#: students/placement.py
+msgid "This semester is not taught in the current term."
+msgstr "هذا الفصل لا يُدرَّس في الفصل الدراسي الجاري. اختر الفصل الموافق له."
+
+#: students/placement.py
+msgid "This account has no student record."
+msgstr "هذا الحساب ليس له سجل طالب."
+
+#: students/placement.py
+msgid "You cannot change your semester now. Ask your department."
+msgstr "لا يمكنك تبديل فصلك الدراسي الآن. راجع قسمك."

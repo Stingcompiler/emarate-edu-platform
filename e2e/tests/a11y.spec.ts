@@ -79,8 +79,12 @@ test("the impersonation report on /register", async ({ page }) => {
     }),
   );
   await page.goto("/register");
+  // The page opens on the steps; the form follows.
+  await page.getByRole("button", { name: "فهمت — أبدأ التسجيل" }).click();
   await page.getByLabel("التخصص").click();
   await page.getByRole("option").first().click();
+  // The semester is asked by default (owner, 2026-12-06): the first one taught this term.
+  await page.locator('[role="radio"]:not([disabled])').first().click();
   await page.getByLabel("رقم النظام").fill("26-IT-0001");
   await page.getByLabel("الاسم الرباعي").fill("محمد أحمد علي حسن");
   await page.getByLabel("البريد الإلكتروني").fill("someone@example.test");

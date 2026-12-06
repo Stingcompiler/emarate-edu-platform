@@ -118,6 +118,7 @@ class Command(BaseCommand):
                         "program": program,
                         "level": 1,
                         "user": user,
+                        "semester_chosen_at": timezone.now(),
                     },
                 )
                 RoleAssignment.objects.get_or_create(user=user, role=Role.STUDENT)
