@@ -112,4 +112,61 @@ test("the system admin deletes a department with everything in it, after a backu
       },
     )
     .toBe(404);
+  // The dialog stays to the end and tells what went: its submit used to save the editor it is
+  // shown from, which closed it over a deletion still running (review 2026-12-07).
+  await expect(dialog).toContainText("حُذف ما يلي");
+  await dialog.getByRole("button", { name: "إغلاق" }).click();
+  await expect(page.getByRole("button", { name: new RegExp(`^قسم للحذف ${tag}`) })).toHaveCount(0);
+  await expect(page.getByText(/^حُذف\. لم يعد يظهر/)).toBeVisible();
+  await noSideScroll(page);
+});
+
+test("a programme in use is deleted with everything from the structure page", async ({
+  page,
+}, info) => {
+  // Review 2026-12-07: «حذف البرنامج» here answered «مستخدم ولا يمكن حذفه» and stopped; only
+  // the programme's own page offered the deletion with everything.
+  test.setTimeout(120_000);
+  await signIn(page, "admin@demo.ecst.test");
+  const tag = `${info.project.name === "phone" ? "GP" : "GD"}${Date.now() % 10000}`;
+  const college = (await call(page, "GET", "/api/v1/colleges")).json.results[0];
+  const department = await call(page, "POST", "/api/v1/departments", {
+    college: college.id,
+    code: tag,
+    name_ar: `قسم باقٍ ${tag}`,
+  });
+  expect(department.status, JSON.stringify(department.json)).toBe(201);
+  const program = await call(page, "POST", "/api/v1/programs", {
+    department: department.json.id,
+    code: `${tag}P`,
+    name_ar: `برنامج للحذف ${tag}`,
+    degree: "bachelor",
+    levels_count: 4,
+  });
+  expect(program.status, JSON.stringify(program.json)).toBe(201);
+  const student = await call(page, "POST", "/api/v1/students", {
+    full_name_ar: `طالب في ${tag}`,
+    program: program.json.id,
+    level: 1,
+  });
+  expect(student.status, JSON.stringify(student.json)).toBe(201);
+
+  await page.goto("/system/structure");
+  await page.getByRole("button", { name: new RegExp(`^قسم باقٍ ${tag}`) }).click();
+  await page.getByRole("button", { name: "تعديل البرنامج" }).click();
+  await page.getByRole("button", { name: "حذف البرنامج" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "حذف البرنامج" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("[data-deletion-counts]")).toContainText("طالب");
+  await dialog.getByLabel(/للتأكيد$/).fill(`برنامج للحذف ${tag}`);
+  await dialog.getByLabel("كلمة مرورك في المنصة").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "احذف نهائيًا" }).click();
+  await expect(dialog).toContainText("حُذف ما يلي", { timeout: 90_000 });
+  expect((await call(page, "GET", `/api/v1/programs/${program.json.id}`)).status).toBe(404);
+  await dialog.getByRole("button", { name: "إغلاق" }).click();
+  await expect(page.getByRole("link", { name: `برنامج للحذف ${tag}` })).toHaveCount(0);
+  // The department stays; the test removes it, empty now.
+  expect((await call(page, "DELETE", `/api/v1/departments/${department.json.id}`)).status).toBe(
+    204,
+  );
 });

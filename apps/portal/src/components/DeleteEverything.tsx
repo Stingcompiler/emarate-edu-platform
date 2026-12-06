@@ -103,7 +103,7 @@ function Dialog({
   if (removed || job) {
     const failed = progress.data?.state === "failed";
     return (
-      <FormDialog title={title} submit="إغلاق" onSubmit={onClose} onClose={onClose}>
+      <FormDialog title={title} submit="إغلاق" cancel={false} onSubmit={onClose} onClose={onClose}>
         {removed ? (
           <Notice tone="success">
             حُذف ما يلي:{" "}

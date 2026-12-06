@@ -937,3 +937,32 @@ def test_a_left_behind_student_account_is_taken_back(
         refused = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
         assert refused.status_code == 409 and refused.data["code"] == "email_taken"
     assert staff.is_active
+
+
+def test_deleting_a_pending_account_closes_its_card_and_frees_the_record(
+    api, django_capture_on_commit_callbacks, student, make_user, it_dept
+):
+    """Review of the deletions, 2026-12-07: the admin deleted an account that waited for the
+    department; its card stayed in the list for good (approving and rejecting both answered
+    409), though the student could already register again."""
+    capture = django_capture_on_commit_callbacks
+    request_id, status = _register(api, capture, "me@gmail.test")
+    assert status == "pending_approval"
+    admin = make_user(Role.SYSTEM_ADMIN)
+    manager = make_user(Role.DEPARTMENT_MANAGER, department=it_dept)
+    account = User.objects.get(email="me@gmail.test")
+
+    assert api(admin).delete(f"/api/v1/users/{account.public_id}").status_code == 204
+
+    closed = RegistrationRequest.objects.get(public_id=request_id)
+    assert closed.status == "rejected" and closed.decided_by_id == admin.pk
+    waiting = api(manager).get("/api/v1/registration-requests", {"status": "pending_approval"})
+    assert waiting.data["count"] == 0
+    # The record is free: the student registers again, and this time is approved.
+    again, status = _register(api, capture, "me@gmail.test")
+    assert status == "pending_approval" and again != request_id
+    with capture(execute=True):
+        decided = api(manager).post(
+            f"/api/v1/registration-requests/{again}/decide", {"approve": True}
+        )
+    assert decided.status_code == 200, decided.data

@@ -784,7 +784,7 @@ class UserViewSet(
         return Response(UserSerializer(user).data)
 
     def destroy(self, request, public_id=None):
-        """Delete an account that never did anything; one with history is disabled instead."""
+        """Delete an account, whatever it did: what it made stays (services.delete_account)."""
         target = get_object_or_404(User, public_id=public_id)
         services.delete_account(RequestMeta.from_request(request), target)
         return Response(status=status.HTTP_204_NO_CONTENT)

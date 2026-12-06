@@ -1966,6 +1966,10 @@ msgid ""
 "Ask your department."
 msgstr "لا يُنشأ حساب على هذا السجل لأنه ليس لطالب منتظم. راجع قسمك."
 
+#: accounts/services.py
+msgid "The account was deleted."
+msgstr "حُذف الحساب."
+
 #: students/placement.py
 msgid "Choose your semester."
 msgstr "اختر فصلك الدراسي."

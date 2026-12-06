@@ -18,7 +18,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -1184,8 +1184,27 @@ def delete_account(meta: RequestMeta, user: User) -> None:
         # The log entry first: it is a plain record (the target is text, not a link), so it
         # survives the account it names; it rolls back with the delete if that fails.
         record(meta, "account.delete", user, old=snapshot)
+        _close_requests_of(meta, user)
         user.delete()
         _site_staff_changed()
+
+
+def _close_requests_of(meta: RequestMeta, user: User) -> None:
+    """A deleted account's requests that still wait for the department are closed with it:
+    its own registration (the card could be neither approved nor rejected once the account
+    was gone, and stayed in the department's list for good), and a graduate's move it asked
+    for, which kept the new record shut to registering."""
+    RegistrationRequest.objects.filter(
+        Q(student_record__user=user, moves_account=False)
+        | Q(email__iexact=user.email, moves_account=True),
+        status=RegistrationRequest.Status.PENDING_APPROVAL,
+    ).update(
+        status=RegistrationRequest.Status.REJECTED,
+        decided_by=meta.actor,
+        decided_at=timezone.now(),
+        reason=gettext("The account was deleted."),
+        updated_at=timezone.now(),
+    )
 
 
 def rename_account(
