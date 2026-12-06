@@ -40,9 +40,12 @@ def _register(api, capture, email, name="احمد محمد علي"):
     return str(request_id), response.data["status"]
 
 
-def test_unknown_details_get_the_same_answer_and_no_email(
+def test_a_wrong_detail_is_named_at_once_and_gets_no_email(
     api, django_capture_on_commit_callbacks, student
 ):
+    """Owner, 2026-12-06: one answer for every case left a student waiting for a code that was
+    never sent. Each wrong detail is named on its own field; only a match gets the email."""
+
     def start(number, name, email, program="BIT"):
         body = {"university_number": number, "full_name": name, "program": program}
         return api().post(START, {**body, "email": email})
@@ -53,11 +56,49 @@ def test_unknown_details_get_the_same_answer_and_no_email(
         wrong_name = start("26-IT-0001", "سارة عمر", "c@x.test")
         # The programme is checked too (owner, 2026-11-07).
         wrong_program = start("26-IT-0001", "أحمد محمد علي", "d@x.test", program="BBA")
-    responses = [real, fake, wrong_name, wrong_program]
-    assert {r.status_code for r in responses} == {200}
-    assert len({r.data["detail"] for r in responses}) == 1
+    assert real.status_code == 200
+    for response, code, field in [
+        (fake, "unknown_number", "university_number"),
+        (wrong_name, "name_mismatch", "full_name"),
+        (wrong_program, "program_mismatch", "program"),
+    ]:
+        assert response.status_code == 400, response.data
+        assert response.data["code"] == code
+        assert list(response.data["errors"]) == [field]
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == ["a@x.test"]
+    # Nothing is kept for details that named no record.
+    assert RegistrationRequest.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "عبد الله محمد علي حمدنا الله",  # the lists write «عبدالله», «محمدعلي», «حمدناالله»
+        "عبدالله محمدعلي حمدناالله",
+        "عبدالله  محمد على حمدنا اللة",
+    ],
+)
+def test_the_name_matches_however_its_words_are_spaced(
+    api, django_capture_on_commit_callbacks, make_student, it_program, typed
+):
+    make_student(it_program, "32220219", name="عبدالله محمدعلي حمدناالله")
+    _start(api, django_capture_on_commit_callbacks, "32220219", typed, "a@x.test")
+    assert mail.outbox[-1].to == ["a@x.test"]
+
+
+@pytest.mark.parametrize("status", ["suspended", "graduated", "withdrawn"])
+def test_a_record_off_the_rolls_is_told_to_ask_the_department(
+    api, django_capture_on_commit_callbacks, student, status
+):
+    from students.models import StudentRecord
+
+    StudentRecord.objects.filter(pk=student.pk).update(status=status)
+    with django_capture_on_commit_callbacks(execute=True):
+        body = {"university_number": "26-IT-0001", "full_name": "أحمد محمد علي", "program": "BIT"}
+        response = api().post(START, {**body, "email": "a@x.test"})
+    assert response.status_code == 400 and response.data["code"] == "record_closed"
+    assert mail.outbox == []
 
 
 def test_the_programme_is_required(api, student):
@@ -92,9 +133,10 @@ def test_the_official_address_is_not_alerted_when_it_registers(
     assert all("أُنشئ حساب" not in m.subject for m in mail.outbox)
 
 
-def test_fake_request_can_never_be_verified(api, django_capture_on_commit_callbacks, db):
-    request_id = _start(api, django_capture_on_commit_callbacks, "99-XX-0000", "لا أحد", "b@x.test")
-    response = api().post(VERIFY, {"request_id": request_id, "code": "123456"})
+def test_a_request_with_no_record_can_never_be_verified(api, db):
+    """None is made any more, but one left from before, or made by hand, proves nothing."""
+    request = RegistrationRequest.objects.create(student_record=None, email="b@x.test")
+    response = api().post(VERIFY, {"request_id": request.public_id, "code": "123456"})
     assert response.status_code == 400
 
 
@@ -650,10 +692,11 @@ def test_an_archived_record_is_never_offered_an_account_again(
     StudentRecord.objects.filter(pk=student.pk).update(status=StudentRecord.Status.ACTIVE)
 
     mail.outbox.clear()
-    request_id = _start(api, capture, "26-IT-0001", "أحمد محمد علي", "thief@gmail.test")
-    assert mail.outbox == []  # the same quiet answer as unknown details
-    refused = api().post(VERIFY, {"request_id": request_id, "code": "000000"})
-    assert refused.status_code == 400
+    with capture(execute=True):
+        body = {"university_number": "26-IT-0001", "full_name": "أحمد محمد علي", "program": "BIT"}
+        refused = api().post(START, {**body, "email": "thief@gmail.test"})
+    assert refused.status_code == 400 and refused.data["code"] == "record_closed"
+    assert mail.outbox == []
 
 
 # --- Review 2026-11-10, axis 1.1 (probes R57–R60, R62 turned into tests) -------------------
@@ -787,7 +830,10 @@ def test_an_archived_record_stays_archived_when_the_new_record_is_deleted(
     assert student.account_moved_to_id is None and student.account_moved_at is not None
     StudentRecord.objects.filter(pk=student.pk).update(status=StudentRecord.Status.ACTIVE)
     mail.outbox.clear()
-    _start(api, capture, "26-IT-0001", "أحمد محمد علي", "thief@gmail.test")
+    with capture(execute=True):
+        body = {"university_number": "26-IT-0001", "full_name": "أحمد محمد علي", "program": "BIT"}
+        refused = api().post(START, {**body, "email": "thief@gmail.test"})
+    assert refused.status_code == 400 and refused.data["code"] == "record_closed"
     assert mail.outbox == []
 
 

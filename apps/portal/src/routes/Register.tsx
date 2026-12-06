@@ -17,11 +17,17 @@ import { type Choice, ChoiceField } from "../components/Select";
 import { OtpInput } from "../components/OtpInput";
 
 type Step = "details" | "code" | "password" | "done" | "taken" | "reported";
+type DetailField = "university_number" | "full_name" | "program" | "email";
+
+/** Seconds before the code may be asked for again. */
+const RESEND_AFTER = 60;
 
 /**
  * Student self-registration (docs/05 §8.1): record match → email code → password.
  * The match is the university number, the programme (picked from the list) and the name
- * (owner, 2026-11-07). A record that already has an account offers to report it.
+ * (owner, 2026-11-07); a detail that does not match is named under its field at once
+ * (owner, 2026-12-06), so the code step is reached only when a code was really sent.
+ * A record that already has an account offers to report it.
  * No dedicated board: follows the Login and AuthReset boards in the auth card.
  */
 export function Register() {
@@ -40,7 +46,11 @@ export function Register() {
     "active",
   );
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<DetailField, string>>>({});
   const [busy, setBusy] = useState(false);
+  // Counts down to zero, then the code may be sent again.
+  const [wait, setWait] = useState(0);
+  const [resent, setResent] = useState(false);
 
   const programs = useQuery({
     queryKey: ["public", "registration-programs"],
@@ -61,6 +71,12 @@ export function Register() {
     void api.GET("/api/public/csrf");
   }, []);
 
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
   async function run(action: () => Promise<string | null>) {
     setBusy(true);
     setError("");
@@ -76,24 +92,52 @@ export function Register() {
     email: email.trim(),
   });
 
+  /** Asks for a code; a detail the college records do not match is named under its field. */
+  async function send(): Promise<string | null> {
+    setFieldErrors({});
+    const { data, error } = await api.POST("/api/public/registration/start", {
+      body: details(),
+    });
+    const problem = error as { code?: string; errors?: Record<string, string[]> } | undefined;
+    if (problem?.code === "already_registered" || problem?.code === "pending_approval") {
+      setWaiting(problem.code === "pending_approval");
+      setStep("taken");
+      return null;
+    }
+    if (!data) {
+      const named: Partial<Record<DetailField, string>> = {};
+      for (const field of ["university_number", "full_name", "program", "email"] as const) {
+        const message = problem?.errors?.[field]?.[0];
+        if (message) named[field] = message;
+      }
+      setFieldErrors(named);
+      setStep("details");
+      // Named under its field: no second copy above the button.
+      return Object.keys(named).length ? null : problemMessage(error);
+    }
+    setRequestId(data.request_id);
+    setCode("");
+    setWait(RESEND_AFTER);
+    setStep("code");
+    return null;
+  }
+
   const start = (e: FormEvent) => {
     e.preventDefault();
+    setResent(false);
+    void run(send);
+  };
+
+  const resend = () => {
     void run(async () => {
-      const { data, error } = await api.POST("/api/public/registration/start", {
-        body: details(),
-      });
-      const code = (error as { code?: string } | undefined)?.code;
-      if (code === "already_registered" || code === "pending_approval") {
-        setWaiting(code === "pending_approval");
-        setStep("taken");
-        return null;
-      }
-      if (!data) return problemMessage(error);
-      setRequestId(data.request_id);
-      setStep("code");
-      return null;
+      const failure = await send();
+      setResent(!failure);
+      return failure;
     });
   };
+
+  const clearError = (field: DetailField) =>
+    setFieldErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   const verify = (e: FormEvent) => {
     e.preventDefault();
@@ -272,7 +316,10 @@ export function Register() {
               <ChoiceField
                 label="التخصص"
                 value={program}
-                onChange={setProgram}
+                onChange={(value) => {
+                  setProgram(value);
+                  clearError("program");
+                }}
                 options={choices}
                 loading={programs.isPending}
                 placeholder="اختر تخصصك"
@@ -280,21 +327,30 @@ export function Register() {
                 empty="لا تخصص بهذا الاسم"
                 required
                 autoFocus
+                error={fieldErrors.program}
               />
               <Field
                 label="رقم النظام"
                 dir="ltr"
                 className="text-end"
                 value={number}
-                onChange={(e) => setNumber(e.target.value)}
+                onChange={(e) => {
+                  setNumber(e.target.value);
+                  clearError("university_number");
+                }}
                 required
+                error={fieldErrors.university_number}
               />
               <Field
                 label="الاسم الرباعي"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearError("full_name");
+                }}
                 required
                 autoComplete="name"
+                error={fieldErrors.full_name}
               />
               <Field
                 label="البريد الإلكتروني"
@@ -302,9 +358,13 @@ export function Register() {
                 dir="ltr"
                 className="text-end"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearError("email");
+                }}
                 required
                 autoComplete="email"
+                error={fieldErrors.email}
               />
             </>
           )}
@@ -333,14 +393,42 @@ export function Register() {
         </Card>
         {step === "details" && (
           <p className="px-1 text-xs leading-relaxed text-text-muted">
-            نتحقق من رقم النظام والتخصص والاسم كما في سجل الكلية، ثم يصلك رمز على البريد. استخدم
-            بريد الكلية ليُفعَّل حسابك فورًا.
+            نتحقق من رقم النظام والتخصص والاسم كما في سجل الكلية، ونخبرك فورًا إن لم يطابق أحدها، ثم
+            يصلك رمز على البريد. استخدم بريد الكلية ليُفعَّل حسابك فورًا.
           </p>
+        )}
+        {step === "code" && (
+          <p className="px-1 text-xs leading-relaxed text-text-muted">
+            بياناتك طابقت سجل الكلية وأُرسل الرمز. قد يتأخر دقيقة أو اثنتين؛ وإن لم تجده فانظر في
+            مجلد الرسائل غير المرغوب فيها (Spam).
+          </p>
+        )}
+        {resent && step === "code" && !error && (
+          <Notice tone="success">أرسلنا رمزًا جديدًا. استعمل آخر رمز وصلك.</Notice>
         )}
         {error && <Notice>{error}</Notice>}
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? "لحظة…" : step === "password" ? "إنشاء الحساب" : "متابعة"}
         </Button>
+        {step === "code" && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="secondary" disabled={busy || wait > 0} onClick={resend}>
+              {wait > 0 ? `إعادة الإرسال بعد ${wait} ث` : "إعادة إرسال الرمز"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setResent(false);
+                setStep("details");
+              }}
+            >
+              تعديل البريد
+            </Button>
+          </div>
+        )}
         <Link to="/login" className="block text-center text-sm text-text-muted">
           لديك حساب؟ الدخول
         </Link>
