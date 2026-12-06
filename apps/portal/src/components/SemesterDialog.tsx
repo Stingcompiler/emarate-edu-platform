@@ -84,7 +84,6 @@ export function SemesterDialog({
         <div className="px-1">
           <SemesterPicker
             levels={student.levels_count}
-            open={student.open_semesters}
             value={value}
             onChange={(n) => {
               setValue(n);

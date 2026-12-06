@@ -220,7 +220,7 @@ export function Approvals() {
               </span>
               {r.plan_semester != null && (
                 <span className="rounded-full bg-primary-soft px-2 py-0.5 text-primary">
-                  اختار: الفصل {num(r.plan_semester)} ({placeOf(r.plan_semester)})
+                  اختار: {placeOf(r.plan_semester)}
                 </span>
               )}
               {r.moves_account && (

@@ -609,7 +609,7 @@ class RegistrationProgramsView(APIView):
 
 
 class RegistrationOptionsView(APIView):
-    """What the registration page asks for: the semester, and which ones are taught now."""
+    """What the registration page asks for: the semester of the plan, or not."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -620,12 +620,7 @@ class RegistrationOptionsView(APIView):
         tags=["registration"],
     )
     def get(self, request):
-        return Response(
-            {
-                "requires_semester": SystemSettings.load().registration_requires_semester,
-                "term_order": placement.term_order(),
-            }
-        )
+        return Response({"requires_semester": SystemSettings.load().registration_requires_semester})
 
 
 class RegistrationReportView(APIView):

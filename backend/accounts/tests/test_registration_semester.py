@@ -64,9 +64,9 @@ def _register(api, capture, email, semester):
 
 
 def test_the_page_learns_what_to_ask(api, term):
-    assert api().get(OPTIONS).data == {"requires_semester": True, "term_order": 1}
+    assert api().get(OPTIONS).data == {"requires_semester": True}
     _settings(registration_requires_semester=False)
-    assert api().get(OPTIONS).data == {"requires_semester": False, "term_order": 1}
+    assert api().get(OPTIONS).data == {"requires_semester": False}
     programs = api().get("/api/public/registration/programs").data
     assert all("levels_count" in p for p in programs)
 
@@ -78,7 +78,6 @@ def test_the_semester_is_required_and_named_on_its_field(
     for body, code in [
         ({}, "semester_required"),
         ({"semester": 9}, "semester_invalid"),  # four levels: 1–8
-        ({"semester": 2}, "semester_closed"),  # the first term teaches the odd ones
     ]:
         refused = _start(api, capture, "a@x.test", **body)
         assert refused.status_code == 400 and refused.data["code"] == code, refused.data
@@ -119,6 +118,18 @@ def test_the_pick_places_the_student_and_the_courses_follow(
     ]
     entry = AuditLog.objects.get(action="students.semester_chosen")
     assert entry.new["plan_semester"] == 3 and entry.new["enrolled"] == 1
+
+
+def test_any_semester_of_the_plan_may_be_picked(
+    api, django_capture_on_commit_callbacks, student, it_offering, second_year, term
+):
+    """Owner, 2026-12-07: the even semesters too while the first term runs. The student is
+    placed; no course of the term matches, so none is given until a term teaches it."""
+    assert term.order == 1
+    _request, status = _register(api, django_capture_on_commit_callbacks, "ahmed@college.test", 4)
+    student.refresh_from_db()
+    assert status == "active" and (student.level, student.semester) == (2, 2)
+    assert not Enrollment.objects.filter(student_record=student, status="active").exists()
 
 
 def test_a_pending_account_is_placed_only_when_approved(
@@ -174,7 +185,7 @@ def test_an_account_from_before_is_asked_once(api, account, student, it_offering
     Enrollment.objects.create(offering=it_offering, student_record=student, source="bulk")
     me = api(account).get("/api/v1/me").data["student"]
     assert me["semester_asked"] is True and me["semester_changeable"] is False
-    assert me["open_semesters"] == [1, 3, 5, 7] and me["levels_count"] == 4
+    assert me["levels_count"] == 4
     done = api(account).post(MINE, {"semester": 3})
     assert done.status_code == 200, done.data
     assert done.data["student"]["level"] == 2 and done.data["student"]["semester_asked"] is False
