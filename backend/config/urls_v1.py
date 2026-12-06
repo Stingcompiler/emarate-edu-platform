@@ -85,6 +85,7 @@ urlpatterns = [
     path("me", accounts.MeView.as_view(), name="me"),
     path("student-promotion", students.StudentPromotionView.as_view(), name="student-promotion"),
     path("me/name", accounts.MyNameView.as_view(), name="me-name"),
+    path("me/semester", accounts.MySemesterView.as_view(), name="me-semester"),
     path("me/email", accounts.MyEmailView.as_view(), name="me-email"),
     path("me/email/confirm", accounts.MyEmailConfirmView.as_view(), name="me-email-confirm"),
     path("me/public-profile", accounts.MyPublicProfileView.as_view(), name="me-public-profile"),

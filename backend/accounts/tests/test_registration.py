@@ -16,6 +16,15 @@ COMPLETE = "/api/public/registration/complete"
 LOGIN = "/api/v1/auth/login"
 
 
+@pytest.fixture(autouse=True)
+def _no_semester_asked(db):
+    """These tests are about identity and accounts; the semester a student picks while
+    registering has its own module (test_registration_semester)."""
+    config = SystemSettings.load()
+    config.registration_requires_semester = False
+    config.save()
+
+
 @pytest.fixture
 def student(make_student, it_program):
     return make_student(it_program, "26-IT-0001", name="أحمد محمد علي", email="ahmed@college.test")

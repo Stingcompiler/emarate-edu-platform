@@ -11,6 +11,8 @@ import { Backups } from "./Backups";
 
 type S = {
   student_registration_requires_approval: boolean;
+  registration_requires_semester: boolean;
+  students_change_semester: boolean;
   applications_fallback_to_head_registrar: boolean;
   delegate_decisions_to_registrars: boolean;
   otp_ttl_minutes: number;
@@ -100,6 +102,16 @@ export function AdminSettings() {
               "student_registration_requires_approval",
               "تسجيل الطلاب يتطلب موافقة مدير القسم",
               "معطّل = يسجل الطالب فورًا بعد التحقق",
+            )}
+            {toggle(
+              "registration_requires_semester",
+              "الفصل الدراسي إلزامي عند إنشاء الحساب",
+              "يختار الطالب فصله (1–10) ويظهر له مستواه؛ والحساب القائم يُسأل مرة عند الدخول",
+            )}
+            {toggle(
+              "students_change_semester",
+              "الطالب يبدّل فصله من حسابه",
+              "مرة واحدة في الفصل الدراسي، ويُبلَّغ قسمه. معطّل = التعديل من القسم فقط",
             )}
             {toggle(
               "applications_fallback_to_head_registrar",

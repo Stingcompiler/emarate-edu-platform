@@ -105,6 +105,22 @@ def registration_pending(request) -> None:
     )
 
 
+def semester_changed(record, before: int, after: int) -> None:
+    """A student changed the semester they had chosen (owner, 2026-12-06): the department
+    hears of it, for a wrong place to be corrected on the student's record."""
+    notify(
+        _approvers(record),
+        category=Category.ACCOUNT,
+        title="طالب بدّل فصله الدراسي",
+        body=(
+            f"{record.full_name_ar} · {record.university_number} · "
+            f"من الفصل {before} إلى الفصل {after}"
+        ),
+        action_url=f"/students/{record.public_id}",
+        channels=["inapp"],
+    )
+
+
 def account_moved(record) -> None:
     """A graduate's account moved to their new record with no card to decide (the official
     email): the department hears of it all the same (review 2026-11-08)."""

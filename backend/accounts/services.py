@@ -123,7 +123,11 @@ def registration_programs():
 
 
 def start_registration(
-    university_number: str, full_name: str, program: str, email: str
+    university_number: str,
+    full_name: str,
+    program: str,
+    email: str,
+    semester: int | None = None,
 ) -> RegistrationRequest:
     """Step 1. The student hears at once which detail is wrong (owner, 2026-12-06: with one
     answer for every case a student waited for a code that was never sent, and could not
@@ -188,8 +192,18 @@ def start_registration(
             },
             code="record_closed",
         )
+    # The semester of the plan the student is in (owner, 2026-12-06): asked while the switch is
+    # on, and kept on the request until the account is the student's. A place the staff chose
+    # (a record added by hand or from an application) is not asked for again.
+    plan_semester = None
+    if SystemSettings.load().registration_requires_semester and record_.semester_chosen_at is None:
+        from students import placement
+
+        plan_semester = placement.check(record_.program, semester)
     with transaction.atomic():
-        request = RegistrationRequest.objects.create(student_record=record_, email=email)
+        request = RegistrationRequest.objects.create(
+            student_record=record_, email=email, plan_semester=plan_semester
+        )
         code_row, code = otp.issue(OneTimeCode.Purpose.REGISTER, email)
         request.otp = code_row
         request.save(update_fields=["otp", "updated_at"])
@@ -211,6 +225,16 @@ def verify_registration(request: RegistrationRequest, code: str) -> None:
     request.status = RegistrationRequest.Status.VERIFIED
     request.verified_at = timezone.now()
     request.save(update_fields=["status", "verified_at", "updated_at"])
+
+
+def _take_semester(meta: RequestMeta, request: RegistrationRequest, record_: StudentRecord):
+    """The semester picked while registering reaches the record once the account is the
+    student's: at once, or when the department approves (a rejected request changes nothing)."""
+    if request.plan_semester is None:
+        return
+    from students import placement
+
+    placement.place(meta, record_, request.plan_semester)
 
 
 def _left_behind(account: User) -> bool:
@@ -325,6 +349,7 @@ def complete_registration(request: RegistrationRequest, password: str) -> str:
             from admissions.services import mark_activated
 
             mark_activated(locked)
+            _take_semester(SYSTEM, request, locked)
         if needs_approval:
             request.status = RegistrationRequest.Status.PENDING_APPROVAL
         else:
@@ -466,6 +491,7 @@ def _request_move(
         # Not «pending_approval»: the account works meanwhile, on its earlier record.
         return "move_pending"
     _move(SYSTEM, record_, account, earlier)
+    _take_semester(SYSTEM, request, record_)
     request.status = RegistrationRequest.Status.APPROVED
     request.decided_at = timezone.now()
     request.save(update_fields=["status", "decided_at", "updated_at"])
@@ -493,6 +519,7 @@ def _decide_move(
                 code="stale",
             )
         _move(meta, record_, account, _check_move(record_, account))
+        _take_semester(meta, request, record_)
         events.account_move_approved(account, record_)
     elif not stale:
         to, reason = request.email, request.reason
@@ -558,6 +585,7 @@ def decide_registration(
             from admissions.services import mark_activated
 
             mark_activated(student)
+            _take_semester(meta, request, student)
         else:
             request.status = RegistrationRequest.Status.REJECTED
             # The pending account never became usable: remove it so the student

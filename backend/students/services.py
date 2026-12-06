@@ -75,6 +75,9 @@ def create_record(meta: RequestMeta, **data) -> StudentRecord:
     _check_level(program, data["level"])
     data.setdefault("semester", current_semester())
     _check_semester(data["semester"])
+    # Added by hand: the staff member chose the level and semester, so the student is not
+    # asked for them at sign-in (owner, 2026-12-06; an imported record's student is).
+    data.setdefault("semester_chosen_at", timezone.now())
     with transaction.atomic():
         number = data.pop("university_number", "") or issue_university_number(program)
         if StudentRecord.objects.filter(university_number=number).exists():
@@ -109,9 +112,16 @@ def update_record(meta: RequestMeta, obj: StudentRecord, **data) -> StudentRecor
             raise ValidationError({"university_number": gettext("This number is already in use.")})
         data["university_number"] = number
     old = snapshot(obj)
+    placed = (data.get("level", obj.level), data.get("semester", obj.semester)) != (
+        obj.level,
+        obj.semester,
+    )
     with transaction.atomic():
         for field, value in data.items():
             setattr(obj, field, value)
+        if placed and obj.semester_chosen_at is None:
+            # Staff corrected the student's place: it is chosen, the student is not asked.
+            obj.semester_chosen_at = timezone.now()
         obj.save()
         if obj.user_id is not None and {"full_name_ar", "full_name_en"} & set(data):
             # The account shows the record's name (owner, 2026-11-08): they never disagree.

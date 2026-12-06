@@ -25,6 +25,9 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.services import RequestMeta, record, snapshot
 from core.permissions import capability
+from organization.models import SystemSettings
+from students import placement
+from students.models import StudentRecord
 
 from . import profile, rbac, services, staff_profile
 from .models import IdentityReport, RegistrationRequest, RoleAssignment, User
@@ -42,6 +45,7 @@ from .serializers import (
     LoginSerializer,
     MeSerializer,
     MyContactSerializer,
+    MySemesterSerializer,
     PasswordForgotSerializer,
     PasswordResetSerializer,
     PublicProfileSerializer,
@@ -49,9 +53,10 @@ from .serializers import (
     RegistrationCompleteResponseSerializer,
     RegistrationCompleteSerializer,
     RegistrationDecisionSerializer,
+    RegistrationOptionsSerializer,
     RegistrationRequestSerializer,
     RegistrationStartResponseSerializer,
-    RegistrationStartSerializer,
+    RegistrationStartWithSemesterSerializer,
     RegistrationVerifySerializer,
     RoleAssignmentDetailSerializer,
     RoleGrantSerializer,
@@ -226,6 +231,23 @@ class MeView(APIView):
             RequestMeta.from_request(request), request.user, **data.validated_data
         )
         return Response(MeSerializer(user).data)
+
+
+class MySemesterView(APIView):
+    """A student's own semester of the plan (owner, 2026-12-06): set once when asked at
+    sign-in; changed later only while the system admin allows it, once a term."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=MySemesterSerializer, responses=MeSerializer, tags=["me"])
+    def post(self, request):
+        data = MySemesterSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record_ = StudentRecord.objects.filter(user=request.user).first()
+        placement.choose(
+            RequestMeta.from_request(request), record_, data.validated_data["semester"]
+        )
+        return Response(MeSerializer(User.objects.get(pk=request.user.pk)).data)
 
 
 class MyNameView(APIView):
@@ -506,12 +528,12 @@ class RegistrationStartView(APIView):
     throttle_classes = [OTPIPThrottle, OTPTargetThrottle]
 
     @extend_schema(
-        request=RegistrationStartSerializer,
+        request=RegistrationStartWithSemesterSerializer,
         responses={200: RegistrationStartResponseSerializer},
         tags=["registration"],
     )
     def post(self, request):
-        data = RegistrationStartSerializer(data=request.data)
+        data = RegistrationStartWithSemesterSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         reg = services.start_registration(**data.validated_data)
         return Response(
@@ -564,6 +586,8 @@ class RegistrationProgramSerializer(serializers.Serializer):
     name_en = serializers.CharField()
     degree_label = serializers.CharField(source="get_degree_display")
     department_name = serializers.CharField(source="department.name_ar")
+    # How many semesters the plan has (two a level): the page lists them by level.
+    levels_count = serializers.IntegerField()
 
 
 class RegistrationProgramsView(APIView):
@@ -581,6 +605,26 @@ class RegistrationProgramsView(APIView):
     def get(self, request):
         return Response(
             RegistrationProgramSerializer(services.registration_programs(), many=True).data
+        )
+
+
+class RegistrationOptionsView(APIView):
+    """What the registration page asks for: the semester, and which ones are taught now."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        operation_id="registration_options",
+        responses=RegistrationOptionsSerializer,
+        tags=["registration"],
+    )
+    def get(self, request):
+        return Response(
+            {
+                "requires_semester": SystemSettings.load().registration_requires_semester,
+                "term_order": placement.term_order(),
+            }
         )
 
 

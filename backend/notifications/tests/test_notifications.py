@@ -318,6 +318,7 @@ def test_registration_pending_reaches_the_department(
                     "program": "BIT",
                     "full_name": "سلمى عمر",
                     "email": "s@gmail.test",
+                    "semester": 1,
                 },
             )
             .data

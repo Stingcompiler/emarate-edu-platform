@@ -22,6 +22,11 @@ urlpatterns = [
         name="registration-programs",
     ),
     path(
+        "registration/options",
+        accounts.RegistrationOptionsView.as_view(),
+        name="registration-options",
+    ),
+    path(
         "registration/verify", accounts.RegistrationVerifyView.as_view(), name="registration-verify"
     ),
     path(

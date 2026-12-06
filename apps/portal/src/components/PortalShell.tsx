@@ -11,6 +11,7 @@ import { ConnectivityBar } from "./ConnectivityBar";
 import { InstallHint } from "./InstallHint";
 import { InstallPopup } from "./InstallPopup";
 import { PushPrompt } from "./PushPrompt";
+import { SemesterDialog } from "./SemesterDialog";
 import { Avatar, Notice } from "./ui";
 
 type Props = Omit<ComponentProps<typeof AppShell>, "nav" | "actions" | "eyebrow">;
@@ -68,6 +69,11 @@ export function PortalShell(props: Props) {
       children={
         <>
           <ConnectivityBar />
+          {/* The college's lists carry no levels: a student whose semester nobody chose is asked
+              once, on whatever page they open (owner, 2026-12-06). */}
+          {me.data?.student?.semester_asked && (
+            <SemesterDialog student={me.data.student} mode="first" />
+          )}
           {/* A suspended student's courses, exams and sessions close (review C2): say why on
               every page instead of showing empty lists. */}
           {me.data?.student?.status === "suspended" && (

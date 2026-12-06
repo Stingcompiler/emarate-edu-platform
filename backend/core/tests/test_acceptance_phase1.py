@@ -54,6 +54,7 @@ def test_import_register_approve_and_see_courses(
                 "program": "BIT",
                 "full_name": "مريم عثمان الطيب",
                 "email": "mariam@gmail.test",
+                "semester": 1,
             },
         )
     request_id = start.data["request_id"]
