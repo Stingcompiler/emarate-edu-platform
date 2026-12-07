@@ -382,8 +382,11 @@ export function PasswordField({
   label,
   hint,
   ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: ReactNode }) {
   const [shown, setShown] = useState(false);
+  // Hidden letters: an Arabic keyboard left on (after a name typed in the field above) is
+  // only seen as «كلمة المرور غير صحيحة». Said, never refused: a password may be Arabic.
+  const arabic = typeof props.value === "string" && /[\u0600-\u06FF]/.test(props.value);
   return (
     <label className="block border-b border-border-soft px-4 py-2.5 last:border-b-0 focus-within:bg-primary-soft/30 focus-within:shadow-[inset_0_-2px_0_var(--focus-ring)]">
       <span className="block text-xs text-text-muted">{label}</span>
@@ -404,6 +407,11 @@ export function PasswordField({
         </button>
       </span>
       {hint && <span className="mt-1 block text-xs text-text-muted">{hint}</span>}
+      <span role="status" className="block text-xs font-semibold text-warning-strong">
+        {arabic && !shown
+          ? "لوحة المفاتيح عربية الآن. إن كانت كلمة مرورك بحروف إنجليزية فبدّل اللغة."
+          : ""}
+      </span>
     </label>
   );
 }

@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 
 import { api, ok } from "../lib/api";
 import { FormDialog } from "./FormDialog";
-import { Card, Field, Notice, PasswordField, problemMessage } from "./ui";
+import { OwnPasswordField } from "./OwnPassword";
+import { Card, Field, Notice, problemMessage } from "./ui";
 
 export type DeletionKind = "student" | "course" | "program" | "department";
 
@@ -181,12 +182,7 @@ function Dialog({
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
             />
-            <PasswordField
-              label="كلمة مرورك في المنصة"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
+            <OwnPasswordField value={password} onChange={setPassword} />
           </Card>
           <p className="text-xs leading-6 text-text-muted">
             يبقى في سجل العمليات نسخة مما حُذف، منها سجل الطالب الدراسي، يقرؤها مدير النظام.
