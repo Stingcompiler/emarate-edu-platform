@@ -95,8 +95,8 @@ export function AdminUser() {
     },
     onSuccess: refresh,
   });
-  // Only an account nothing points at can go; one with a history is refused (409) and is
-  // disabled instead, because its records keep their author.
+  // Any account can go, whatever it did: what it made stays without its author, and its
+  // request still waiting for the department closes with it (services.delete_account).
   const remove = useMutation({
     mutationFn: async () => {
       const { response, error } = await api.DELETE("/api/v1/users/{public_id}", {

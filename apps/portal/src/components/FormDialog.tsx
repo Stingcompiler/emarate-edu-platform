@@ -14,6 +14,7 @@ export function FormDialog({
   submit,
   tone = "primary",
   busy = false,
+  cancel = true,
   onSubmit,
   onClose,
 }: {
@@ -23,6 +24,8 @@ export function FormDialog({
   submit: string;
   tone?: "primary" | "danger";
   busy?: boolean;
+  /** False when nothing is left to cancel (a report of what was done): one button closes. */
+  cancel?: boolean;
   onSubmit: () => void;
   onClose: () => void;
 }) {
@@ -44,6 +47,11 @@ export function FormDialog({
         noValidate
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
+          // React events climb the component tree, not the page: shown from inside another
+          // form (even through a portal), this submit would reach that form too — «حذف القسم
+          // وكل ما فيه» saved the department's editor and closed, hiding the deletion's end
+          // (review 2026-12-07).
+          event.stopPropagation();
           if (!busy) onSubmit();
         }}
         className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl lg:rounded-2xl lg:pb-5"
@@ -53,9 +61,11 @@ export function FormDialog({
         </h2>
         <div className="mt-3 space-y-3">{children}</div>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="min-h-11 px-5" onClick={onClose}>
-            إلغاء
-          </Button>
+          {cancel && (
+            <Button variant="secondary" className="min-h-11 px-5" onClick={onClose}>
+              إلغاء
+            </Button>
+          )}
           <Button
             type="submit"
             variant={tone === "danger" ? "danger" : "primary"}

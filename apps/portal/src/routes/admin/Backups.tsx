@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useConfirm } from "../../components/Confirm";
 import { FormDialog } from "../../components/FormDialog";
+import { OwnPasswordField } from "../../components/OwnPassword";
 import { useToast } from "../../components/Toast";
 import { UploadStatus } from "../../components/UploadStatus";
 import {
@@ -354,12 +355,10 @@ function DownloadDialog({ copy, onClose }: { copy: Copy; onClose: () => void }) 
           value={again}
           onChange={(event) => setAgain(event.target.value)}
         />
-        <PasswordField
-          label="كلمة مرورك في المنصة"
+        <OwnPasswordField
           hint="للتأكد أنك أنت: الملف يحمل بيانات الكلية كلها."
-          autoComplete="current-password"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={setPassword}
         />
       </Card>
       {problem && <Notice>{problem}</Notice>}
@@ -453,12 +452,7 @@ function RestoreDialog({ copy, now, onClose }: { copy: Copy; now: Counts; onClos
           value={word}
           onChange={(event) => setWord(event.target.value)}
         />
-        <PasswordField
-          label="كلمة مرورك في المنصة"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+        <OwnPasswordField value={password} onChange={setPassword} />
       </Card>
       {problem && <Notice>{problem}</Notice>}
       <p className="text-xs leading-6 text-text-muted">
@@ -565,12 +559,7 @@ function FileRestoreDialog({ onClose }: { onClose: () => void }) {
           value={filePassword}
           onChange={(event) => setFilePassword(event.target.value)}
         />
-        <PasswordField
-          label="كلمة مرورك في المنصة"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+        <OwnPasswordField value={password} onChange={setPassword} />
       </Card>
       {problem && <Notice>{problem}</Notice>}
       <p className="text-xs leading-6 text-text-muted">

@@ -95,7 +95,7 @@ export function Structure() {
         ?.results ?? [],
   });
   const intakeOf = (program: number) => intakes.data?.find((i) => i.program === program);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<false | "saved" | "deleted">(false);
   const [editingTerm, setEditingTerm] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   // The open form: a programme's details or its public page (description, fees, outcomes),
@@ -104,8 +104,8 @@ export function Structure() {
   const [editingDept, setEditingDept] = useState(false);
   const dept = departments.data?.find((d) => d.id === picked) ?? departments.data?.[0];
   const deptPrograms = (programs.data ?? []).filter((p) => p.department === dept?.id);
-  const refresh = (key: string) => {
-    if (key === "departments" || key === "programs") setSaved(true);
+  const refresh = (key: string, deleted = false) => {
+    if (key === "departments" || key === "programs") setSaved(deleted ? "deleted" : "saved");
     return client.invalidateQueries({ queryKey: [key] });
   };
   const toggleDept = useMutation({
@@ -121,7 +121,7 @@ export function Structure() {
   const openIntake = useMutation({
     mutationFn: (program: number) => addIntake(cycle!.id, program),
     onSuccess: () => {
-      setSaved(true);
+      setSaved("saved");
       void client.invalidateQueries({ queryKey: ["admissions", "intakes"] });
     },
   });
@@ -201,7 +201,9 @@ export function Structure() {
       ) : saved ? (
         <div className="mb-3">
           <Notice tone="success">
-            حُفظ. يظهر الآن في البوابة وفي استمارة التقديم، وفي الموقع العام خلال دقائق.
+            {saved === "deleted"
+              ? "حُذف. لم يعد يظهر في البوابة ولا في استمارة التقديم، ويختفي من الموقع العام خلال دقائق."
+              : "حُفظ. يظهر الآن في البوابة وفي استمارة التقديم، وفي الموقع العام خلال دقائق."}
           </Notice>
         </div>
       ) : null}
@@ -466,8 +468,8 @@ export function Structure() {
                 setEditingDept(false);
                 if (deleted) setPicked(null);
                 else focusOpener("dept");
-                void refresh("departments");
-                void refresh("programs");
+                void refresh("departments", deleted);
+                void refresh("programs", deleted);
               }}
             />
           )}
@@ -557,10 +559,10 @@ export function Structure() {
           {deptPrograms
             .filter((p) => p.id === editing?.id)
             .map((p) => {
-              const done = () => {
+              const done = (deleted?: boolean) => {
                 setEditing(null);
-                focusOpener(`program:${p.id}:${editing!.part}`);
-                void refresh("programs");
+                if (!deleted) focusOpener(`program:${p.id}:${editing!.part}`);
+                void refresh("programs", deleted);
               };
               return editing?.part === "page" ? (
                 <ProgramPageForm key={p.id} program={p} onDone={done} />
@@ -945,11 +947,18 @@ function ProgramForm({
   program?: Schemas["Program"];
   /** The active admission cycle: a new programme can be opened for applying in it. */
   cycle?: Schemas["Cycle"];
-  onDone: () => void;
+  onDone: (deleted?: boolean) => void;
 }) {
   const opened = useOpenFocus<HTMLFormElement>(!!program);
   // The system supervisor edits the structure and deletes nothing (review 2026-11-10, R73).
-  const deletes = canDelete(useMe().data, "structure.manage");
+  const me = useMe().data;
+  const deletes = canDelete(me, "structure.manage");
+  // A programme with students, courses or applications is deleted with everything in it, after
+  // a backup (owner, 2026-11-16) — offered here when the plain deletion is refused, instead of
+  // a dead end that only said «disable it» (review 2026-12-07).
+  const deletesAll = can(me, "records.delete_all");
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [gone, setGone] = useState(false);
   const confirm = useConfirm();
   const unsaved = useUnsavedChanges();
   // Engineering and medicine are five years, the rest four (owner, 2026-11-09: a medicine
@@ -1020,7 +1029,8 @@ function ProgramForm({
   });
   const remove = useRemove("/api/v1/programs/{id}", program?.id ?? 0);
   const missing = !form.code.trim() || !form.name_ar.trim();
-  const error = save.error ?? remove.error;
+  const inUse = (remove.error as { code?: string } | null)?.code === "in_use";
+  const error = save.error ?? (inUse && deletesAll ? null : remove.error);
   return (
     // A labelled form (it was a row of bare boxes whose placeholders were the only hint).
     <Card className="mt-3">
@@ -1195,16 +1205,24 @@ function ProgramForm({
                   if (
                     await confirm({
                       title: `حذف برنامج «${program.name_ar}»؟`,
-                      body: "يُحذف البرنامج فقط إن لم يكن عليه طلاب أو طلبات أو مواد، وإلا فأوقفه بدل حذفه. ويُعفى معه رئيسه ومشرفه وتُفك روابط أساتذته به.",
+                      body: deletesAll
+                        ? "إن كان عليه طلاب أو مواد أو طلبات تقديم عُرض عليك ما سيُحذف معه قبل التأكيد. ويُعفى معه رئيسه ومشرفه وتُفك روابط أساتذته به."
+                        : "يُحذف البرنامج فقط إن لم يكن عليه طلاب أو طلبات أو مواد، وإلا فأوقفه بدل حذفه. ويُعفى معه رئيسه ومشرفه وتُفك روابط أساتذته به.",
                       confirm: "حذف البرنامج",
                     })
                   )
-                    remove.mutate(undefined, { onSuccess: onDone });
+                    remove.mutate(undefined, {
+                      onSuccess: () => onDone(true),
+                      onError: (problem) => {
+                        if (deletesAll && (problem as { code?: string } | null)?.code === "in_use")
+                          setDeletingAll(true);
+                      },
+                    });
                 }}
               >
                 حذف البرنامج
               </Button>
-              <Button variant="secondary" onClick={onDone}>
+              <Button variant="secondary" onClick={() => onDone()}>
                 إلغاء
               </Button>
             </>
@@ -1219,6 +1237,18 @@ function ProgramForm({
           </Button>
         </div>
       </form>
+      {program && deletingAll && (
+        <DeleteEverythingDialog
+          kind="program"
+          ids={[String(program.id)]}
+          onDone={() => setGone(true)}
+          onClose={() => {
+            setDeletingAll(false);
+            remove.reset();
+            if (gone) onDone(true);
+          }}
+        />
+      )}
     </Card>
   );
 }
@@ -1449,6 +1479,8 @@ function DepartmentEnd({
   // (owner, 2026-11-15; core.deletions). The system admin's alone.
   const deletesAll = can(me, "records.delete_all");
   const [deletingAll, setDeletingAll] = useState(false);
+  // The dialog stays to say how the deletion ended; the editor closes when the dialog does.
+  const [gone, setGone] = useState(false);
   const confirm = useConfirm();
   const usage = useQuery({
     queryKey: ["department-usage", department.id],
@@ -1601,8 +1633,8 @@ function DepartmentEnd({
         <DeleteEverythingDialog
           kind="department"
           ids={[String(department.id)]}
-          onDone={() => onGone(true)}
-          onClose={() => setDeletingAll(false)}
+          onDone={() => setGone(true)}
+          onClose={() => (gone ? onGone(true) : setDeletingAll(false))}
         />
       )}
     </div>
