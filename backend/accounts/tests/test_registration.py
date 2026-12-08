@@ -96,6 +96,41 @@ def test_the_name_matches_however_its_words_are_spaced(
     assert mail.outbox[-1].to == ["a@x.test"]
 
 
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "٣٢٢٢٠٢١٩",  # a phone's Arabic keyboard
+        "۳۲۲۲۰۲۱۹",  # a Persian one
+        " 3222 0219 ",
+        "\u206632220219\u2069",  # copied out of a PDF, with its direction marks
+        "\u200f32220219",
+    ],
+)
+def test_the_number_matches_however_it_is_typed(
+    api, django_capture_on_commit_callbacks, make_student, it_program, typed
+):
+    """Production, 2026-12-08: every student who tried to register from a phone heard «رقم
+    النظام ليس في سجلات الكلية»; the stored numbers are eight Western digits."""
+    make_student(it_program, "32220219", name="عبدالله محمد علي")
+    _start(api, django_capture_on_commit_callbacks, typed, "عبدالله محمد علي", "a@x.test")
+    assert mail.outbox[-1].to == ["a@x.test"]
+
+
+def test_a_student_signs_in_with_the_number_in_arabic_digits(
+    api, django_capture_on_commit_callbacks, make_student, it_program
+):
+    make_student(it_program, "32220219", name="منى حسن", email="mona@college.test")
+    capture = django_capture_on_commit_callbacks
+    request_id = _start(api, capture, "32220219", "منى حسن", "mona@college.test")
+    assert api().post(VERIFY, {"request_id": request_id, "code": last_code()}).status_code == 200
+    with capture(execute=True):
+        done = api().post(COMPLETE, {"request_id": request_id, "password": PASSWORD})
+    assert done.status_code == 201 and done.data["status"] == "active", done.data
+    response = api().post(LOGIN, {"identifier": " ٣٢٢٢٠٢١٩ ", "password": PASSWORD})
+    assert response.status_code == 200, response.data
+    assert response.data["student"]["university_number"] == "32220219"
+
+
 @pytest.mark.parametrize("status", ["suspended", "graduated", "withdrawn"])
 def test_a_record_off_the_rolls_is_told_to_ask_the_department(
     api, django_capture_on_commit_callbacks, student, status

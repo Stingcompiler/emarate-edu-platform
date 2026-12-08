@@ -25,7 +25,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from audit.services import SYSTEM, RequestMeta, record
 from core.errors import Conflict, Invalid, Locked
-from core.text import names_match
+from core.text import clean_number, names_match
 from notifications import events
 from organization.models import SystemSettings
 from students.models import StudentRecord
@@ -63,7 +63,7 @@ def _lookup(
     """
     record_ = (
         # Typed in any case (review 2026-11-10, R79: «26-it-0001» found nothing).
-        StudentRecord.objects.filter(university_number__iexact=university_number.strip())
+        StudentRecord.objects.filter(university_number__iexact=clean_number(university_number))
         .select_related("user", "program")
         .first()
     )
@@ -757,7 +757,7 @@ def login(identifier: str, password: str) -> User:
     email = identifier
     if "@" not in identifier:
         record_ = (
-            StudentRecord.objects.filter(university_number__iexact=identifier)
+            StudentRecord.objects.filter(university_number__iexact=clean_number(identifier))
             .select_related("user")
             .first()
         )

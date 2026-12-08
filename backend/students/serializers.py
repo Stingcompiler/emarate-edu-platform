@@ -3,7 +3,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from accounts import rbac
-from core.text import DELETED_ACCOUNT
+from core.text import DELETED_ACCOUNT, clean_number
 from organization.models import Program
 
 from .models import StudentImportBatch, StudentImportRow, StudentRecord
@@ -81,7 +81,7 @@ class StudentRecordWriteSerializer(serializers.ModelSerializer):
         )
 
     def validate_university_number(self, value: str) -> str:
-        return value.strip().upper()
+        return clean_number(value).upper()
 
     def validate_full_name_ar(self, value: str) -> str:
         value = " ".join(value.split())
