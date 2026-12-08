@@ -37,6 +37,21 @@ def normalize_name(value: str) -> str:
     return " ".join(text.split())
 
 
+def clean_number(value: str) -> str:
+    """A university number as it is stored, however it was typed or pasted: Western digits for
+    Arabic and Persian ones (a phone's Arabic keyboard writes «٢٢٢١٠٠١٥» for 22210015), and no
+    spaces or invisible marks (a list copied out of a PDF carried a direction mark before one
+    number: its student could never match it). Production, 2026-12-08: every student who tried
+    to register heard «رقم النظام ليس في سجلات الكلية»."""
+    out = []
+    for char in unicodedata.normalize("NFKC", value or ""):
+        if char.isspace() or unicodedata.category(char) in ("Cf", "Cc"):
+            continue
+        digit = unicodedata.digit(char, None)
+        out.append(char if digit is None or char.isascii() else str(digit))
+    return "".join(out)
+
+
 def names_match(typed: str, official: str) -> bool:
     """The same name, however its words are spaced: the college's lists write «عبدالله» and
     «محمدعلي» where a student types «عبد الله» and «محمد علي» (owner, 2026-12-06)."""

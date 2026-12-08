@@ -19,6 +19,7 @@ from accounts import rbac
 from accounts.rbac import Role
 from audit.services import RequestMeta
 from core.permissions import capability
+from core.text import clean_number
 from organization.models import Department, Program
 
 from . import metrics, services
@@ -440,7 +441,7 @@ class TranscriptView(APIView):
 
         record_ = get_object_or_404(
             StudentRecord.objects.select_related("program", "department"),
-            university_number__iexact=university_number,  # a typed address (R90)
+            university_number__iexact=clean_number(university_number),  # a typed address (R90)
         )
         if not rbac.can_for(request.user, "results.view", record_):
             raise NotFound()

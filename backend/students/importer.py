@@ -27,7 +27,7 @@ from django.utils.translation import gettext, gettext_lazy
 from openpyxl import load_workbook
 
 from audit.services import RequestMeta, record
-from core.text import normalize_name
+from core.text import clean_number, normalize_name
 from organization.models import Program
 
 from .models import StudentImportBatch, StudentImportRow, StudentRecord
@@ -270,7 +270,7 @@ def _normalize(
             errors.append(gettext("%(field)s: required") % {"field": column_label(field)})
     # Upper case, as the add form stores it: «26-it-0001» is «26-IT-0001» (review 2026-11-10,
     # R78: the import made a second record).
-    number = str(raw.get("university_number", "")).strip().upper()
+    number = clean_number(str(raw.get("university_number", ""))).upper()
     out["university_number"] = number
     out["full_name_ar"] = " ".join(str(raw.get("full_name_ar", "")).split())
     out["full_name_en"] = " ".join(str(raw.get("full_name_en", "")).split())
@@ -379,7 +379,7 @@ def validate_file(meta: RequestMeta, name: str, uploaded) -> StudentImportBatch:
         r.university_number: r
         for r in StudentRecord.objects.filter(
             university_number__in=[
-                str(r.get("university_number", "")).strip().upper() for r in rows
+                clean_number(str(r.get("university_number", ""))).upper() for r in rows
             ]
         )
     }
@@ -387,7 +387,7 @@ def validate_file(meta: RequestMeta, name: str, uploaded) -> StudentImportBatch:
     counts = {"create": 0, "update": 0, "skip": 0, "error": 0}
     row_objects = []
     for index, raw in enumerate(rows, start=2):  # row 1 is the header
-        number = str(raw.get("university_number", "")).strip().upper()
+        number = clean_number(str(raw.get("university_number", ""))).upper()
         current = existing.get(number)
         normalized, errors = _normalize(raw, programs, current.level if current else None)
         if number and number in seen:

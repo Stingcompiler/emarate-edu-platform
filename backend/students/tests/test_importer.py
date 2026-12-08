@@ -194,6 +194,26 @@ def test_an_import_finds_a_number_in_another_case(api, head, it_program):
     ]
 
 
+def test_an_import_stores_the_number_as_a_student_types_it(api, head, it_program):
+    """Production, 2026-12-08: one of 1,515 numbers copied out of the college's PDFs began
+    with a direction mark nobody sees, so its student could never match it."""
+    batch = _upload(
+        api(head),
+        _csv(
+            "رقم النظام,الاسم,رمز البرنامج",
+            "\u206632220219,أحمد محمد,BIT",
+            "٣٢٢٢٠٢٢٠,سارة عمر,BIT",
+            "3222 0219,أحمد محمد,BIT",  # the first one again
+        ),
+    ).data
+    assert batch["summary"]["create"] == 2 and batch["summary"]["error"] == 1, batch["summary"]
+    assert api(head).post(f"{URL}/{batch['public_id']}/commit").status_code == 200
+    assert sorted(StudentRecord.objects.values_list("university_number", flat=True)) == [
+        "32220219",
+        "32220220",
+    ]
+
+
 def test_the_three_columns_the_owner_asked_for(api, head, it_program, make_student):
     """Owner, 2026-12-02: the file needs the number, the name and the programme's name only;
     the programme's code is found from its name, and the level is optional."""

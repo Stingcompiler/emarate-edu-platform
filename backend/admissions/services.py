@@ -25,6 +25,7 @@ from accounts import rbac
 from accounts.rbac import Role
 from audit.services import SYSTEM, RequestMeta, record
 from core.errors import Conflict, Invalid
+from core.text import clean_number
 from files import trash, validation
 from notifications.models import Category, Outbox
 from notifications.services import notify
@@ -927,13 +928,13 @@ def set_staff_answers(
         # Registered: the record holds the number; a new one here would show the applicant a
         # number that is not theirs (review 2026-11). Correct it on the student's record.
         current = application.student_record.university_number
-        if str(answers["university_number"] or "").strip().upper() != current.upper():
+        if clean_number(str(answers["university_number"] or "")).upper() != current.upper():
             raise Conflict(
                 gettext("The student is registered: change the number on the student record."),
                 code="registered",
             )
     # One number in one case: «26-it-5000» is «26-IT-5000» (R78; R90 at admission).
-    number = str(given.get("university_number", "")).strip().upper()
+    number = clean_number(str(given.get("university_number", ""))).upper()
     if number:
         given["university_number"] = number
         limit = StudentRecord._meta.get_field("university_number").max_length
