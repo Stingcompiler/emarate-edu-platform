@@ -80,7 +80,7 @@ export function AppShell({
         aria-hidden={!compact}
         // Hidden until scrolled: its toggle must not be reachable by keyboard meanwhile.
         inert={!compact}
-        className={`fixed inset-x-0 top-0 z-20 flex h-[calc(2.75rem+env(safe-area-inset-top))] items-end justify-center border-b border-border-soft bg-surface/80 pb-2.5 backdrop-blur transition-opacity duration-150 lg:hidden ${
+        className={`fixed inset-x-0 top-0 z-20 flex h-[calc(2.75rem+env(safe-area-inset-top))] items-end justify-center border-b border-border-soft glass-bar pb-2.5 transition-opacity duration-150 lg:hidden ${
           compact ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
@@ -135,7 +135,7 @@ export function AppShell({
       <div className="lg:flex lg:min-w-0 lg:flex-1 lg:flex-col">
         {/* Desktop top bar: who is signed in, a search over their pages, the bell and the
             account. White, so the page reads as one surface beside the navy sidebar. */}
-        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-4 border-b border-border-soft bg-surface/95 px-8 backdrop-blur lg:flex">
+        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-4 border-b border-border-soft glass-bar px-8 lg:flex">
           <span className="truncate text-sm text-text-muted">{eyebrow}</span>
           <div className="ms-auto flex flex-1 items-center justify-end gap-2">
             <PageSearch nav={nav} />
@@ -402,7 +402,7 @@ function BottomTabs({ items }: { items: NavItem[] }) {
           <button
             type="button"
             aria-label="إغلاق"
-            className="absolute inset-0 bg-black/30"
+            className="motion-backdrop absolute inset-0 scrim"
             onClick={() => setOpen(false)}
           />
           <nav
@@ -484,7 +484,7 @@ function MainTabs({
     // and the place phone apps keep their tabs); the home-indicator area stays below the tabs.
     <nav
       aria-label="التنقل الرئيسي"
-      className="fixed inset-x-0 bottom-0 z-10 flex items-stretch justify-around border-t border-border-soft bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 flex items-stretch justify-around border-t border-border-soft glass-bar px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {items.slice(0, 5).map((item) => {
         const Icon = item.icon;

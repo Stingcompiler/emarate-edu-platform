@@ -595,7 +595,7 @@ function ChoicePopup({
           aria-label={title || undefined}
           onKeyDown={onKey}
           style={place}
-          className="motion-menu fixed flex flex-col overflow-hidden rounded-xl border border-border-soft bg-surface shadow-xl"
+          className="motion-menu fixed flex flex-col overflow-hidden rounded-xl border border-border-soft glass-pop shadow-xl"
         >
           {body}
         </div>
@@ -606,11 +606,7 @@ function ChoicePopup({
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center">
-      <div
-        aria-hidden="true"
-        className="motion-backdrop absolute inset-0 bg-black/40"
-        onClick={close}
-      />
+      <div aria-hidden="true" className="motion-backdrop absolute inset-0 scrim" onClick={close} />
       <div
         ref={panel}
         role="dialog"

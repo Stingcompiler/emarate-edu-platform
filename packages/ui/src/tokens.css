@@ -36,6 +36,12 @@
   --text-secondary-min: 0.75rem;
   --leading-arabic: 1.6;
 
+  /* Glass (owner 2026-12-15, «execute» on the glass audit): how much of the surface a glass
+     bar or menu keeps, and the dim behind a dialog. 87% keeps --text-muted at 4.5:1 even over a
+     black picture; dark keeps more (90%) because white content would show through. */
+  --glass-mix: 87%;
+  --scrim: rgb(17 19 24 / 0.38);
+
   --dur-fast: 150ms;
   --dur-base: 200ms;
 }
@@ -62,6 +68,8 @@
   --accent-hover: #e8c1ca;
   --accent-soft: #4a1d28;
   --header-bg: #161c2a;
+  --glass-mix: 90%;
+  --scrim: rgb(8 11 18 / 0.6);
   --color-primary-700: #c4d3e6;
   --color-accent-700: #e8c1ca;
   --color-success-soft: #203628;
@@ -98,6 +106,8 @@
     --accent-hover: #e8c1ca;
     --accent-soft: #4a1d28;
     --header-bg: #161c2a;
+    --glass-mix: 90%;
+    --scrim: rgb(8 11 18 / 0.6);
     --color-primary-700: #c4d3e6;
     --color-accent-700: #e8c1ca;
     --color-success-soft: #203628;
@@ -143,6 +153,7 @@
   --accent-hover: var(--color-accent-600);
   --accent-soft: #f3dcd9;
   --header-bg: var(--color-navy-500);
+  --scrim: rgb(51 40 29 / 0.4);
   --color-success-soft: #e3ecd8;
   --color-success-strong: #2f5e2a;
   --color-warning-soft: #f3e3c3;

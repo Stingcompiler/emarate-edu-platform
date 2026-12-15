@@ -94,7 +94,7 @@ function ConfirmDialog({
     <div className="fixed inset-0 z-[70] flex items-end justify-center lg:items-center">
       <div
         aria-hidden="true"
-        className="motion-backdrop absolute inset-0 bg-black/40"
+        className="motion-backdrop absolute inset-0 scrim"
         onClick={() => onClose(false)}
       />
       <div
