@@ -221,7 +221,7 @@ const jsonLd = {
 >
   <section class="bg-bg-subtle">
     <div class="mx-auto grid max-w-6xl gap-8 px-4 pb-10 pt-24 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8 lg:pb-12 lg:pt-28">
-      <div>
+      <div class={s.hero_image_url && daysLeft !== null ? "lg:col-start-1 lg:row-start-1" : ""}>
         {cycle && (
           <p class="inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-700">
             {lang === "ar" ? `القبول مفتوح · ${cycle}` : `${cycle} · open`}
@@ -272,8 +272,11 @@ const jsonLd = {
       {s.hero_image_url && (
         // The college's own picture (campus, students): the page's priority image, beside the
         // words on large screens (mockups 2026-10-29). AVIF, else WebP, at the width the screen
-        // needs; the upload itself is the last resort (design review B6).
-        <picture>
+        // needs; the upload itself is the last resort (design review B6). With an admission card,
+        // the picture runs down behind it on large screens (owner, 2026-12-15: glass audit).
+        <picture
+          class={daysLeft !== null ? "lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-end" : ""}
+        >
           <source type="image/avif" srcset={heroSet("avif")} sizes={heroSizes} />
           <source type="image/webp" srcset={heroSet("webp")} sizes={heroSizes} />
           <img
@@ -288,8 +291,10 @@ const jsonLd = {
         </picture>
       )}
       {daysLeft !== null && (
+        // Over the picture's lower edge on large screens, as navy glass: its own row, so the
+        // words above can never run under it however long the owner's headline is.
         <div
-          class={`rounded-2xl bg-header p-6 text-white shadow-lg lg:p-8 ${s.hero_image_url ? "lg:col-span-2 lg:flex lg:items-center lg:gap-10" : ""}`}
+          class={`rounded-2xl bg-header p-6 text-white shadow-lg lg:p-8 ${s.hero_image_url ? "relative z-10 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:mx-6 lg:mb-6 lg:flex lg:items-center lg:gap-10 lg:self-end lg:border lg:border-white/15 lg:glass-header" : ""}`}
         >
           <div class="lg:shrink-0">
             <p class="text-sm text-navy-200">

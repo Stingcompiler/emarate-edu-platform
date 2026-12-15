@@ -239,3 +239,18 @@
     backdrop-filter: none;
   }
 }
+/* The navy card laid over a photograph (the home page's admission card on large screens): 85%
+   navy keeps white and navy-200 text at 4.5:1 even over a white picture. */
+@utility glass-header {
+  background-color: color-mix(in oklab, var(--header-bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--header-bg);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--header-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
