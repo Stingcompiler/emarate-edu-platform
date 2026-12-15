@@ -209,7 +209,7 @@ export function Lecture() {
                 {prev ? (
                   <Link
                     to={`/lectures/${prev.public_id}`}
-                    className="flex min-h-14 items-center gap-2 rounded-xl border border-border-soft bg-surface px-3 py-2 hover:bg-surface-alt"
+                    className="card-soft flex min-h-14 items-center gap-2 px-3 py-2 hover:bg-surface-alt"
                   >
                     <ChevronRight
                       size={18}
@@ -229,7 +229,7 @@ export function Lecture() {
                 {next ? (
                   <Link
                     to={`/lectures/${next.public_id}`}
-                    className="flex min-h-14 items-center justify-end gap-2 rounded-xl border border-border-soft bg-surface px-3 py-2 text-end hover:bg-surface-alt"
+                    className="card-soft flex min-h-14 items-center justify-end gap-2 px-3 py-2 text-end hover:bg-surface-alt"
                   >
                     <span className="min-w-0">
                       <span className="block text-xs text-text-muted">التالية</span>

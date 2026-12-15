@@ -523,7 +523,7 @@ function QuestionForm({
       })),
     );
   return (
-    <Card className="border-dashed p-4">
+    <Card className="border-dashed border-border p-4">
       <div className="flex flex-wrap gap-2">
         {(Object.keys(TYPE_LABEL) as QType[]).map((t) => (
           <Chip key={t} active={type === t} onClick={() => setType(t)}>

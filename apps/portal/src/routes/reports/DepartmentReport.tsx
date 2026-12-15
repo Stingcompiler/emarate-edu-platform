@@ -108,7 +108,7 @@ export function DepartmentReport() {
       </div>
       {r && k && (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
+          <div className="tile-tints mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
             <Kpi
               value={k.offerings ?? "—"}
               label="مادة مفتوحة"

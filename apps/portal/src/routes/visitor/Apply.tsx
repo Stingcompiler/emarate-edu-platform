@@ -487,7 +487,7 @@ export function FieldInput({
  *  registrar's explanation and example — the same text «تعليمات» opens, from one source. */
 export function FillingGuide({ schema }: { schema: FormSchema | null | undefined }) {
   return (
-    <details className="group rounded-2xl border border-border-soft bg-surface">
+    <details className="group card-soft">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold text-primary">
         <BookOpen size={18} aria-hidden />
         دليل تعبئة الاستمارة

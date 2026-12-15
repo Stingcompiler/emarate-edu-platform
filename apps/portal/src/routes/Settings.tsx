@@ -132,7 +132,7 @@ export function Settings() {
         {hasRole(me.data, "system_admin") && (
           <Link
             to="/link-test"
-            className="block rounded-xl border border-border-soft bg-surface px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+            className="card-soft block px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-alt"
           >
             تجربة روابط الموقع من التطبيق المثبّت (مؤقت)
           </Link>
@@ -177,7 +177,7 @@ export function Settings() {
             </div>
           ))}
         </Card>
-        <Card className="hidden overflow-hidden sm:block">
+        <Card framed className="hidden overflow-hidden sm:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-soft text-xs text-text-muted">
@@ -259,7 +259,8 @@ function ThemeSwitch() {
       label="المظهر"
       options={options}
       value={theme}
-      onChange={set}
+      // The new mode spreads from the option just pressed (lib/theme.ts reveal).
+      onChange={(next) => set(next, document.activeElement)}
       className="w-full sm:w-auto"
     />
   );

@@ -528,7 +528,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
         </main>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-xl border border-border-soft bg-surface p-4">
+          <div className="card-soft sticky top-24 p-4">
             <p className="mb-3 text-sm font-semibold text-text">الأسئلة</p>
             {navigator_}
             <p className="mt-4 text-xs leading-relaxed text-text-muted">

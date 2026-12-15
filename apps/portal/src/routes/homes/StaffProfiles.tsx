@@ -59,7 +59,7 @@ export function StaffProfiles() {
       {can(me.data, "site_staff.manage") && (
         <Link
           to="/site-staff"
-          className="mb-4 flex min-h-11 items-center gap-3 rounded-xl border border-border-soft bg-surface p-3 text-sm shadow-xs hover:bg-surface-alt"
+          className="card-soft mb-4 flex min-h-11 items-center gap-3 p-3 text-sm hover:bg-surface-alt"
         >
           <UserPlus size={20} className="shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">

@@ -374,3 +374,11 @@ details[open] > summary .motion-burger > :nth-child(3) {
     transform: none;
   }
 }
+
+/* Switching the colour mode (lib/theme.ts reveal, docs/06 §5): the new mode is uncovered by a
+   growing circle, so the browser's own cross-fade is turned off — only during that switch. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

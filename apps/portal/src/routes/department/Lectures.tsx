@@ -113,7 +113,7 @@ export function DepartmentLectures() {
       back={{ label: "لوحة القسم", to: "/department" }}
     >
       <DepartmentSwitch />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="tile-tints mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi value={published.length} label="محاضرة منشورة" note={`+${num(recent)} في 30 يومًا`} />
         <Kpi
           value={withKind("video")}

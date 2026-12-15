@@ -160,7 +160,7 @@ export function Cycles() {
           </Chip>
         ))}
       </div>
-      <details className="mt-3 rounded-xl border border-border-soft bg-surface p-3 text-sm">
+      <details className="card-soft mt-3 p-3 text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
           دورة جديدة
         </summary>

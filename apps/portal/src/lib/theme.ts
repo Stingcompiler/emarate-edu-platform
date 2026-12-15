@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { isStandalone } from "./push";
 
@@ -47,6 +48,52 @@ export function applyTheme(theme: Theme): void {
 
 const EVENT = "ecst-theme-change";
 
+type WithTransitions = Document & {
+  startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
+};
+
+/**
+ * Runs `change` with the new mode uncovered as a circle growing from `from` — the button that was
+ * pressed (docs/06 §5; owner 2026-12-15). View Transitions API: the browser keeps a picture of the
+ * old page, and the new one is clipped to the circle. No circle when the person asks for less
+ * motion or the browser has no such API: the mode simply changes.
+ */
+export function reveal(change: () => void, from?: Element | null): void {
+  const doc = document as WithTransitions;
+  if (
+    typeof doc.startViewTransition !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    change();
+    return;
+  }
+  const box = from && from !== document.body ? from.getBoundingClientRect() : null;
+  const x = box ? box.left + box.width / 2 : window.innerWidth / 2;
+  const y = box ? box.top + box.height / 2 : window.innerHeight / 2;
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  );
+  const root = document.documentElement;
+  // Scoped to this switch: the class turns off the browser's own cross-fade (motion.css).
+  root.classList.add("theme-reveal");
+  // flushSync: the new picture must already show what React draws for the new mode.
+  const transition = doc.startViewTransition(() => flushSync(change));
+  transition.ready
+    .then(() =>
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        {
+          duration: 450,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      ),
+    )
+    .catch(() => undefined);
+  transition.finished.finally(() => root.classList.remove("theme-reveal")).catch(() => undefined);
+}
+
 /** The mode actually on screen ("system" resolves through the OS setting: light or dark). */
 export function modeOf(theme: Theme = storedTheme()): Mode {
   if (theme !== "system") return theme;
@@ -74,9 +121,17 @@ export function useTheme() {
       media.removeEventListener("change", sync);
     };
   }, []);
-  const set = (next: Theme) => {
-    applyTheme(next);
-    window.dispatchEvent(new Event(EVENT));
+  /** `from`: the button pressed, where the new mode starts to show. */
+  const set = (next: Theme, from?: Element | null) =>
+    reveal(() => {
+      applyTheme(next);
+      window.dispatchEvent(new Event(EVENT));
+    }, from);
+  return {
+    theme,
+    mode,
+    next: NEXT[mode],
+    set,
+    toggle: (from?: Element | null) => set(NEXT[mode], from),
   };
-  return { theme, mode, next: NEXT[mode], set, toggle: () => set(NEXT[mode]) };
 }

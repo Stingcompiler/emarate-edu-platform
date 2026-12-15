@@ -176,7 +176,7 @@ export function Roles() {
             ))}
           </Select>
         </label>
-        <Card className="hidden overflow-hidden lg:block">
+        <Card framed className="hidden overflow-hidden lg:block">
           <ScrollRegion label="مصفوفة الصلاحيات">
             <table className="w-full min-w-[720px] text-xs">
               <thead className="bg-surface-alt text-text-muted">

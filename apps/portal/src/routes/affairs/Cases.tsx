@@ -178,7 +178,7 @@ export function Cases() {
           </Card>
           {/* Desktop: table, and from xl the chosen case beside it. */}
           <div className="mt-4 hidden lg:block xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-4">
-            <Card className="overflow-hidden">
+            <Card framed className="overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt text-xs text-text-muted">
                   <tr>

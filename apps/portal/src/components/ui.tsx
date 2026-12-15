@@ -61,12 +61,19 @@ export function Button({
   );
 }
 
-export function Card({ children, className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
+/**
+ * A card is told apart by its surface and a soft shadow, not a line (docs/06 §5, `card-soft`).
+ * `framed` is for a card that holds a table: tables keep their 1px frame.
+ */
+export function Card({
+  children,
+  className = "",
+  framed = false,
+  ...rest
+}: HTMLAttributes<HTMLDivElement> & { framed?: boolean }) {
+  const look = framed ? "rounded-lg border border-border-soft bg-surface" : "card-soft";
   return (
-    <div
-      {...rest}
-      className={`rounded-xl border border-border-soft bg-surface shadow-xs ${className}`}
-    >
+    <div {...rest} className={`${look} ${className}`}>
       {children}
     </div>
   );

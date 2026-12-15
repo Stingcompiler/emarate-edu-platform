@@ -92,8 +92,9 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
               type="button"
               role="menuitemradio"
               aria-checked={mode === key}
+              // The new mode spreads from the «المظهر» button.
               onClick={() => {
-                set(key);
+                set(key, trigger.current);
                 close();
               }}
               className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-surface-alt"
@@ -136,7 +137,7 @@ export function ThemeRow({
         // One Tab stop for the group; the arrows choose (radio pattern).
         onKeyDown={(event) => {
           const to = arrowTo(event, '[role="radio"]');
-          if (to?.dataset.mode) set(to.dataset.mode as Mode);
+          if (to?.dataset.mode) set(to.dataset.mode as Mode, to);
         }}
       >
         {MODES.map(({ key, label }) => (
@@ -147,7 +148,7 @@ export function ThemeRow({
             data-mode={key}
             aria-checked={mode === key}
             tabIndex={mode === key ? 0 : -1}
-            onClick={() => set(key)}
+            onClick={(event) => set(key, event.currentTarget)}
             className={`min-h-9 rounded-md px-2.5 text-xs font-semibold ${
               mode === key
                 ? onDark

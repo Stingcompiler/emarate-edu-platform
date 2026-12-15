@@ -519,7 +519,7 @@ function Matrix({
     <>
       {place.isError && <Notice>{problemMessage(place.error)}</Notice>}
       {/* ≥1024: people down, groups across, a tick a cell. */}
-      <Card className="hidden overflow-x-auto lg:block">
+      <Card framed className="hidden overflow-x-auto lg:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-soft text-start text-xs text-text-muted">
