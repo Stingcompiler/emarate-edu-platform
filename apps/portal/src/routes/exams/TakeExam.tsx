@@ -425,7 +425,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
   return (
     <div className="min-h-dvh bg-bg-subtle lg:flex lg:flex-col">
       {/* Header: title, save state, progress, timer, finish */}
-      <header className="sticky top-0 z-20 border-b border-border-soft bg-surface/95 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur lg:px-8">
+      <header className="sticky top-0 z-20 border-b border-border-soft bg-surface px-4 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-8">
         <div className="flex h-14 items-center gap-3">
           <span
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${lowTime ? "bg-danger-soft text-danger-strong" : "bg-warning-soft text-warning-strong"}`}

@@ -191,3 +191,51 @@
   unicode-bidi: isolate;
   text-align: end;
 }
+
+/* Glass (docs/06 §5). Only for what floats over scrolling content: the sticky bars, the menus
+   that drop over a page, and the dim behind a dialog. Never a card, a form, a toast, the navy
+   sidebar, print, or the exam being taken (focus and 500 phones at once come first). Built on
+   --surface, so light, warm and dark follow by themselves. Opaque when the system asks for less
+   transparency or the browser cannot blur. A menu that drops from a glass bar stays opaque
+   (bg-surface): inside the bar it could only blur the bar itself, never the page under it. */
+@utility glass-bar {
+  background-color: color-mix(in oklab, var(--surface) var(--glass-mix), transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @media print {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@utility glass-pop {
+  background-color: color-mix(in oklab, var(--surface) calc(var(--glass-mix) + 4%), transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* The dim behind a dialog or a bottom sheet: the page steps back, slightly blurred. */
+@utility scrim {
+  background-color: var(--scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  @media (prefers-reduced-transparency: reduce) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

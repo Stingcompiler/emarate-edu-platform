@@ -56,11 +56,7 @@ export function SemesterDialog({
   };
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center lg:items-center">
-      <div
-        aria-hidden="true"
-        className="motion-backdrop absolute inset-0 bg-black/40"
-        onClick={close}
-      />
+      <div aria-hidden="true" className="motion-backdrop absolute inset-0 scrim" onClick={close} />
       <form
         ref={panel}
         role="dialog"

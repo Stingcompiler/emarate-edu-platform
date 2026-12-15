@@ -86,7 +86,7 @@ function StartScreen({
         aria-label={failed ? "أعد محاولة التشغيل" : `تشغيل: ${title}`}
         className="group absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center aria-busy:cursor-default"
       >
-        <span className="grid size-16 place-items-center rounded-full bg-white/95 text-navy-900 shadow-lg transition-transform group-hover:scale-105 group-aria-busy:scale-100 sm:size-20">
+        <span className="grid size-16 place-items-center rounded-full bg-white/75 text-navy-900 backdrop-blur-md shadow-lg transition-transform group-hover:scale-105 group-aria-busy:scale-100 sm:size-20">
           {busy ? (
             <Loader2 size={30} aria-hidden className="animate-spin" />
           ) : failed ? (
