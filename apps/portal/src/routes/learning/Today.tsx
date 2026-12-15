@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ListChecks, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { LiveBanner } from "../../components/LiveBanner";
@@ -37,6 +38,17 @@ export function Today() {
     queryFn: async () =>
       ok(await api.GET("/api/v1/exams", { params: { query: ALL } }))?.results ?? [],
   });
+  // Board StudentToday: «نتائج منشورة» and the department's and teachers' announcements sit with
+  // what is new. Both lists are the student's own (no new endpoint).
+  const results = useQuery({
+    queryKey: ["me", "results"],
+    queryFn: async () => ok(await api.GET("/api/v1/me/results")) ?? null,
+  });
+  const announcements = useQuery({
+    queryKey: ["announcements"],
+    queryFn: async () =>
+      ok(await api.GET("/api/v1/announcements", { params: { query: ALL } }))?.results ?? [],
+  });
   const regulations = useQuery({
     queryKey: ["regulations"],
     queryFn: async () =>
@@ -65,6 +77,7 @@ export function Today() {
       .map((s) => ({
         at: s.starts_at,
         key: `l-${s.public_id}`,
+        code: s.course_code,
         title: `بث: ${s.course_name || s.title}`,
         meta: `${s.title} · ${s.host_name}`,
         to: "/live",
@@ -80,6 +93,7 @@ export function Today() {
       .map((a) => ({
         at: a.due_at,
         key: `a-${a.public_id}`,
+        code: a.course_code,
         title: `تسليم: ${a.title}`,
         meta: `${a.course_name} · ${count(Number(a.max_grade), N.mark)}`,
         to: `/assignments/${a.public_id}`,
@@ -96,6 +110,7 @@ export function Today() {
       .map((e) => ({
         at: e.opens_at,
         key: `e-${e.public_id}`,
+        code: e.course_code,
         title: e.title,
         meta: `${e.course_name} · ${count(e.duration_minutes, N.minute)} · ${count(e.questions_count, N.question)}`,
         to: `/exams/${e.public_id}`,
@@ -152,13 +167,54 @@ export function Today() {
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
     .slice(0, 4);
   const graded = (assignments.data ?? []).filter((a) => a.mine?.graded).slice(0, 3);
+  // Announcements about the student's courses, programme or department from the last week (the
+  // college-wide ones have their own page and notifications).
+  const news = (announcements.data ?? [])
+    .filter((a) => {
+      const age = now - new Date(a.publish_at ?? a.created_at).getTime();
+      return a.scope !== "college" && age >= 0 && age < 7 * DAY;
+    })
+    .sort((a, b) => (b.publish_at ?? b.created_at).localeCompare(a.publish_at ?? a.created_at))
+    .slice(0, 2);
+  // Results published in the last month: the latest term, with its GPA.
+  const published = (results.data?.terms ?? [])
+    .filter((t) => t.published_at && now - new Date(t.published_at).getTime() < 30 * DAY)
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))[0];
+  // The title's second line says what the day holds (board DesktopStudentToday: «4 مهام مستحقة ·
+  // بث بعد 20 دقيقة»), not only the date.
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+  // Late work is counted apart: a task overdue by weeks is not «due today».
+  const tasks = agenda.filter((item) => !item.key.startsWith("l-"));
+  const overdue = tasks.filter((item) => new Date(item.at).getTime() < now).length;
+  const dueToday = tasks.filter((item) => {
+    const at = new Date(item.at).getTime();
+    return at >= now && at <= endOfDay.getTime();
+  }).length;
+  const nextLive = sessions
+    .filter((s) => {
+      const starts = new Date(s.starts_at).getTime();
+      return starts > now && starts - now < 3 * 3_600_000;
+    })
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
   const dateLine = new Date().toLocaleDateString("ar-u-nu-latn", {
     weekday: "long",
     day: "numeric",
     month: "long",
   });
   return (
-    <PortalShell title={`${greeting()}، ${first}`} subtitle={dateLine}>
+    <PortalShell
+      title={`${greeting()}، ${first}`}
+      subtitle={[
+        dateLine,
+        dueToday > 0 && `مستحق اليوم: ${count(dueToday, N.task)}`,
+        overdue > 0 && `متأخر: ${count(overdue, N.task)}`,
+        nextLive &&
+          `بث بعد ${count(Math.max(1, Math.round((new Date(nextLive.starts_at).getTime() - now) / 60_000)), N.minute)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    >
       {liveNow && (
         <div className="mb-4">
           <LiveBanner
@@ -181,8 +237,12 @@ export function Today() {
         <div className="mb-6">
           <NextStepCard
             title={next.title}
+            // A weekday alone is right only within the week; further off it needs the date.
             meta={`${next.meta} · ${new Date(next.at).toLocaleString("ar-u-nu-latn", {
               weekday: "long",
+              ...(Math.abs(new Date(next.at).getTime() - now) > 6 * DAY
+                ? { day: "numeric", month: "long" }
+                : {}),
               hour: "numeric",
               minute: "2-digit",
             })}`}
@@ -204,15 +264,24 @@ export function Today() {
                 to={item.to}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
               >
+                {/* Today's items show their time; anything else its date (an item weeks late
+                    showed «12:24 ص» as if it were today's). */}
                 <span className="w-14 shrink-0 text-center text-xs text-text-muted">
-                  {new Date(item.at).toLocaleTimeString("ar-u-nu-latn", {
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
+                  {new Date(item.at).toDateString() === new Date(now).toDateString()
+                    ? new Date(item.at).toLocaleTimeString("ar-u-nu-latn", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
+                    : new Date(item.at).toLocaleDateString("ar-u-nu-latn", {
+                        day: "numeric",
+                        month: "short",
+                      })}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 font-semibold text-text">{item.title}</span>
-                  <span className="block truncate text-xs text-text-muted">{item.meta}</span>
+                  <span className="block truncate text-xs text-text-muted">
+                    <Coded code={item.code}>{item.meta}</Coded>
+                  </span>
                 </span>
                 {item.tag && (
                   <span className="shrink-0 text-xs font-semibold text-warning-strong">
@@ -250,12 +319,7 @@ export function Today() {
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold text-text">{item.title}</span>
                       <span className="block truncate text-xs text-text-muted">
-                        {item.code && (
-                          <>
-                            <CourseCode code={item.code} /> ·{" "}
-                          </>
-                        )}
-                        {item.meta}
+                        <Coded code={item.code}>{item.meta}</Coded>
                       </span>
                     </span>
                   </Link>
@@ -266,6 +330,27 @@ export function Today() {
         </div>
         <aside className="mt-6 space-y-6 lg:mt-0">
           <Panel title="جديد في موادك" icon={Sparkles}>
+            {published && (
+              <Link
+                to="/results"
+                className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
+              >
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-sm text-text">
+                    نُشرت نتائج {published.term_name}
+                  </b>
+                  <span className="text-xs text-text-muted">
+                    نُشرت {when(published.published_at!)} · الكشف PDF من صفحة النتائج
+                  </span>
+                </span>
+                {published.gpa && (
+                  <span className="shrink-0 text-end text-xs text-text-muted">
+                    المعدل
+                    <b className="block text-sm text-text">{published.gpa}</b>
+                  </span>
+                )}
+              </Link>
+            )}
             {fresh.map((l) => {
               const code =
                 (assignments.data ?? []).find((a) => a.offering === l.offering)?.course_code ?? "";
@@ -304,8 +389,22 @@ export function Today() {
                 </b>
               </Link>
             ))}
+            {news.map((a) => (
+              <Link
+                key={a.public_id}
+                to="/announcements"
+                className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
+              >
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-sm text-text">{a.title}</b>
+                  <span className="text-xs text-text-muted">
+                    إعلان من {a.author} · {when(a.publish_at ?? a.created_at)}
+                  </span>
+                </span>
+              </Link>
+            ))}
             <ListStatus
-              hasItems={fresh.length > 0 || graded.length > 0}
+              hasItems={fresh.length > 0 || graded.length > 0 || news.length > 0 || !!published}
               loading={freshLoading}
               failed={freshFailed}
               onRetry={retry(freshSources)}
@@ -335,5 +434,19 @@ export function Today() {
         </aside>
       </div>
     </PortalShell>
+  );
+}
+
+/** A row's second line, led by the course code when there is one (boards: «IT 201 · …»). */
+function Coded({ code, children }: { code?: string; children: ReactNode }) {
+  return (
+    <>
+      {code && (
+        <>
+          <CourseCode code={code} /> ·{" "}
+        </>
+      )}
+      {children}
+    </>
   );
 }
