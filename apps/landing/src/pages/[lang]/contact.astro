@@ -134,30 +134,38 @@ const answers = await related(lang, ["admissions", "fees", "programs", "calendar
           />
           <span id="e-name" class="field-error hidden"></span>
         </label>
+        {/* Said once for the pair (owner 2026-12-15: each label repeated «or the other»). */}
+        <p id="either" class="text-sm text-text-muted">
+          {L(
+            "كيف نرد عليك؟ يكفي البريد أو الهاتف.",
+            "How do we reply? An email or a phone is enough.",
+          )}
+        </p>
         <label class="block text-sm font-semibold">
           {L("البريد الإلكتروني", "Email")}
-          <span class="font-normal text-text-muted">{L(" (أو الهاتف)", " (or phone)")}</span>
           <input
             name="email"
             type="email"
             autocomplete="email"
             dir="ltr"
             placeholder="name@example.com"
-            aria-describedby="e-email"
+            aria-describedby="either e-email"
             class="field"
           />
           <span id="e-email" class="field-error hidden"></span>
         </label>
         <label class="block text-sm font-semibold">
-          {L("الهاتف (واتساب إن أمكن)", "Phone (WhatsApp if possible)")}
-          <span class="font-normal text-text-muted">{L(" (أو البريد)", " (or email)")}</span>
+          {L("الهاتف", "Phone")}
+          <span class="font-normal text-text-muted">
+            {L(" — واتساب إن أمكن", " — WhatsApp if possible")}
+          </span>
           <input
             name="phone"
             type="tel"
             autocomplete="tel"
             dir="ltr"
             placeholder="+249…"
-            aria-describedby="e-phone"
+            aria-describedby="either e-phone"
             class="field"
           />
           <span id="e-phone" class="field-error hidden"></span>
