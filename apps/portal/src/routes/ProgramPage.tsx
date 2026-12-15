@@ -128,7 +128,7 @@ export function ProgramPage() {
                   {p.is_active !== false && (
                     <a
                       {...siteLink(siteUrl(`/ar/programs/${p.code}/`))}
-                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       صفحته على موقع الكلية
                     </a>
@@ -136,7 +136,7 @@ export function ProgramPage() {
                   {manage && (
                     <Link
                       to={`/department/courses?department=${p.department}`}
-                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       المواد والتعيينات
                     </Link>

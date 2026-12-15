@@ -58,6 +58,28 @@ type WithTransitions = Document & {
  * old page, and the new one is clipped to the circle. No circle when the person asks for less
  * motion or the browser has no such API: the mode simply changes.
  */
+/** Where the last press landed, for a control that does not say which button it was (Safari does
+ *  not focus a pressed button, so `document.activeElement` is the page there). */
+let press: { x: number; y: number; at: number } | null = null;
+if (typeof window !== "undefined")
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      press = { x: event.clientX, y: event.clientY, at: performance.now() };
+    },
+    { capture: true, passive: true },
+  );
+
+/** The circle's centre: the button, else a press in the last second, else the screen's middle. */
+function origin(from?: Element | null): { x: number; y: number } {
+  if (from && from !== document.body && from !== document.documentElement) {
+    const box = from.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+  if (press && performance.now() - press.at < 1000) return { x: press.x, y: press.y };
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+}
+
 export function reveal(change: () => void, from?: Element | null): void {
   const doc = document as WithTransitions;
   if (
@@ -67,9 +89,7 @@ export function reveal(change: () => void, from?: Element | null): void {
     change();
     return;
   }
-  const box = from && from !== document.body ? from.getBoundingClientRect() : null;
-  const x = box ? box.left + box.width / 2 : window.innerWidth / 2;
-  const y = box ? box.top + box.height / 2 : window.innerHeight / 2;
+  const { x, y } = origin(from);
   const radius = Math.hypot(
     Math.max(x, window.innerWidth - x),
     Math.max(y, window.innerHeight - y),

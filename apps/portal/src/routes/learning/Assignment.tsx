@@ -415,7 +415,7 @@ function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => 
             value={links[f.label] ?? ""}
             onChange={(e) => setLinks({ ...links, [f.label]: e.target.value })}
             placeholder="https://"
-            className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+            className="mt-1 block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
           />
         </label>
       ))}
@@ -425,7 +425,7 @@ function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => 
           dir="auto"
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          className="mt-1 block min-h-24 w-full rounded-lg border border-border bg-surface p-2 text-sm"
+          className="mt-1 block min-h-24 w-full rounded-md border border-border bg-surface p-2 text-sm"
         />
       </label>
       {/* A file's failure is said on its own line above; this is for the rest. */}

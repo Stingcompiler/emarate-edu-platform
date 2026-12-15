@@ -307,7 +307,7 @@ export function AdminUser() {
                 <Select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                  className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
                   aria-label="الدور"
                 >
                   <option value="">اختر الدور…</option>
@@ -329,7 +329,7 @@ export function AdminUser() {
                   <Select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                    className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
                     aria-label="القسم"
                   >
                     <option value="">اختر القسم</option>
@@ -344,7 +344,7 @@ export function AdminUser() {
                   <Select
                     value={program}
                     onChange={(e) => setProgram(e.target.value)}
-                    className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                    className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
                     aria-label="البرنامج"
                   >
                     <option value="">اختر البرنامج</option>

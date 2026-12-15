@@ -180,7 +180,8 @@ export function Segmented<T extends string>({
       ref={box}
       role="radiogroup"
       aria-label={label}
-      className={`relative flex rounded-lg bg-surface-alt p-0.5 ${className}`}
+      // The track is 2px rounder than its rounded-md options, so they nest evenly.
+      className={`relative flex rounded-[calc(var(--radius-md)+2px)] bg-surface-alt p-0.5 ${className}`}
       // Radio pattern (review 2026-11): one Tab stop, the arrows choose; in RTL ArrowLeft is
       // the next option.
       onKeyDown={(event) => {

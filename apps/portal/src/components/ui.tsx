@@ -47,7 +47,7 @@ export function Button({
       type="button"
       aria-describedby={reason ? id : undefined}
       {...props}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
     />
   );
   if (!reason) return button;
@@ -222,7 +222,7 @@ export function QuietTab({
       type="button"
       aria-pressed={props.role ? undefined : active}
       {...props}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors lg:min-h-9 ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm transition-colors lg:min-h-9 ${
         active
           ? "bg-surface-alt font-semibold text-text"
           : "text-text-muted hover:bg-surface-alt hover:text-text"

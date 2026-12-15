@@ -262,7 +262,7 @@ export function Picker<T extends { id: number }>({
       <Select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
-        className="min-h-9 rounded-lg border border-border bg-surface px-2 text-sm text-text"
+        className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text"
       >
         {all && <option value="">{all}</option>}
         {items.map((t) => (

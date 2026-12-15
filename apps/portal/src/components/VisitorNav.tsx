@@ -108,14 +108,14 @@ export function VisitorNav() {
             <a
               key={path}
               href={siteUrl(path)}
-              className="flex min-h-12 items-center rounded-lg px-3 text-[15px] text-text hover:bg-surface-alt"
+              className="flex min-h-12 items-center rounded-md px-3 text-[15px] text-text hover:bg-surface-alt"
             >
               {label}
             </a>
           ))}
           <Link
             to="/login"
-            className="flex min-h-12 items-center rounded-lg px-3 text-[15px] text-text hover:bg-surface-alt"
+            className="flex min-h-12 items-center rounded-md px-3 text-[15px] text-text hover:bg-surface-alt"
           >
             دخول المنصة
           </Link>

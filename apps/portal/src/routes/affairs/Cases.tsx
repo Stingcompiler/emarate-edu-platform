@@ -275,7 +275,7 @@ export function Cases() {
                   </ol>
                   <Link
                     to={`/cases/${preview.public_id}`}
-                    className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-primary font-semibold text-on-primary hover:bg-primary-hover"
+                    className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary font-semibold text-on-primary hover:bg-primary-hover"
                   >
                     فتح الحالة كاملة
                   </Link>

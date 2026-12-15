@@ -129,7 +129,7 @@ export function Applications() {
         aria-label="المسجل"
         value={target}
         onChange={(e) => setTarget(e.target.value)}
-        className="min-h-11 rounded-lg border border-border bg-surface px-3"
+        className="min-h-11 rounded-md border border-border bg-surface px-3"
       >
         <option value="">اختر المسجل…</option>
         {(registrars.data ?? []).map((u) => (

@@ -204,7 +204,7 @@ function ChooseProgram({
         onChange={(e) => setQuery(e.target.value)}
         placeholder="ابحث عن برنامج"
         aria-label="ابحث عن برنامج"
-        className="min-h-11 w-full rounded-lg border border-border bg-surface px-3"
+        className="min-h-11 w-full rounded-md border border-border bg-surface px-3"
       />
       {start.isError && <Notice>{problemMessage(start.error)}</Notice>}
       <Card className="divide-y divide-border-soft">
@@ -262,7 +262,7 @@ const PROBLEM: Record<string, string> = {
 export const problemText = (message: string) => PROBLEM[message] ?? message;
 
 const INPUT =
-  "mt-1.5 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-[var(--focus-ring)] aria-invalid:border-danger";
+  "mt-1.5 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-[var(--focus-ring)] aria-invalid:border-danger";
 
 /** One field: a bold label above the input (spec §6), «تعليمات» opening the registrar's
  *  explanation and example, the error under it. Every input is tied to its label. */

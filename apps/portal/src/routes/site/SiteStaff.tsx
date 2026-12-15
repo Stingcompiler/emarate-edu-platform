@@ -88,7 +88,7 @@ export function SiteStaff() {
 }
 
 const input =
-  "min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-text";
+  "min-h-11 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-sm text-text";
 
 function Groups({ groups, onChange }: { groups: Group[]; onChange: () => void }) {
   const confirm = useConfirm();
@@ -267,7 +267,7 @@ function GroupRow({
         <div className="flex items-center">
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-alt disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-alt disabled:opacity-40"
             aria-label={`نقل «${g.name_ar}» للأعلى`}
             disabled={first || busy}
             onClick={() => onMove(-1)}
@@ -276,7 +276,7 @@ function GroupRow({
           </button>
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-alt disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-alt disabled:opacity-40"
             aria-label={`نقل «${g.name_ar}» للأسفل`}
             disabled={last || busy}
             onClick={() => onMove(1)}
@@ -286,7 +286,7 @@ function GroupRow({
           {!g.holds_faculty && mayDelete && (
             <button
               type="button"
-              className="grid size-11 place-items-center rounded-lg text-danger-strong hover:bg-danger-soft disabled:opacity-40"
+              className="grid size-11 place-items-center rounded-md text-danger-strong hover:bg-danger-soft disabled:opacity-40"
               aria-label={`حذف تصنيف «${g.name_ar}»`}
               disabled={busy}
               onClick={onRemove}

@@ -241,14 +241,14 @@ const jsonLd = {
           {open.length > 0 ? (
             <a
               href={`${PORTAL}/apply`}
-              class="tap-44 inline-flex items-center rounded-lg bg-accent px-6 py-3 text-sm font-bold text-on-primary hover:bg-accent-hover"
+              class="tap-44 inline-flex items-center rounded-md bg-accent px-6 py-3 text-sm font-bold text-on-primary hover:bg-accent-hover"
             >
               {t(lang, "apply")} {arrow(lang)}
             </a>
           ) : (
             <a
               href={href(lang, "programs/")}
-              class="tap-44 inline-flex items-center rounded-lg border-2 border-primary px-6 py-3 text-sm font-bold text-primary hover:bg-primary-soft"
+              class="tap-44 inline-flex items-center rounded-md border-2 border-primary px-6 py-3 text-sm font-bold text-primary hover:bg-primary-soft"
             >
               {t(lang, "explore")}
             </a>
@@ -393,7 +393,7 @@ const jsonLd = {
               <li>
                 <a
                   href={url}
-                  class="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold text-primary hover:bg-surface-alt"
+                  class="flex min-h-11 items-center justify-between rounded-md px-2 text-sm font-semibold text-primary hover:bg-surface-alt"
                 >
                   {label}
                   <span aria-hidden="true">{arrow(lang)}</span>
@@ -452,7 +452,7 @@ const jsonLd = {
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <a
           href={`${PORTAL}/install`}
-          class="tap-44 inline-flex items-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-navy-500 hover:bg-navy-50"
+          class="tap-44 inline-flex items-center rounded-md bg-white px-5 py-3 text-sm font-bold text-navy-500 hover:bg-navy-50"
         >
           {lang === "ar" ? "ثبّت التطبيق" : "Install the app"}
         </a>

@@ -846,7 +846,7 @@ function Navigator({
               disabled={locked}
               aria-current={i === index ? "step" : undefined}
               aria-label={`السؤال ${i + 1}${isDone ? "، مُجاب" : ""}${flagged ? "، معلَّم" : ""}`}
-              className={`h-11 rounded-lg text-sm font-semibold disabled:opacity-40 ${
+              className={`h-11 rounded-md text-sm font-semibold disabled:opacity-40 ${
                 flagged
                   ? "bg-warning-soft text-warning-strong"
                   : isDone

@@ -88,3 +88,33 @@ describe("reveal", () => {
     expect(document.documentElement.classList.contains("theme-reveal")).toBe(true);
   });
 });
+
+describe("reveal's centre", () => {
+  afterEach(() => {
+    delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
+    vi.unstubAllGlobals();
+  });
+
+  it("starts at the last press when the pressed button is unknown (Safari)", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    const animate = vi.fn();
+    document.documentElement.animate = animate;
+    let ready!: () => void;
+    (document as unknown as { startViewTransition: unknown }).startViewTransition = (
+      update: () => void,
+    ) => {
+      update();
+      return { ready: new Promise<void>((r) => (ready = r)), finished: Promise.resolve() };
+    };
+    window.dispatchEvent(new MouseEvent("pointerdown", { clientX: 40, clientY: 70 }));
+    reveal(() => undefined, document.body);
+    ready();
+    await Promise.resolve();
+    await Promise.resolve();
+    const frames = animate.mock.calls[0]![0] as { clipPath: string[] };
+    expect(frames.clipPath[0]).toBe("circle(0px at 40px 70px)");
+  });
+});

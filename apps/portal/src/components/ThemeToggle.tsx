@@ -97,7 +97,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
                 set(key, trigger.current);
                 close();
               }}
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-surface-alt"
+              className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm hover:bg-surface-alt"
             >
               <ItemIcon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
               <span className="flex-1 text-start">{label}</span>

@@ -170,7 +170,7 @@ export function Cycles() {
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               placeholder="الاسم، مثل: قبول 2027/2028"
-              className="min-h-10 w-full rounded-lg border border-border bg-surface px-3"
+              className="min-h-10 w-full rounded-md border border-border bg-surface px-3"
             />
           </Labeled>
           <label className="flex items-center gap-2 text-xs text-text-muted">
@@ -179,7 +179,7 @@ export function Cycles() {
               type="date"
               value={draft.opens}
               onChange={(e) => setDraft({ ...draft, opens: e.target.value })}
-              className="min-h-10 flex-1 rounded-lg border border-border bg-surface px-2"
+              className="min-h-10 flex-1 rounded-md border border-border bg-surface px-2"
             />
           </label>
           <label className="flex items-center gap-2 text-xs text-text-muted">
@@ -188,7 +188,7 @@ export function Cycles() {
               type="date"
               value={draft.closes}
               onChange={(e) => setDraft({ ...draft, closes: e.target.value })}
-              className="min-h-10 flex-1 rounded-lg border border-border bg-surface px-2"
+              className="min-h-10 flex-1 rounded-md border border-border bg-surface px-2"
             />
           </label>
           <Button
@@ -332,7 +332,7 @@ export function Cycles() {
                             form_template: e.target.value ? Number(e.target.value) : null,
                           })
                         }
-                        className="min-h-11 rounded-lg border border-border bg-surface px-2 text-xs text-text sm:min-h-9"
+                        className="min-h-11 rounded-md border border-border bg-surface px-2 text-xs text-text sm:min-h-9"
                       >
                         <option value="">الاستمارة الافتراضية</option>
                         {forms.map((f) => (
@@ -446,7 +446,7 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
         <input
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
-          className="min-h-10 w-full rounded-lg border border-border bg-surface px-3"
+          className="min-h-10 w-full rounded-md border border-border bg-surface px-3"
         />
       </Labeled>
       <Labeled label="يفتح">
@@ -454,7 +454,7 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
           type="date"
           value={f.opens}
           onChange={(e) => setF({ ...f, opens: e.target.value })}
-          className="min-h-10 w-full rounded-lg border border-border bg-surface px-2"
+          className="min-h-10 w-full rounded-md border border-border bg-surface px-2"
         />
       </Labeled>
       <Labeled label="يُغلق">
@@ -462,7 +462,7 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
           type="date"
           value={f.closes}
           onChange={(e) => setF({ ...f, closes: e.target.value })}
-          className="min-h-10 w-full rounded-lg border border-border bg-surface px-2"
+          className="min-h-10 w-full rounded-md border border-border bg-surface px-2"
         />
       </Labeled>
       <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-3">

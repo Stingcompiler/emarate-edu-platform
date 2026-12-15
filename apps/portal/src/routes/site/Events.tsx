@@ -413,7 +413,7 @@ export function EventEditor() {
             {!creating && (
               <Link
                 to={`/site/news/new?event=${id}`}
-                className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-primary hover:bg-surface-alt"
+                className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold text-primary hover:bg-surface-alt"
               >
                 <Newspaper size={16} aria-hidden />
                 خبر عن هذه الفعالية
