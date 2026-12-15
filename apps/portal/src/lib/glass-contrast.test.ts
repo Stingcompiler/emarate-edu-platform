@@ -66,3 +66,17 @@ describe.each(Object.entries(modes))("glass in %s mode", (_name, mode) => {
     }
   });
 });
+
+// The admission card over the home page's picture (glass-header): 85% of the header's navy,
+// with white and navy-200 words on it, whatever the photograph is.
+describe.each(Object.entries(modes))("navy glass in %s mode", (_name, mode) => {
+  const share = parseFloat(/var\(--header-bg\) (\d+)%/.exec(theme)![1]!) / 100;
+  const navy = rgb(value(mode, "header-bg"));
+
+  it.each(Object.entries(BEHIND))("keeps AA over %s picture", (_behind, hex) => {
+    const ground = navy.map((n, i) => share * n + (1 - share) * rgb(hex)[i]!);
+    for (const ink of ["#ffffff", value(mode, "color-navy-200")]) {
+      expect(ratio(rgb(ink), ground), ink).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
