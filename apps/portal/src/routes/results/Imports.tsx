@@ -98,7 +98,7 @@ export function ResultImports() {
               <label className="block text-sm">
                 <span className="text-xs text-text-muted">الفصل</span>
                 <Select
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3"
+                  className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3"
                   value={term || currentTerm?.id || ""}
                   onChange={(e) => setTerm(e.target.value)}
                 >
@@ -113,7 +113,7 @@ export function ResultImports() {
                 <label className="block text-sm">
                   <span className="text-xs text-text-muted">البرنامج</span>
                   <Select
-                    className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3"
+                    className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3"
                     value={program || programs.data?.[0]?.id || ""}
                     onChange={(e) => setProgram(e.target.value)}
                   >
@@ -128,7 +128,7 @@ export function ResultImports() {
                 <label className="block text-sm">
                   <span className="text-xs text-text-muted">القسم</span>
                   <Select
-                    className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3"
+                    className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                   >

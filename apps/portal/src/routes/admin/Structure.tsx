@@ -187,7 +187,7 @@ export function Structure() {
   const err =
     setCurrent.error ?? addDept.error ?? addTerm.error ?? openIntake.error ?? toggleDept.error;
   // min-w-0 w-full: a field never sets its row's width (a text field's default is ~200px).
-  const input = "min-h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm";
+  const input = "min-h-10 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-sm";
   return (
     <PortalShell
       title="الهيكل الأكاديمي"
@@ -320,7 +320,7 @@ export function Structure() {
                     aria-expanded={editingTerm === t.id}
                     data-opener={`term:${t.id}`}
                     onClick={() => setEditingTerm(editingTerm === t.id ? null : t.id)}
-                    className="tap-44 grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-alt hover:text-primary"
+                    className="tap-44 grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-alt hover:text-primary"
                   >
                     <Pencil size={16} aria-hidden />
                   </button>
@@ -442,7 +442,7 @@ export function Structure() {
                 </Button>
                 <Link
                   to={`/departments/${dept.id}`}
-                  className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                  className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                 >
                   صفحة القسم
                 </Link>
@@ -785,7 +785,7 @@ function HoursInput({
 }
 
 // min-w-0 w-full: a field never sets its row's width (a text field's default is ~200px).
-const INPUT = "min-h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm";
+const INPUT = "min-h-10 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-sm";
 const LABEL = "grid min-w-0 gap-1 text-xs font-medium text-text-muted";
 
 /** «تعديل/حذف» for a structure row; a row still in use answers 409 and is stopped instead. */

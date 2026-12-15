@@ -28,7 +28,7 @@ export function TranscriptLookup() {
             onChange={(e) => setNumber(e.target.value.trim())}
             placeholder="26-IT-0001"
             aria-label="رقم النظام"
-            className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-sm"
+            className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 font-mono text-sm"
           />
           <Button
             disabled={!number}

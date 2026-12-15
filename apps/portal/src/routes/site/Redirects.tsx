@@ -89,7 +89,7 @@ export function Redirects() {
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
                 placeholder="/old-path"
-                className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
               />
             </label>
             <span aria-hidden className="hidden pb-3 text-text-muted lg:block">
@@ -102,7 +102,7 @@ export function Redirects() {
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 placeholder="/new-path"
-                className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
               />
             </label>
             <Button
@@ -156,7 +156,7 @@ export function Redirects() {
                       confirm: "حذف",
                     })) && remove.mutate(r.id)
                   }
-                  className="grid size-11 place-items-center rounded-lg text-danger-strong hover:bg-danger-soft"
+                  className="grid size-11 place-items-center rounded-md text-danger-strong hover:bg-danger-soft"
                 >
                   <Trash2 size={16} />
                 </button>

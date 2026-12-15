@@ -285,7 +285,7 @@ function AddMember({ department }: { department: number }) {
           value={program}
           onChange={(e) => setPicked(e.target.value)}
           aria-label="البرنامج"
-          className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+          className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
         >
           <option value="">اختر البرنامج…</option>
           {(programs.data ?? []).map((p) => (
@@ -300,7 +300,7 @@ function AddMember({ department }: { department: number }) {
         onChange={(e) => setQ(e.target.value)}
         placeholder="ابحث بالاسم أو البريد (حساب أستاذ موجود)"
         aria-label="ابحث بالاسم أو البريد"
-        className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+        className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
       />
       {(found.data ?? []).map((p) =>
         // Academic affairs is found too (review 2026-11-12); without the role chosen above they
@@ -310,7 +310,7 @@ function AddMember({ department }: { department: number }) {
             key={p.public_id}
             type="button"
             onClick={() => add.mutate(p.public_id)}
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-start text-sm hover:bg-surface-alt"
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-surface-alt"
           >
             <span className="min-w-0">
               {p.full_name_ar} <bdi className="text-xs text-text-muted">{p.email}</bdi>

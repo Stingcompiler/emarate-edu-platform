@@ -114,7 +114,7 @@ export function Roles() {
           type="button"
           onClick={csv}
           aria-label="تصدير المصفوفة"
-          className="min-h-11 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-semibold hover:bg-surface-alt lg:min-h-9"
+          className="min-h-11 whitespace-nowrap rounded-md border border-border px-3 text-sm font-semibold hover:bg-surface-alt lg:min-h-9"
         >
           <span className="lg:hidden">CSV</span>
           <span className="hidden lg:inline">تصدير المصفوفة</span>
@@ -176,7 +176,7 @@ export function Roles() {
             ))}
           </Select>
         </label>
-        <Card className="hidden overflow-hidden lg:block">
+        <Card framed className="hidden overflow-hidden lg:block">
           <ScrollRegion label="مصفوفة الصلاحيات">
             <table className="w-full min-w-[720px] text-xs">
               <thead className="bg-surface-alt text-text-muted">

@@ -42,6 +42,12 @@
   --glass-mix: 87%;
   --scrim: rgb(17 19 24 / 0.38);
 
+  /* Depth (owner 2026-12-15, soft depth; docs/06 §5): every shadow is tinted with the mode's own
+     ink — navy here, brown in warm, black in dark — as an `r g b` triple for rgb(… / alpha).
+     A card shows its edge only where its shadow cannot be seen (dark, forced colours). */
+  --shadow-ink: 31 43 71;
+  --card-edge: transparent;
+
   --dur-fast: 150ms;
   --dur-base: 200ms;
 }
@@ -70,6 +76,8 @@
   --header-bg: #161c2a;
   --glass-mix: 90%;
   --scrim: rgb(8 11 18 / 0.6);
+  --shadow-ink: 0 0 0;
+  --card-edge: var(--border-soft);
   --color-primary-700: #c4d3e6;
   --color-accent-700: #e8c1ca;
   --color-success-soft: #203628;
@@ -108,6 +116,8 @@
     --header-bg: #161c2a;
     --glass-mix: 90%;
     --scrim: rgb(8 11 18 / 0.6);
+    --shadow-ink: 0 0 0;
+    --card-edge: var(--border-soft);
     --color-primary-700: #c4d3e6;
     --color-accent-700: #e8c1ca;
     --color-success-soft: #203628;
@@ -154,6 +164,7 @@
   --accent-soft: #f3dcd9;
   --header-bg: var(--color-navy-500);
   --scrim: rgb(51 40 29 / 0.4);
+  --shadow-ink: 51 40 29;
   --color-success-soft: #e3ecd8;
   --color-success-strong: #2f5e2a;
   --color-warning-soft: #f3e3c3;

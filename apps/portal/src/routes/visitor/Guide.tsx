@@ -74,7 +74,7 @@ export function Guide() {
             <Select
               value={chosen?.program_code ?? ""}
               onChange={(e) => setParams({ program: e.target.value })}
-              className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm text-text"
+              className="min-h-11 rounded-md border border-border bg-surface px-2 text-sm text-text"
             >
               {rows.map((i) => (
                 <option key={i.id} value={i.program_code}>

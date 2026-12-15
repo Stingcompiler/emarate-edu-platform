@@ -152,7 +152,7 @@ function CorrectionRow({ correction: c, approver }: { correction: Correction; ap
             onChange={(e) => setNote(e.target.value)}
             placeholder="ملاحظة القرار (إلزامية عند الرفض)"
             aria-label="ملاحظة القرار"
-            className="min-h-10 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+            className="min-h-10 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
           />
           <Button onClick={() => decide.mutate(true)} disabled={decide.isPending}>
             موافقة

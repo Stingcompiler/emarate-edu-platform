@@ -85,7 +85,7 @@ export function AffairsReport() {
       </div>
       {r && (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
+          <div className="tile-tints mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
             <Kpi value={r.total ?? "—"} label="حالة هذا العام" note={`${num(r.closed)} مقفلة`} />
             <Kpi value={days(r.close_days)} label="متوسط زمن الإقفال" note="الهدف 14 يومًا" />
             <Kpi
@@ -140,7 +140,7 @@ export function AffairsReport() {
                   </li>
                 ))}
               </ul>
-              <Card className="hidden p-4 sm:block">
+              <Card framed className="hidden p-4 sm:block">
                 <ScrollRegion label="الحالات حسب النوع والقسم">
                   <table className="w-full min-w-[480px] text-sm">
                     <thead className="text-xs text-text-muted">

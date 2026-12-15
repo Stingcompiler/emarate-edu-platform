@@ -180,7 +180,7 @@ export function Teachers() {
             <Select
               value={kind}
               onChange={(e) => setKind(e.target.value)}
-              className="min-h-9 rounded-lg border border-border bg-surface px-2 text-sm text-text"
+              className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text"
             >
               <option value="">أساتذة + معيدون</option>
               <option value="teacher">أساتذة</option>

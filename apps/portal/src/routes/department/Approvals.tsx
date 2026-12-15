@@ -170,7 +170,7 @@ export function Approvals() {
                     }
                     placeholder="سبب رفض البلاغ"
                     aria-label="سبب رفض البلاغ"
-                    className="min-h-9 min-w-0 flex-1 basis-48 rounded-lg border border-border px-2 text-sm"
+                    className="min-h-9 min-w-0 flex-1 basis-48 rounded-md border border-border px-2 text-sm"
                   />
                   <Button
                     variant="secondary"
@@ -254,7 +254,7 @@ export function Approvals() {
                 onChange={(e) => setReasons({ ...reasons, [r.public_id]: e.target.value })}
                 placeholder="سبب الرفض"
                 aria-label="سبب الرفض"
-                className="min-h-9 flex-1 rounded-lg border border-border px-2 text-sm"
+                className="min-h-9 flex-1 rounded-md border border-border px-2 text-sm"
               />
               <Button
                 variant="secondary"

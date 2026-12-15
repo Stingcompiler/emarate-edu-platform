@@ -272,7 +272,7 @@ function TermRows({ term, show }: { term: Term; show: Record<string, boolean> })
         })}
       </Card>
       {/* Desktop: table */}
-      <Card className="hidden overflow-hidden lg:block">
+      <Card framed className="hidden overflow-hidden lg:block">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt text-xs text-text-muted">
             <tr>

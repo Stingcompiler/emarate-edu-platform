@@ -86,7 +86,7 @@ export function NextStepCard({
       {/* Navy on white in both themes: primary-700 turns light in dark mode (tokens.css). */}
       <Link
         to={action.to}
-        className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold text-navy-500 hover:bg-navy-50 lg:inline-flex lg:min-w-48"
+        className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-white px-4 text-sm font-semibold text-navy-500 hover:bg-navy-50 lg:inline-flex lg:min-w-48"
       >
         {action.label}
       </Link>
@@ -115,7 +115,7 @@ export function AckBanner({
         <b className="block text-sm text-text">{title}</b>
         <span className="text-xs text-warning-strong">{line}</span>
       </span>
-      <span className="shrink-0 rounded-lg border border-warning-strong/50 px-3 py-2 text-xs font-bold text-warning-strong">
+      <span className="shrink-0 rounded-md border border-warning-strong/50 px-3 py-2 text-xs font-bold text-warning-strong">
         {label}
       </span>
     </Link>

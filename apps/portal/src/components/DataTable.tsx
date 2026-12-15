@@ -70,7 +70,7 @@ export function DataTable<T>({
   return (
     <div className="hidden lg:block">
       {selection && selection.picked.size > 0 && bulkBar}
-      <Card className="mt-3 overflow-hidden">
+      <Card framed className="mt-3 overflow-hidden">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-alt text-xs text-text-muted">

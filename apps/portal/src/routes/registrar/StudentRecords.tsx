@@ -181,7 +181,7 @@ export function StudentRecords() {
         />
       )}
       {/* Large screens: a table (review 2026-09-29 PR 7, «سجل الطلاب بجدول»); phones keep rows. */}
-      <Card className="mt-4 hidden overflow-hidden lg:block">
+      <Card framed className="mt-4 hidden overflow-hidden lg:block">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt text-xs text-text-muted">
             <tr>

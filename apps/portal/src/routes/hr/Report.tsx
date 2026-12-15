@@ -133,7 +133,7 @@ export function HRReport() {
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 block min-h-24 w-full rounded-lg border border-border bg-surface p-2 text-sm text-text"
+                className="mt-1 block min-h-24 w-full rounded-md border border-border bg-surface p-2 text-sm text-text"
               />
             </label>
             <ExportBar snapshot={{ kind: "teachers", term: term ?? r?.term.id, notes }} />

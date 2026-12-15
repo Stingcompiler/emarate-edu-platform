@@ -145,7 +145,7 @@ export function Grade() {
                     role="tab"
                     aria-selected={list === key}
                     onClick={() => setList(key)}
-                    className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${list === key ? "bg-text text-bg" : "text-text-muted hover:bg-surface-alt"}`}
+                    className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold ${list === key ? "bg-text text-bg" : "text-text-muted hover:bg-surface-alt"}`}
                   >
                     {label}
                   </button>
@@ -269,7 +269,7 @@ export function Grade() {
                 value={score}
                 onChange={(e) => setScore(e.target.value)}
                 aria-label="الدرجة"
-                className="block min-h-12 w-full rounded-lg border border-border bg-surface px-3 text-center text-2xl font-bold"
+                className="block min-h-12 w-full rounded-md border border-border bg-surface px-3 text-center text-2xl font-bold"
                 dir="ltr"
               />
               <div className="flex flex-wrap justify-center gap-1.5">
@@ -294,7 +294,7 @@ export function Grade() {
                 onChange={(e) => setFeedback(e.target.value)}
                 placeholder="ملاحظة للطالب (تظهر مع الدرجة)"
                 aria-label="ملاحظة للطالب"
-                className="block min-h-24 w-full rounded-lg border border-border bg-surface p-2 text-sm"
+                className="block min-h-24 w-full rounded-md border border-border bg-surface p-2 text-sm"
               />
               {(save.isError || approve.isError) && (
                 <Notice>{problemMessage(save.error ?? approve.error)}</Notice>

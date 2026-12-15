@@ -279,7 +279,7 @@ export function PageEditor() {
                         aria-label={`كتلة ${i + 1}: HTML`}
                         value={b.html ?? ""}
                         onChange={(e) => update(i, { html: e.target.value })}
-                        className="block min-h-24 w-full rounded-lg border border-border bg-surface p-2 font-mono text-xs"
+                        className="block min-h-24 w-full rounded-md border border-border bg-surface p-2 font-mono text-xs"
                       />
                     ) : b.type === "image" || b.type === "cta" ? (
                       <div className="grid gap-2">
@@ -295,7 +295,7 @@ export function PageEditor() {
                           }
                           placeholder={b.type === "image" ? "وصف الصورة" : "نص الزر"}
                           aria-label={`كتلة ${i + 1}: ${b.type === "image" ? "وصف الصورة" : "نص الزر"}`}
-                          className="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"
+                          className="min-h-10 rounded-md border border-border bg-surface px-3 text-sm"
                         />
                         <input
                           dir="ltr"
@@ -303,7 +303,7 @@ export function PageEditor() {
                           onChange={(e) => update(i, { url: e.target.value })}
                           placeholder="https://… أو /path"
                           aria-label={`كتلة ${i + 1}: الرابط`}
-                          className="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"
+                          className="min-h-10 rounded-md border border-border bg-surface px-3 text-sm"
                         />
                         {b.type === "image" && (
                           <>
@@ -350,7 +350,7 @@ export function PageEditor() {
                         aria-label={`كتلة ${i + 1}: ${TYPES.find((t) => t.key === b.type)?.label ?? "نص"}`}
                         value={b.text ?? ""}
                         onChange={(e) => update(i, { text: e.target.value })}
-                        className={`block w-full resize-y rounded-lg border border-border bg-surface p-2 ${b.type === "heading" ? "min-h-11 text-lg font-bold" : "min-h-24 text-sm leading-relaxed"}`}
+                        className={`block w-full resize-y rounded-md border border-border bg-surface p-2 ${b.type === "heading" ? "min-h-11 text-lg font-bold" : "min-h-24 text-sm leading-relaxed"}`}
                       />
                     )}
                   </Card>
@@ -442,7 +442,7 @@ export function PageEditor() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={300}
-                  className="mt-1 block min-h-16 w-full rounded-lg border border-border bg-surface p-2 text-sm"
+                  className="mt-1 block min-h-16 w-full rounded-md border border-border bg-surface p-2 text-sm"
                 />
               </label>
               <p

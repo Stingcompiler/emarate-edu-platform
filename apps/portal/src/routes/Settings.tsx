@@ -132,7 +132,7 @@ export function Settings() {
         {hasRole(me.data, "system_admin") && (
           <Link
             to="/link-test"
-            className="block rounded-xl border border-border-soft bg-surface px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+            className="card-soft block px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-alt"
           >
             تجربة روابط الموقع من التطبيق المثبّت (مؤقت)
           </Link>
@@ -177,7 +177,7 @@ export function Settings() {
             </div>
           ))}
         </Card>
-        <Card className="hidden overflow-hidden sm:block">
+        <Card framed className="hidden overflow-hidden sm:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-soft text-xs text-text-muted">
@@ -259,7 +259,8 @@ function ThemeSwitch() {
       label="المظهر"
       options={options}
       value={theme}
-      onChange={set}
+      // The new mode spreads from the option just pressed (lib/theme.ts reveal).
+      onChange={(next) => set(next, document.activeElement)}
       className="w-full sm:w-auto"
     />
   );
@@ -518,7 +519,7 @@ function Qualifications() {
               onChange={(e) =>
                 setForm({ ...form, degree: e.target.value as Schemas["QualificationDegreeEnum"] })
               }
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-2 text-sm text-text"
             >
               {DEGREES.map((d) => (
                 <option key={d.key} value={d.key}>
@@ -533,7 +534,7 @@ function Qualifications() {
               value={form.field}
               maxLength={150}
               onChange={(e) => setForm({ ...form, field: e.target.value })}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <label className="text-xs text-text-muted">
@@ -542,7 +543,7 @@ function Qualifications() {
               value={form.institution}
               maxLength={150}
               onChange={(e) => setForm({ ...form, institution: e.target.value })}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <label className="text-xs text-text-muted">
@@ -553,7 +554,7 @@ function Qualifications() {
               value={form.year}
               maxLength={4}
               onChange={(e) => setForm({ ...form, year: e.target.value.replace(/\D/g, "") })}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <Button
@@ -686,7 +687,7 @@ function Links() {
               maxLength={60}
               placeholder="LinkedIn"
               onChange={(e) => setForm({ ...form, label: e.target.value })}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <label className="text-xs text-text-muted">
@@ -698,7 +699,7 @@ function Links() {
               inputMode="url"
               placeholder="https://"
               onChange={(e) => setForm({ ...form, url: e.target.value })}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <Button
@@ -1057,7 +1058,7 @@ function MyDetails() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="البريد الجديد"
               aria-label="البريد الجديد"
-              className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+              className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
             />
             <Button type="submit" variant="secondary" disabled={sendCode.isPending}>
               أرسل رمزًا
@@ -1083,7 +1084,7 @@ function MyDetails() {
             value={phone ?? currentPhone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="0912345678"
-            className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+            className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
           />
           <Button type="submit" variant="secondary" disabled={saveContact.isPending}>
             حفظ

@@ -47,7 +47,7 @@ export function Button({
       type="button"
       aria-describedby={reason ? id : undefined}
       {...props}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
     />
   );
   if (!reason) return button;
@@ -61,12 +61,19 @@ export function Button({
   );
 }
 
-export function Card({ children, className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
+/**
+ * A card is told apart by its surface and a soft shadow, not a line (docs/06 §5, `card-soft`).
+ * `framed` is for a card that holds a table: tables keep their 1px frame.
+ */
+export function Card({
+  children,
+  className = "",
+  framed = false,
+  ...rest
+}: HTMLAttributes<HTMLDivElement> & { framed?: boolean }) {
+  const look = framed ? "rounded-lg border border-border-soft bg-surface" : "card-soft";
   return (
-    <div
-      {...rest}
-      className={`rounded-xl border border-border-soft bg-surface shadow-xs ${className}`}
-    >
+    <div {...rest} className={`${look} ${className}`}>
       {children}
     </div>
   );
@@ -215,7 +222,7 @@ export function QuietTab({
       type="button"
       aria-pressed={props.role ? undefined : active}
       {...props}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors lg:min-h-9 ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm transition-colors lg:min-h-9 ${
         active
           ? "bg-surface-alt font-semibold text-text"
           : "text-text-muted hover:bg-surface-alt hover:text-text"

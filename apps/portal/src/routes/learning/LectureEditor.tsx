@@ -109,7 +109,7 @@ export function LectureEditor() {
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 font-normal"
+                  className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 font-normal"
                 />
               </label>
               <label className="block text-sm font-semibold">
@@ -117,7 +117,7 @@ export function LectureEditor() {
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="mt-1 block min-h-28 w-full rounded-lg border border-border bg-surface p-3 font-normal"
+                  className="mt-1 block min-h-28 w-full rounded-md border border-border bg-surface p-3 font-normal"
                 />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -383,7 +383,7 @@ function Resources({
           onChange={(e) => setLink({ ...link, title: e.target.value })}
           placeholder="عنوان الرابط"
           aria-label="عنوان الرابط"
-          className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+          className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
         />
         <input
           dir="ltr"
@@ -391,7 +391,7 @@ function Resources({
           onChange={(e) => setLink({ ...link, url: e.target.value })}
           placeholder="https://"
           aria-label="الرابط"
-          className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+          className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
         />
         <Button
           variant="secondary"

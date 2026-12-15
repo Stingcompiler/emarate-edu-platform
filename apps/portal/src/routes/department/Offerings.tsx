@@ -471,7 +471,7 @@ function Slot({
       aria-label={`تعيين ${label}`}
       value=""
       onChange={(e) => e.target.value && onAssign(e.target.value)}
-      className="min-h-9 w-full rounded-lg border border-dashed border-border bg-surface px-2 text-xs text-primary"
+      className="min-h-9 w-full rounded-md border border-dashed border-border bg-surface px-2 text-xs text-primary"
     >
       <option value="">+ تعيين {label}</option>
       {options.map((o) => (
@@ -538,7 +538,7 @@ function EditOffering({
     },
     onSuccess: onDone,
   });
-  const input = "min-h-10 rounded-lg border border-border bg-surface px-3 text-sm";
+  const input = "min-h-10 rounded-md border border-border bg-surface px-3 text-sm";
   return (
     <form
       onSubmit={(e) => {
@@ -669,7 +669,7 @@ function NewOffering({
       onDone();
     },
   });
-  const input = "min-h-10 rounded-lg border border-border bg-surface px-3 text-sm";
+  const input = "min-h-10 rounded-md border border-border bg-surface px-3 text-sm";
   return (
     <section id="new-offering" className="mt-6">
       <SectionLabel>مادة جديدة هذا الفصل</SectionLabel>

@@ -142,7 +142,7 @@ export function AssignmentEditor() {
     },
   });
   const input =
-    "mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm font-normal";
+    "mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal";
   return (
     <PortalShell
       title={a ? `تعديل: ${a.title}` : "واجب جديد"}
@@ -292,7 +292,7 @@ export function AssignmentEditor() {
                         }
                         placeholder="مثال: GitHub Repository"
                         aria-label="عنوان حقل الرابط"
-                        className="min-h-9 flex-1 rounded-lg border border-border px-2"
+                        className="min-h-9 flex-1 rounded-md border border-border px-2"
                       />
                       <Chip
                         active={l.required}

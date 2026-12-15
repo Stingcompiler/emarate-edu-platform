@@ -74,15 +74,24 @@ export function Kpi({
   tone?: "danger" | "success";
 }) {
   return (
-    <Card className="px-4 py-3">
+    // In a `tile-tints` row the tile takes its ground and ink from its place (docs/06 §2.7):
+    // colour only tells neighbours apart, so a figure that needs attention says so in words.
+    <Card className="bg-[var(--tile,var(--surface))] px-4 py-3">
       {/* A sentence («قبل دقيقة واحدة») reads as text, not as a headline figure. */}
       <p
-        className={`font-bold ${typeof value === "string" && value.length > 8 ? "text-base leading-snug" : "text-2xl"} ${tone === "danger" ? "text-danger-strong" : "text-text"}`}
+        className={`font-bold text-[var(--tile-ink,var(--text))] ${typeof value === "string" && value.length > 8 ? "text-base leading-snug" : "text-2xl"}`}
       >
         {typeof value === "number" ? <CountUp value={value} format={(n) => num(n)} /> : value}
       </p>
       <p className="text-xs text-text-muted">{label}</p>
       {note != null && <p className="mt-1 text-xs text-text-muted">{note}</p>}
+      {tone === "danger" && (
+        <p className="mt-1.5">
+          <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-danger-strong">
+            يحتاج متابعة
+          </span>
+        </p>
+      )}
     </Card>
   );
 }
@@ -253,7 +262,7 @@ export function Picker<T extends { id: number }>({
       <Select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
-        className="min-h-9 rounded-lg border border-border bg-surface px-2 text-sm text-text"
+        className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text"
       >
         {all && <option value="">{all}</option>}
         {items.map((t) => (

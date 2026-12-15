@@ -71,10 +71,7 @@ export function VisitorLayout({
           </div>
           <aside className="mt-8 space-y-4 lg:sticky lg:top-24 lg:mt-2 print:hidden">
             {steps && (
-              <section
-                aria-label="خطوات التقديم"
-                className="hidden rounded-xl border border-border-soft bg-surface p-4 shadow-xs lg:block"
-              >
+              <section aria-label="خطوات التقديم" className="card-soft hidden p-4 lg:block">
                 <ol className="space-y-1">
                   {steps.labels.map((label, i) => {
                     const n = i + 1;
@@ -109,7 +106,7 @@ export function VisitorLayout({
               </section>
             )}
             {aside}
-            <section className="rounded-xl border border-border-soft bg-surface p-4 text-sm shadow-xs">
+            <section className="card-soft p-4 text-sm">
               <h2 className="font-bold text-text">تحتاج مساعدة؟</h2>
               <p className="mt-1 leading-6 text-text-muted">
                 مكتب القبول يجيب عن أسئلة التقديم والبرامج والرسوم.

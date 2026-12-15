@@ -57,7 +57,7 @@ export function QueuedReply({
           onChange={(e) => setText(e.target.value)}
           placeholder={placeholder}
           aria-label={label}
-          className="min-h-10 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+          className="min-h-10 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
         />
         {/* ui-allow: the send button of a one-line reply: typing enables it, a reason would break the row */}
         <Button type="submit" variant="secondary" disabled={!text.trim()}>

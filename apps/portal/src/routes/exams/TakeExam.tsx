@@ -528,7 +528,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
         </main>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-xl border border-border-soft bg-surface p-4">
+          <div className="card-soft sticky top-24 p-4">
             <p className="mb-3 text-sm font-semibold text-text">الأسئلة</p>
             {navigator_}
             <p className="mt-4 text-xs leading-relaxed text-text-muted">
@@ -846,7 +846,7 @@ function Navigator({
               disabled={locked}
               aria-current={i === index ? "step" : undefined}
               aria-label={`السؤال ${i + 1}${isDone ? "، مُجاب" : ""}${flagged ? "، معلَّم" : ""}`}
-              className={`h-11 rounded-lg text-sm font-semibold disabled:opacity-40 ${
+              className={`h-11 rounded-md text-sm font-semibold disabled:opacity-40 ${
                 flagged
                   ? "bg-warning-soft text-warning-strong"
                   : isDone

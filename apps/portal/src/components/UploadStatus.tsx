@@ -76,7 +76,7 @@ export function UploadStatus({
           <button
             type="button"
             onClick={onRetry}
-            className="tap-44 inline-flex shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-primary hover:bg-surface-alt"
+            className="tap-44 inline-flex shrink-0 items-center gap-1 rounded-md px-2 font-semibold text-primary hover:bg-surface-alt"
           >
             <RotateCcw size={16} aria-hidden />
             أعد المحاولة
@@ -87,7 +87,7 @@ export function UploadStatus({
             type="button"
             onClick={onDismiss}
             aria-label="إخفاء"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-alt"
+            className="grid size-9 shrink-0 place-items-center rounded-md text-text-muted hover:bg-surface-alt"
           >
             <X size={16} aria-hidden />
           </button>

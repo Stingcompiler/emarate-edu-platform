@@ -291,7 +291,7 @@ function ImportDetailBody({ id }: { id: string }) {
               <Notice>{problemMessage(act.error)}</Notice>
             </div>
           )}
-          <Card className="mt-4">
+          <Card framed className="mt-4">
             <ScrollRegion label="صفوف الملف">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-surface-alt text-xs text-text-muted">

@@ -126,7 +126,7 @@ export function Students() {
       {filterbar}
       {view === "list" ? (
         <>
-          <Card className="mt-3 hidden overflow-hidden lg:block">
+          <Card framed className="mt-3 hidden overflow-hidden lg:block">
             <table className="w-full text-sm">
               <thead className="bg-surface-alt text-xs text-text-muted">
                 <tr>
@@ -224,7 +224,7 @@ export function Students() {
           </Card>
         </>
       ) : (
-        <Card className="mt-3">
+        <Card framed className="mt-3">
           <ScrollRegion label="درجات الطلاب">
             <table className="w-full min-w-[560px] text-sm">
               <thead className="bg-surface-alt text-xs text-text-muted">

@@ -706,7 +706,7 @@ export function FormBuilder() {
                       <Select
                         value={adding[si] ?? ""}
                         onChange={(e) => setAdding((a) => ({ ...a, [si]: e.target.value }))}
-                        className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm text-text"
+                        className="min-h-11 rounded-md border border-border bg-surface px-2 text-sm text-text"
                       >
                         <option value="">اختر النوع…</option>
                         {TYPES.map((t) => (
@@ -775,7 +775,7 @@ export function FormBuilder() {
               maxLength={100}
               onChange={(e) => setCopyName(e.target.value)}
               placeholder="مثال: استمارة التجسير"
-              className="mt-1 block min-h-11 w-64 max-w-full rounded-lg border border-border bg-surface px-3 text-sm text-text"
+              className="mt-1 block min-h-11 w-64 max-w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
             />
           </label>
           <Button

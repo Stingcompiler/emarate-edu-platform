@@ -319,7 +319,7 @@ export function ApplicationDetail() {
                       value={a.assigned_registrar_id ?? ""}
                       onChange={(e) => assign.mutate(e.target.value || null)}
                       disabled={assign.isPending}
-                      className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3"
+                      className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3"
                     >
                       <option value="">غير موزّع</option>
                       {forDepartment.map((u) => (
@@ -358,7 +358,7 @@ export function ApplicationDetail() {
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="ملاحظة الانتقال (إلزامية لطلب مستندات)"
                     aria-label="ملاحظة الانتقال"
-                    className="block min-h-20 w-full rounded-lg border border-border bg-surface p-2 text-sm"
+                    className="block min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
                   />
                   <div className="flex flex-wrap gap-2">
                     {a.allowed_transitions.map((t) => (
@@ -390,7 +390,7 @@ export function ApplicationDetail() {
                         <Select
                           value={startSemester}
                           onChange={(e) => setStartSemester(e.target.value === "2" ? 2 : 1)}
-                          className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                          className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
                         >
                           {/* Within the admitted level: level 2 → semester 3 or 4. */}
                           <option value={1}>أول فصلي المستوى المقبول به</option>
@@ -414,7 +414,7 @@ export function ApplicationDetail() {
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="رسالة للمتقدم أو ملاحظة داخلية"
                   aria-label="رسالة للمتقدم أو ملاحظة داخلية"
-                  className="block min-h-20 w-full rounded-lg border border-border bg-surface p-2 text-sm"
+                  className="block min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
                 />
                 <div className="flex gap-2">
                   <Button

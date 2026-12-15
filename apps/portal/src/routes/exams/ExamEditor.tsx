@@ -429,7 +429,7 @@ function QuestionCard({
             type="button"
             onClick={() => setEditing(true)}
             aria-label="تعديل السؤال"
-            className="grid size-9 place-items-center rounded-lg text-primary hover:bg-primary-soft"
+            className="grid size-9 place-items-center rounded-md text-primary hover:bg-primary-soft"
           >
             <Pencil size={16} aria-hidden />
           </button>
@@ -441,7 +441,7 @@ function QuestionCard({
               (await confirm({ title: "حذف السؤال؟", confirm: "حذف السؤال" })) && remove.mutate()
             }
             aria-label="حذف السؤال"
-            className="grid size-9 place-items-center rounded-lg text-danger-strong hover:bg-danger-soft"
+            className="grid size-9 place-items-center rounded-md text-danger-strong hover:bg-danger-soft"
           >
             <Trash2 size={16} aria-hidden />
           </button>
@@ -523,7 +523,7 @@ function QuestionForm({
       })),
     );
   return (
-    <Card className="border-dashed p-4">
+    <Card className="border-dashed border-border p-4">
       <div className="flex flex-wrap gap-2">
         {(Object.keys(TYPE_LABEL) as QType[]).map((t) => (
           <Chip key={t} active={type === t} onClick={() => setType(t)}>
@@ -565,7 +565,7 @@ function QuestionForm({
                 }
                 placeholder={`الخيار ${i + 1}`}
                 aria-label={`الخيار ${i + 1}`}
-                className="min-h-10 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+                className="min-h-10 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
               />
             </div>
           ))}
@@ -594,7 +594,7 @@ function QuestionForm({
           onChange={(e) => setAccepted(e.target.value)}
           placeholder="الإجابات المقبولة، مفصولة بفاصلة"
           aria-label="الإجابات المقبولة، مفصولة بفاصلة"
-          className="mt-3 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+          className="mt-3 min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
         />
       )}
       {add.isError && (

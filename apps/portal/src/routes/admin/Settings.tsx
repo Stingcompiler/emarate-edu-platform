@@ -84,7 +84,7 @@ export function AdminSettings() {
         max={max}
         value={Number(f[k])}
         onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })}
-        className="w-20 rounded-lg border border-border px-2 py-1.5 text-center"
+        className="w-20 rounded-md border border-border px-2 py-1.5 text-center"
       />
     </label>
   );

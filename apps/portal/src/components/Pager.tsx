@@ -46,7 +46,7 @@ export function Pager({
     });
   };
   const button =
-    "grid min-h-11 min-w-11 place-items-center rounded-lg px-2 text-sm lg:min-h-9 lg:min-w-9";
+    "grid min-h-11 min-w-11 place-items-center rounded-md px-2 text-sm lg:min-h-9 lg:min-w-9";
   return (
     <nav
       aria-label={label}

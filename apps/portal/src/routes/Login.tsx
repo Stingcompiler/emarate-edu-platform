@@ -88,7 +88,7 @@ export function Login() {
         <div className="mt-2 flex justify-end">
           <Link
             to="/forgot-password"
-            className="tap-44 inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-primary-soft hover:underline"
+            className="tap-44 inline-flex items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-primary hover:bg-primary-soft hover:underline"
           >
             <KeyRound size={16} aria-hidden />
             نسيت كلمة المرور؟
@@ -117,7 +117,7 @@ export function Login() {
         </p>
         <Link
           to="/register"
-          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-alt"
+          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-alt"
         >
           <UserPlus size={16} aria-hidden />
           أنشئ حساب البوابة برقم النظام

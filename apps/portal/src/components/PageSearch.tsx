@@ -70,7 +70,7 @@ export function PageSearch({ nav }: { nav: NavItem[] }) {
             setOpen(false);
           }
         }}
-        className="h-10 w-full rounded-lg border border-border-soft bg-surface-alt pe-3 ps-10 text-sm text-text placeholder:text-text-muted focus:border-primary focus:bg-surface focus:outline-none"
+        className="h-10 w-full rounded-md border border-border-soft bg-surface-alt pe-3 ps-10 text-sm text-text placeholder:text-text-muted focus:border-primary focus:bg-surface focus:outline-none"
       />
       {open && term && (
         <ul

@@ -59,7 +59,7 @@ export function ResultSearch() {
             placeholder="رقم النظام أو الاسم"
             aria-label="رقم النظام أو الاسم"
             dir="auto"
-            className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 text-sm"
+            className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
           />
           <Button type="submit" disabled={!query.trim()}>
             <SearchIcon size={18} aria-hidden />

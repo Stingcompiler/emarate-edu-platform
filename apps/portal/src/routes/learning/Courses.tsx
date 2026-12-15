@@ -71,7 +71,7 @@ export function Courses() {
               <Link
                 key={c.offering_id}
                 to={`/courses/${c.offering_id}`}
-                className="flex flex-col rounded-xl border border-border-soft bg-surface p-4 shadow-xs transition-colors hover:border-border hover:bg-surface-alt"
+                className="card-soft flex flex-col p-4 transition-colors hover:bg-surface-alt"
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">

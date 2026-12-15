@@ -174,7 +174,7 @@ export function ExamMonitor() {
                     onChange={(e) => setReason(e.target.value)}
                     placeholder="السبب (إلزامي لإعادة الفتح والإلغاء)"
                     aria-label="السبب"
-                    className="min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                    className="min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
                   />
                   <div className="flex flex-wrap gap-2">
                     {picked.status === "in_progress" && (

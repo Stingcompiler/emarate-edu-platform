@@ -109,7 +109,7 @@ export function DepartmentPage() {
                   {d.is_active !== false && (
                     <a
                       {...siteLink(siteUrl(`/ar/departments/${d.code}/`))}
-                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       صفحته على موقع الكلية
                     </a>
@@ -117,7 +117,7 @@ export function DepartmentPage() {
                   {manageMembers && (
                     <Link
                       to={`/department?department=${d.id}`}
-                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       لوحة القسم
                     </Link>
@@ -324,7 +324,7 @@ export function LeadCard({
               onChange={(e) => setQ(e.target.value)}
               placeholder="ابحث بالاسم أو البريد في الحسابات الموجودة"
               aria-label={`ابحث عن ${label}`}
-              className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+              className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
             />
             {(found.data ?? []).map((u) => (
               <button
@@ -332,7 +332,7 @@ export function LeadCard({
                 type="button"
                 disabled={appoint.isPending}
                 onClick={() => appoint.mutate(u.public_id)}
-                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-start text-sm hover:bg-surface-alt"
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-surface-alt"
               >
                 <span className="min-w-0">
                   <b className="block truncate">{u.full_name_ar}</b>

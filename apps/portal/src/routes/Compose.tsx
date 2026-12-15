@@ -232,7 +232,7 @@ function AudiencePicker({
             ) : (
               <Select
                 aria-label={label}
-                className="min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text sm:w-auto sm:max-w-72"
+                className="min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-text sm:w-auto sm:max-w-72"
                 value={chosen?.index ?? ""}
                 onChange={(e) => onPick(Number(e.target.value))}
               >

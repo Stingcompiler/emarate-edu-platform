@@ -143,7 +143,7 @@ function Media() {
                     autoFocus
                     value={editing.alt}
                     onChange={(e) => setEditing({ id: m.public_id, alt: e.target.value })}
-                    className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text"
+                    className="mt-1 block min-h-10 w-full rounded-md border border-border bg-surface px-2 text-sm text-text"
                   />
                 </label>
                 {describe.isError && <Notice>{problemMessage(describe.error)}</Notice>}
@@ -203,7 +203,7 @@ function Media() {
                       confirm: "حذف",
                     })) && remove.mutate(m.public_id)
                   }
-                  className="grid size-11 place-items-center rounded-lg text-danger-strong hover:bg-danger-soft"
+                  className="grid size-11 place-items-center rounded-md text-danger-strong hover:bg-danger-soft"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -391,7 +391,7 @@ function MenuRow({
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
 }) {
-  const input = "min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm";
+  const input = "min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm";
   const icon = "grid size-9 shrink-0 place-items-center rounded-md hover:bg-surface-alt";
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -748,7 +748,7 @@ function SiteSettingsForm() {
                       all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)),
                     )
                   }
-                  className="min-h-11 rounded-lg border border-border bg-surface px-2 text-center text-sm"
+                  className="min-h-11 rounded-md border border-border bg-surface px-2 text-center text-sm"
                 />
                 <input
                   aria-label={`عنوان الرقم ${i + 1}`}
@@ -759,7 +759,7 @@ function SiteSettingsForm() {
                       all.map((x, j) => (j === i ? { ...x, label_ar: e.target.value } : x)),
                     )
                   }
-                  className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm"
+                  className="min-h-11 rounded-md border border-border bg-surface px-2 text-sm"
                 />
                 <input
                   aria-label={`عنوان الرقم ${i + 1} بالإنجليزية`}
@@ -771,13 +771,13 @@ function SiteSettingsForm() {
                       all.map((x, j) => (j === i ? { ...x, label_en: e.target.value } : x)),
                     )
                   }
-                  className="col-span-2 min-h-11 rounded-lg border border-border bg-surface px-2 text-sm sm:col-span-1"
+                  className="col-span-2 min-h-11 rounded-md border border-border bg-surface px-2 text-sm sm:col-span-1"
                 />
                 <button
                   type="button"
                   aria-label={`حذف الرقم ${i + 1}`}
                   onClick={() => setFigures((all) => all.filter((_, j) => j !== i))}
-                  className="col-start-3 row-start-1 grid size-11 place-items-center rounded-lg text-danger-strong hover:bg-danger-soft sm:col-start-auto sm:row-start-auto"
+                  className="col-start-3 row-start-1 grid size-11 place-items-center rounded-md text-danger-strong hover:bg-danger-soft sm:col-start-auto sm:row-start-auto"
                 >
                   ×
                 </button>
@@ -824,7 +824,7 @@ function SiteSettingsForm() {
                     <Select
                       value={form[key]}
                       onChange={(e) => set({ [key]: e.target.value })}
-                      className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                      className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
                     >
                       <option value="">{key === "logo" ? "الشعار الافتراضي" : "بلا صورة"}</option>
                       {(media.data ?? []).map((m) => (

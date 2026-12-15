@@ -178,7 +178,7 @@ export function Cases() {
           </Card>
           {/* Desktop: table, and from xl the chosen case beside it. */}
           <div className="mt-4 hidden lg:block xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-4">
-            <Card className="overflow-hidden">
+            <Card framed className="overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt text-xs text-text-muted">
                   <tr>
@@ -275,7 +275,7 @@ export function Cases() {
                   </ol>
                   <Link
                     to={`/cases/${preview.public_id}`}
-                    className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-primary font-semibold text-on-primary hover:bg-primary-hover"
+                    className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary font-semibold text-on-primary hover:bg-primary-hover"
                   >
                     فتح الحالة كاملة
                   </Link>
