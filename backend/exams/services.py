@@ -343,6 +343,9 @@ def record_signal(attempt: ExamAttempt, kind: str) -> ExamAttempt:
 def _grade(attempt: ExamAttempt) -> None:
     questions = {q.pk: q for q in attempt.exam.questions.prefetch_related("choices")}
     answers = {a.question_id: a for a in attempt.answers.all()}
+    # Written in two statements, not one save per question (review 2026-12-16, L5-002): a
+    # 100-question exam submitted by hundreds of students at the bell was ~100 writes each.
+    created, changed = [], []
     for qid in attempt.question_order:
         question = questions.get(qid)
         if question is None:
@@ -358,7 +361,9 @@ def _grade(attempt: ExamAttempt) -> None:
         row.is_correct = graded.is_correct if graded else False
         row.marks_awarded = graded.marks if graded else Decimal(0)
         row.needs_manual = bool(graded and graded.needs_manual)
-        row.save()
+        (changed if row.pk else created).append(row)
+    StudentAnswer.objects.bulk_create(created)
+    StudentAnswer.objects.bulk_update(changed, ["is_correct", "marks_awarded", "needs_manual"])
     _total(attempt)
 
 

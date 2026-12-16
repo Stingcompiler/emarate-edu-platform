@@ -669,3 +669,20 @@ def test_exam_stats_take_the_same_queries_however_many_questions(api, classroom,
         after = services.stats(exam)
     assert len(after["questions"]) == len(before["questions"]) + 5
     assert len(many) == len(few)
+
+
+def test_a_submitted_attempt_has_one_graded_row_per_question(api, classroom, exam):
+    """Review 2026-12-16 (L5-002, now written in bulk): an unanswered question still gets its
+    row, wrong and worth 0; an answered one is graded in place, not duplicated."""
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    q = _ids(exam)
+    url = f"{ATT}/{attempt['public_id']}"
+    assert student.put(f"{url}/answers/{q['true_false'].pk}", {"answer": False}).status_code == 204
+    assert student.post(f"{url}/submit").status_code == 200
+    rows = StudentAnswer.objects.filter(attempt__public_id=attempt["public_id"])
+    assert rows.count() == exam.questions.count()
+    blank = rows.exclude(question=q["true_false"])
+    assert all(r.is_correct is False and r.marks_awarded == 0 for r in blank)
+    answered = rows.get(question=q["true_false"])
+    assert answered.answer is False and answered.is_correct is False  # the key is True
