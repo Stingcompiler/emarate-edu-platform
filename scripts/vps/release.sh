@@ -18,6 +18,8 @@ keep() { [ ! -d "/opt/ecst/$1" ] || rsync -a --delete --exclude media --exclude 
          [ ! -f "/opt/ecst/deployed/$2" ] || cp "/opt/ecst/deployed/$2" "/opt/ecst/previous/deployed/$2"; }
 mark() { echo "$sha $(date -Is)" > "/opt/ecst/deployed/$1"; }
 unpack() { rm -rf "/tmp/ecst-$1" && mkdir "/tmp/ecst-$1" && tar -xzf "/tmp/ecst-$1.tgz" -C "/tmp/ecst-$1" 2>/dev/null && rm -f "/tmp/ecst-$1.tgz"; }
+# The workers: the long-jobs one too once it is installed (review 2026-12-16, L2-003).
+workers() { echo ecst-worker; systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy || true; }
 run() { sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend; exec /opt/ecst/venv/bin/python manage.py "$@"' _ "$@"; }
 # The install keeps its own uv and Python under /opt/ecst (never another project's copy).
 UV=$(ls /opt/ecst/tools/bin/uv 2>/dev/null || command -v uv || true)
@@ -44,7 +46,7 @@ restore_backend() {
   rsync -a --delete --exclude media --exclude staticfiles /opt/ecst/previous/app/ /opt/ecst/app/
   ln -sfn /opt/ecst/media /opt/ecst/app/backend/media && chown -R ecst:ecst /opt/ecst/app
   sync_libraries || true
-  systemctl restart ecst-api ecst-worker
+  systemctl restart ecst-api $(workers)
   healthy && echo "previous release is serving again" >&2 || echo "PREVIOUS RELEASE ALSO UNHEALTHY" >&2
   exit 1
 }
@@ -60,9 +62,9 @@ if [ "$action" = all ] || [ "$action" = backend ]; then
   sync_libraries || restore_backend "uv sync"
   run migrate --noinput | tail -1 || restore_backend "migrate"
   run collectstatic --noinput | tail -1 || restore_backend "collectstatic"
-  systemctl restart ecst-api ecst-worker
+  systemctl restart ecst-api $(workers)
   healthy || restore_backend "health check"
-  echo "services: $(systemctl is-active ecst-api ecst-worker | tr '\n' ' ')"
+  echo "services: $(systemctl is-active ecst-api $(workers) | tr '\n' ' ')"
   mark backend
 fi
 if [ "$action" = all ] || [ "$action" = portal ]; then

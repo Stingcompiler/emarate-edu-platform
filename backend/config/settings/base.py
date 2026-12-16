@@ -305,6 +305,26 @@ CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
+# Long jobs have their own queue and their own worker (ecst-worker-heavy, review 2026-12-16,
+# L2-003): a backup, a restore, a bulk deletion or a video upload no longer holds up the
+# minute-by-minute work (closing exams, sending notifications) on the main worker.
+CELERY_HEAVY_TASKS = (
+    "core.tasks.create_backup",
+    "core.tasks.restore_backup",
+    "core.tasks.delete_records",
+    "core.tasks.sync_offsite_backups",
+    "files.tasks.send_video_to_bunny",
+    "files.tasks.purge_discarded_files",
+)
+CELERY_TASK_ROUTES = {name: {"queue": "heavy"} for name in CELERY_HEAVY_TASKS}
+# Every task has a time limit: one stuck on a network call is stopped instead of holding a
+# worker forever. Short work gets 15 minutes (soft; 20 hard), the long jobs four hours.
+CELERY_TASK_SOFT_TIME_LIMIT = 15 * 60
+CELERY_TASK_TIME_LIMIT = 20 * 60
+CELERY_TASK_ANNOTATIONS = {
+    name: {"soft_time_limit": 4 * 3600, "time_limit": 4 * 3600 + 10 * 60}
+    for name in CELERY_HEAVY_TASKS
+}
 
 # ─── Email ────────────────────────────────────────────────────────────────
 # Django 6.1 "mailers": each environment defines MAILERS; the old EMAIL_BACKEND

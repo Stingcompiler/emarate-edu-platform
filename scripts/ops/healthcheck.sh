@@ -16,6 +16,10 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 -H "Host: $host" \
 for unit in ecst-api ecst-worker; do
   systemctl is-active --quiet "$unit" || problem="${problem:+$problem; }$unit is not active"
 done
+# The long-jobs worker, once installed (scripts/vps/install-server-files.sh).
+if systemctl cat ecst-worker-heavy.service >/dev/null 2>&1; then
+  systemctl is-active --quiet ecst-worker-heavy || problem="${problem:+$problem; }ecst-worker-heavy is not active"
+fi
 [ -z "$problem" ] && exit 0
 
 echo "unhealthy: $problem"
