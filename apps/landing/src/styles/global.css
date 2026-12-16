@@ -91,3 +91,88 @@ select {
 [dir="ltr"] select {
   background-position: right 0.75rem center;
 }
+
+/* Site header (redesign 2026-12-16, components/SiteHeader.astro). The sections sit in one
+   segmented track, as the portal's segmented controls: the current one raised on the surface,
+   a highlight sliding to the one under the pointer or the keyboard (the script marks the track
+   .js-glow; without it a section simply lights up on hover). */
+.nav-item {
+  position: relative;
+  z-index: 1;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-1) var(--ease-out);
+}
+.nav-item:hover,
+.nav-item:focus-visible,
+details[open] > .nav-item {
+  color: var(--text);
+}
+.nav-track:not(.js-glow) .nav-item:hover,
+details[open] > .nav-item {
+  background-color: color-mix(in oklab, var(--surface) 60%, transparent);
+}
+.nav-item[aria-current="page"],
+.nav-item[data-current] {
+  background-color: var(--surface);
+  color: var(--color-primary-700);
+  box-shadow: var(--shadow-soft);
+}
+/* In dark the surface is lighter than the page, not darker: the track takes the page's colour
+   so the current section still reads as raised above it. */
+:root[data-theme="dark"] .seg-track {
+  background-color: var(--bg);
+}
+.nav-glow {
+  position: absolute;
+  inset-block: 0.25rem;
+  left: 0;
+  width: var(--w, 0);
+  translate: var(--x, 0) 0;
+  border-radius: var(--radius-md);
+  background-color: color-mix(in oklab, var(--surface) 60%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--dur-2) var(--ease-out),
+    width var(--dur-2) var(--ease-out),
+    opacity var(--dur-1) var(--ease-out);
+}
+.nav-glow[data-on] {
+  opacity: 1;
+}
+.nav-glow[data-jump] {
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+/* A panel near the screen's edge is moved in by the script (--shift). */
+.nav-panel {
+  translate: var(--shift, 0) 0;
+}
+
+/* The phone sheet: its rows come in one after another; the page behind it stays still. */
+details[open] > .site-sheet .sheet-row {
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    translate var(--dur-3) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+@starting-style {
+  details[open] > .site-sheet .sheet-row {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+@media (width < 64rem) {
+  html:has(details[data-sheet][open]) {
+    overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-glow,
+  details[open] > .site-sheet .sheet-row {
+    transition: none;
+  }
+}
