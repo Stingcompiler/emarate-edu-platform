@@ -15,11 +15,13 @@ export const MODE_LABEL: Record<Mode, string> = {
 };
 const KEY = "ecst-theme";
 
-/** Before anyone chooses: the installed app opens warm (owner, 2026-12-02: «اجعل الوضع الدافئ
- *  الافتراضي في شاشة تسجيل دخول تطبيق الويب المتقدم»); a browser tab follows the OS. The same
- *  rule runs before first paint in index.html. */
+/** Before anyone chooses: light in a browser tab (owner, 2026-12-16: «dark mode should not be
+ *  the default» — a device set to dark opened the portal dark), and warm in the installed app
+ *  (owner, 2026-12-02: «اجعل الوضع الدافئ الافتراضي في شاشة تسجيل دخول تطبيق الويب المتقدم»).
+ *  Following the device stays a choice in Settings («النظام»). The same rule runs before first
+ *  paint in index.html. */
 export function defaultTheme(): Theme {
-  return isStandalone() ? "warm" : "system";
+  return isStandalone() ? "warm" : "light";
 }
 
 export function storedTheme(): Theme {
