@@ -172,6 +172,12 @@ def request_correction(
         raise PermissionDenied()
     if not reason.strip():
         raise ValidationError({"reason": [gettext("A reason is required.")]})
+    if score is None and status in ("pass", "fail"):
+        # L3-003 (owner, 2026-12-16): the letter and points come from the score; a status-only
+        # move to pass or fail would keep the old ones (absent -> pass at 0.00 points).
+        raise ValidationError(
+            {"score": [gettext("Enter the score: pass or fail follows from it.")]}
+        )
     new = _values(result)
     if score is not None:
         ranges = GradingScale.for_program(result.student_record.program_id)
@@ -279,6 +285,33 @@ def _gpa(rows) -> Decimal | None:
     return (points / credits).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def latest_attempts(rows) -> list:
+    """Each course's latest pass or fail row: the one a retaken course counts by.
+
+    L3-004 (owner, 2026-12-16): only the latest attempt of a course counts in the cumulative
+    GPA and the earned hours; latest = the term that starts last, then the higher id. Rows
+    need ``offering`` and ``term`` loaded. A term's own GPA still uses all of its rows.
+    """
+    latest: dict[int, AcademicResult] = {}
+    for row in rows:
+        if row.status not in GPA_STATUSES:
+            continue
+        course_id = row.offering.course_id
+        held = latest.get(course_id)
+        if held is None or (row.term.starts_on, row.pk) > (held.term.starts_on, held.pk):
+            latest[course_id] = row
+    return list(latest.values())
+
+
+def _earned_hours(rows) -> int:
+    """Hours of the courses passed, each once, by its latest attempt (L3-004)."""
+    return sum(
+        r.offering.course.credit_hours
+        for r in latest_attempts(rows)
+        if r.status == AcademicResult.Status.PASS
+    )
+
+
 def _hidden_terms(record_) -> set[int]:
     hidden = TermResultRelease.objects.filter(is_visible=False).filter(
         program__isnull=True
@@ -293,8 +326,9 @@ def plan_progress(record_) -> dict | None:
 
     The plan is the program's active courses plus the department's shared ones, by their
     ``default_level``. Earned hours count each passed course once, from published results in
-    terms the results officer has released; they reveal no marks. ``None`` when the program
-    has no courses entered yet.
+    terms the results officer has released; they reveal no marks. A retaken course counts by
+    its latest attempt (L3-004), as the cumulative GPA does. ``None`` when the program has no
+    courses entered yet.
     """
     program = record_.program
     plan = Course.objects.filter(is_active=True, department_id=program.department_id).filter(
@@ -308,14 +342,18 @@ def plan_progress(record_) -> dict | None:
         required[(level, semester)] = required.get((level, semester), 0) + hours
     if not required:
         return None
-    passed = set(
+    attempts = (
         AcademicResult.objects.filter(
-            student_record=record_, is_published=True, status=AcademicResult.Status.PASS
+            student_record=record_, is_published=True, status__in=GPA_STATUSES
         )
         .exclude(term_id__in=_hidden_terms(record_))
-        .values_list("offering__course_id", flat=True)
-        .order_by()
+        .select_related("offering", "term")
     )
+    passed = {
+        r.offering.course_id
+        for r in latest_attempts(attempts)
+        if r.status == AcademicResult.Status.PASS
+    }
     place = {
         pk: (level, semester)
         for pk, level, semester in plan.values_list("pk", "default_level", "default_term_order")
@@ -377,7 +415,7 @@ def student_view(record_) -> dict:
         "pending": pending,
         "display": display,
         "terms": [{"term": t["term"], "rows": t["rows"], "gpa": _gpa(t["rows"])} for t in ordered],
-        "cumulative_gpa": _gpa(all_rows),
+        "cumulative_gpa": _gpa(latest_attempts(all_rows)),
         "plan": plan_progress(record_),
     }
 
@@ -409,10 +447,6 @@ def transcript(record_) -> dict:
             }
             for t in ordered
         ],
-        "cumulative_gpa": _gpa(all_rows),
-        "earned_hours": sum(
-            r.offering.course.credit_hours
-            for r in all_rows
-            if r.status == AcademicResult.Status.PASS
-        ),
+        "cumulative_gpa": _gpa(latest_attempts(all_rows)),
+        "earned_hours": _earned_hours(all_rows),
     }

@@ -1507,6 +1507,10 @@ msgstr "له نتيجة بالفعل؛ اطلب تعديلًا بدلًا من �
 msgid "Give a new score or status."
 msgstr "أدخل درجة أو حالة جديدة."
 
+#: results/services.py
+msgid "Enter the score: pass or fail follows from it."
+msgstr "أدخل الدرجة: النجاح أو الرسوب يتبعها."
+
 #: results/serializers.py:185
 msgid "This programme already has a scale; edit it instead."
 msgstr "لهذا البرنامج سلّم تقديرات بالفعل؛ عدّله بدل إضافة سلّم جديد."
@@ -1652,6 +1656,10 @@ msgstr "شؤون الطلاب توقف الطالب أو ترفع إيقافه �
 #: student_affairs/services.py:354
 msgid "The student already has this status."
 msgstr "الطالب في هذه الحالة بالفعل."
+
+#: student_affairs/services.py
+msgid "Only the registrar changes a graduated or withdrawn student's status."
+msgstr "حالة الطالب المتخرج أو المنسحب يغيّرها المسجل وحده."
 
 #: students/importer.py:40
 msgid "University number"
