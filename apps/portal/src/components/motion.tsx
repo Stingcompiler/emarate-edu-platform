@@ -110,7 +110,16 @@ export function ProgressRing({
   );
 }
 
-const CONFETTI = ["#2d64a7", "#c8102e", "#1f9d61", "#e0a526", "#618abd", "#e05a6b"];
+// The brand's and the states' own colours (packages/ui/src/theme.css), read by the browser from the
+// tokens, so a palette change reaches the confetti too; the literal after each is a fallback.
+const CONFETTI = [
+  "var(--color-primary-500, #2d64a7)",
+  "var(--color-accent-500, #c8102e)",
+  "var(--color-success, #1f9d61)",
+  "var(--color-warning, #e0a526)",
+  "var(--color-primary-400, #618abd)",
+  "var(--color-accent-400, #e05a6b)",
+];
 
 /** The moment something is done: a check that draws itself, with a little confetti. */
 export function SuccessMark({ confetti = false }: { confetti?: boolean }) {
