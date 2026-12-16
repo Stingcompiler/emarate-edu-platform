@@ -108,6 +108,8 @@ test("the impersonation report on /register", async ({ page }) => {
 test("dark mode keeps AA contrast", async ({ page }) => {
   // Five axe audits, like the signed-in ones above: 30s fails on a loaded machine, not a finding.
   test.setTimeout(60_000);
+  // Dark is chosen, never the default (owner, 2026-12-16): pinned as a person would pick it.
+  await page.addInitScript(() => localStorage.setItem("ecst-theme", "dark"));
   await page.emulateMedia({ colorScheme: "dark" });
   await audit(page, "/login");
   await signIn(page, "26-IT-0001");

@@ -18,15 +18,15 @@
   <body>
     <script>
       // Apply the saved theme before first paint (no flash). With none saved, the installed
-      // app opens warm (src/lib/theme.ts defaultTheme); a browser tab follows the OS.
+      // app opens warm and a browser tab light, never dark (src/lib/theme.ts defaultTheme).
       try {
         var t = localStorage.getItem("ecst-theme");
-        if (
-          t === null &&
-          ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
-            navigator.standalone === true)
-        )
-          t = "warm";
+        if (t === null)
+          t =
+            (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
+            navigator.standalone === true
+              ? "warm"
+              : "light";
         if (t === "light" || t === "warm" || t === "dark")
           document.documentElement.setAttribute("data-theme", t);
         if (localStorage.getItem("ecst-density") === "compact")
