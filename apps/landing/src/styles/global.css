@@ -152,6 +152,11 @@ details[open] > .nav-item {
 }
 
 /* The phone sheet: its rows come in one after another; the page behind it stays still. */
+/* Closed, it is not laid out at all: a closed <details> only skips painting its content
+   (content-visibility), and the fit check measured the sheet's buttons while it was shut. */
+details[data-sheet]:not([open]) .site-sheet {
+  display: none;
+}
 details[open] > .site-sheet .sheet-row {
   transition:
     opacity var(--dur-3) var(--ease-out),
