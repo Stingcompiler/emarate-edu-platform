@@ -60,6 +60,12 @@ if [ "$action" = all ] || [ "$action" = backend ]; then
   rm -rf /tmp/ecst-backend
   ln -sfn /opt/ecst/media /opt/ecst/app/backend/media && chown -R ecst:ecst /opt/ecst/app
   sync_libraries || restore_backend "uv sync"
+  # A migration that goes wrong is undone only from a backup: with migrations waiting, take one
+  # first, or do not migrate at all (review 2026-12-16, L2-005).
+  if ! run migrate --check >/dev/null 2>&1; then
+    echo "migrations waiting: backing up the database first"
+    run backup_database --wait 3600 | tail -1 || restore_backend "backup before migrate"
+  fi
   run migrate --noinput | tail -1 || restore_backend "migrate"
   run collectstatic --noinput | tail -1 || restore_backend "collectstatic"
   systemctl restart ecst-api $(workers)
