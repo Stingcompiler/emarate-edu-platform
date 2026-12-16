@@ -1,0 +1,33 @@
+# حالة المراجعة الآلية — review/auto-2026-12-16
+
+ملف للاستئناف: إن انقطع التشغيل فابدأ من أول مرحلة غير مكتملة.
+
+| المرحلة | الحالة |
+|---|---|
+| 1. الفهم (الخريطة، خط الأساس، BUSINESS_LOGIC.md) | جارٍ |
+| 2. المراجعة بالمستويات (REVIEW_REPORT.md، SYSTEM_DESIGN.md، DESIGN_SYSTEM.md) | لم تبدأ |
+| 3. الإصلاح | لم تبدأ |
+| 4. تقرير الإصلاح (FIX_REPORT.md) | لم تبدأ |
+| 5. التسليم (دفع، وسم، دمج، نشر، فحص صحة) | لم تبدأ |
+
+## خط الأساس (main عند `aefa320`، 2026-12-16)
+
+| الفحص | الأمر | النتيجة |
+|---|---|---|
+| Backend lint | `cd backend && uv run ruff check .` | نجح (0 مشكلة) |
+| Backend format | `uv run ruff format --check .` | نجح |
+| Backend tests (SQLite) | `uv run pytest` | 3732 نجح، 6 تخطٍّ (تحتاج PostgreSQL) |
+| Backend tests (PostgreSQL) | في CI فقط | خادم PostgreSQL المحلي على 5432 ليس لهذا المشروع، فلم يُستخدم |
+| Migrations complete | `manage.py makemigrations --check` | لا تغييرات |
+| OpenAPI | `manage.py spectacular --fail-on-warn --validate` | نجح |
+| Frontend typecheck | `pnpm typecheck` | نجح |
+| Frontend tests | `pnpm test` | 216 نجح |
+| Build (portal + landing + packages) | `pnpm build` | نجح |
+| UI lint | `bash scripts/lint-ui.sh` | نجح |
+| Prettier (الملفات المتتبَّعة) | `prettier --check` | نجح (الملفات غير المتتبَّعة مثل `Claude outputs/` خارج النطاق) |
+| `check --deploy` بإعدادات الإنتاج | — | لم يُشغَّل محليًا: إعدادات الإنتاج تتطلب متغيرات بيئة حقيقية (Redis، Bunny…) |
+
+## افتراضات اتُّخذت دون سؤال المالك
+
+- الملفات غير المتتبَّعة (`Claude outputs/`، `.scratch/`، `.opencode/`، `opencode.json`) مخرجات أدوات محلية وليست جزءًا من المشروع؛ بعضها وسائط كبيرة. لم تُلتزم في الفرع (لن تضيع: لا شيء في المراجعة يحذفها).
+- قواعد `CLAUDE.md` تبقى سارية: كل تغيير يمر عبر طلب دمج (PR) ويُدمج بعد نجاح CI، ولا دفع قسري.
