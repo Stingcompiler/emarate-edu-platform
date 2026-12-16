@@ -15,7 +15,7 @@ from accounts import rbac
 from audit.services import RequestMeta, record
 from learning import access
 from notifications.models import Category
-from notifications.services import notify_audience
+from notifications.services import claim_reminder, notify_audience
 from students.models import StudentRecord
 
 from .models import LiveSession
@@ -156,12 +156,14 @@ def remind_upcoming() -> int:
     )
     count = 0
     for session in soon:
-        notify_audience(
-            _audience(session),
-            category=Category.COURSE,
-            title=f"تبدأ خلال 30 دقيقة: {session.title}",
-            action_url="/live",
-        )
-        LiveSession.objects.filter(pk=session.pk).update(reminder_sent_at=now)
+        with transaction.atomic():
+            if not claim_reminder(LiveSession, session.pk, now):
+                continue
+            notify_audience(
+                _audience(session),
+                category=Category.COURSE,
+                title=f"تبدأ خلال 30 دقيقة: {session.title}",
+                action_url="/live",
+            )
         count += 1
     return count

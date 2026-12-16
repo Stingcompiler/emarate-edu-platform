@@ -621,3 +621,31 @@ def test_after_close_waits_for_a_student_still_writing(
     assert api(classroom.student).get(result).status_code == 404
     api(other).post(f"{ATT}/{late['public_id']}/submit")
     assert api(classroom.student).get(result).status_code == 200
+
+
+def test_students_hear_once_that_an_exam_opens_within_the_hour(classroom, exam):
+    """Review 2026-12-16: the 1-hour reminder had no test (BUSINESS_LOGIC.md). Once per exam,
+    to its course — even when a second run starts while the first is sending (L2-011)."""
+    from unittest.mock import patch
+
+    from exams import tasks
+    from notifications import services as notifications
+    from notifications.models import Notification
+
+    Exam.objects.filter(pk=exam.pk).update(opens_at=timezone.now() + timedelta(minutes=30))
+    real = notifications.notify_audience
+    overlapping = []
+
+    def notify_audience(audience, **kwargs):
+        if not overlapping:  # the beat starts again while this run is between send and mark
+            overlapping.append(None)
+            overlapping[0] = tasks.remind_exams_starting()
+        return real(audience, **kwargs)
+
+    with patch.object(notifications, "notify_audience", side_effect=notify_audience):
+        assert tasks.remind_exams_starting() == 1
+    assert overlapping == [0]
+    assert tasks.remind_exams_starting() == 0
+    sent = Notification.objects.filter(title__startswith="يبدأ خلال ساعة")
+    assert sent.count() == 1
+    assert sent.get().audience == {"type": "offering", "ids": [exam.offering_id]}

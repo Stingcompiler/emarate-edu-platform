@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 
 from .models import Category
-from .services import notify, notify_audience
+from .services import claim_reminder, notify, notify_audience
 
 
 def _num(value) -> str:
@@ -226,13 +227,15 @@ def remind_due_assignments() -> int:
             student_record__enrollments__offering=assignment.offering,
             student_record__enrollments__status="active",
         ).exclude(student_record__in=submitted)
-        notify(
-            students,
-            category=Category.COURSE,
-            title=f"تذكير: موعد تسليم {assignment.title} خلال 24 ساعة",
-            body=assignment.offering.course.name_ar,
-            action_url=f"/assignments/{assignment.public_id}",
-        )
-        Assignment.objects.filter(pk=assignment.pk).update(reminder_sent_at=now)
+        with transaction.atomic():
+            if not claim_reminder(Assignment, assignment.pk, now):
+                continue
+            notify(
+                students,
+                category=Category.COURSE,
+                title=f"تذكير: موعد تسليم {assignment.title} خلال 24 ساعة",
+                body=assignment.offering.course.name_ar,
+                action_url=f"/assignments/{assignment.public_id}",
+            )
         count += 1
     return count

@@ -167,6 +167,16 @@ def deliver_outbox_after_commit() -> None:
     transaction.on_commit(lambda: deliver_outbox.delay(), robust=True)
 
 
+def claim_reminder(model, pk: int, now) -> bool:
+    """Mark a reminder sent *before* sending it, inside the caller's transaction: a second beat
+    run at the same moment, or a retry after a crash between sending and marking, finds it
+    taken and sends nothing; a failed send rolls the mark back for the next run (review
+    2026-12-16 L2-011)."""
+    return bool(
+        model.objects.filter(pk=pk, reminder_sent_at__isnull=True).update(reminder_sent_at=now)
+    )
+
+
 def preferences_for(user_ids, category: str) -> dict[int, NotificationPreference]:
     return {
         p.user_id: p
