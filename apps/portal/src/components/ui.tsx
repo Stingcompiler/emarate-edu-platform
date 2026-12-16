@@ -8,12 +8,11 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 
-import { ChevronLeft, Eye, EyeOff, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronLeft, Eye, EyeOff, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { SITE_URL, siteLink, useSiteLogo } from "../lib/site";
-import { VisitorNav } from "./VisitorNav";
 import { CountUp } from "./motion";
 import { Select } from "./Select";
 
@@ -288,23 +287,29 @@ export function EmptyState({
 }
 
 /**
- * Sign-in, registration, password reset and activation (owner, 2026-12-16: the sign-in page
- * redesigned after his reference). Under the site's header, a blue band: on large screens the
- * portal's name and the applicants' way in on one side, the form's card on the other, over a
- * lighter panel; the band ends on a ridge, with a line along it. Phones: the name on the band,
- * the card rising out of it, the applicants' way in under the card.
+ * Sign-in, registration, password reset, activation, the forced password change and «not
+ * found» (owner, 2026-12-16: the sign-in page redesigned after his reference; then «remove the
+ * navbar from the login page; just put the main link that leads to the main page»). No header:
+ * one job (signing in) and one way back to the college's site, at the top. A blue band: on
+ * large screens the portal's name (and, on sign-in and registration, the applicants' way in) on
+ * one side, the form's card on the other over a lighter panel; the band ends on a ridge with a
+ * line along it. Phones: the name on the band, the card rising out of it, the applicants' way
+ * in under the card. The theme follows the saved choice; its switch is inside the portal.
  */
 export function AuthLayout({
   title,
   subtitle,
   children,
   aside,
+  applicants = false,
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
   /** Replaces the band's text on large screens (the registration page lists its steps). */
   aside?: ReactNode;
+  /** Show applicants their way in (apply, track): sign-in and registration only. */
+  applicants?: boolean;
 }) {
   const logo = useSiteLogo();
   return (
@@ -312,15 +317,25 @@ export function AuthLayout({
     // R92: the sign-in page fetched 400, 600 and 700 — 188 KB on 3G): here 600 draws as 700
     // and 500 as 400. The rest of the portal keeps its four.
     <div className="min-h-dvh bg-bg [&_.font-medium]:font-normal [&_.font-semibold]:font-bold">
-      {/* The site's header on every public page, the same as on the site (owner, 2026-12-16). */}
-      <VisitorNav />
-      <div className="relative isolate overflow-hidden bg-primary-600 text-white lg:min-h-[calc(100dvh-4rem)]">
+      <div className="relative isolate flex flex-col overflow-hidden bg-primary-600 text-white lg:min-h-dvh">
+        {/* The brand's accent along the top edge, where a header would begin. */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-accent" />
         {/* The lighter panel the card stands on (large screens). */}
         <div
           aria-hidden="true"
           className="absolute inset-y-0 end-0 -z-10 hidden w-[36%] bg-primary-500 lg:block"
         />
-        <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-7 pb-16 sm:px-8 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16 lg:px-8 lg:pt-12 lg:pb-36">
+        {/* The one way out: back to the college's site (the installed app opens the browser). */}
+        <div className="mx-auto w-full max-w-6xl px-5 pt-3 sm:px-8 lg:pt-6">
+          <a
+            {...siteLink(SITE_URL)}
+            className="-ms-1 inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm font-semibold text-white/90 hover:text-white hover:underline focus-visible:text-white"
+          >
+            <ArrowRight size={18} aria-hidden className="ltr:rotate-180" />
+            العودة إلى موقع الكلية
+          </a>
+        </div>
+        <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-6 px-5 pt-3 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16 lg:px-8 lg:pt-4 lg:pb-36">
           <section className="lg:max-w-xl">
             <div className={aside ? "lg:hidden" : undefined}>
               <p className="text-2xl font-bold leading-snug sm:text-3xl lg:text-5xl lg:leading-tight">
@@ -333,16 +348,12 @@ export function AuthLayout({
             {aside ? (
               <div className="hidden lg:block">{aside}</div>
             ) : (
-              <div className="hidden lg:block">
-                <hr className="my-10 border-white/20" />
-                <ApplicantsWay onBand />
-                <a
-                  {...siteLink(SITE_URL)}
-                  className="mt-14 inline-flex min-h-11 items-center text-sm opacity-90 hover:underline hover:opacity-100"
-                >
-                  العودة إلى موقع الكلية
-                </a>
-              </div>
+              applicants && (
+                <div className="hidden lg:block">
+                  <hr className="my-10 border-white/20" />
+                  <ApplicantsWay onBand />
+                </div>
+              )
             )}
           </section>
           <main className="rounded-lg bg-surface px-5 py-8 text-text shadow-lg sm:px-10 sm:py-10">
@@ -377,17 +388,11 @@ export function AuthLayout({
           />
         </svg>
       </div>
-      {/* Phones: the applicants' way in and the way back, under the card. */}
+      {/* Phones: the applicants' way in under the card, and the college's name. */}
       <div className="mx-auto max-w-[440px] px-5 pt-4 pb-10 lg:hidden">
-        {!aside && <ApplicantsWay />}
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-          <a
-            {...siteLink(SITE_URL)}
-            className="inline-flex min-h-11 items-center font-semibold hover:text-text"
-          >
-            العودة إلى موقع الكلية
-          </a>
-          <span>كلية الإمارات للعلوم والتكنولوجيا</span>
+        {applicants && !aside && <ApplicantsWay />}
+        <footer className="mt-8 text-center text-xs text-text-muted">
+          كلية الإمارات للعلوم والتكنولوجيا
         </footer>
       </div>
     </div>
