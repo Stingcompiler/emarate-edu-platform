@@ -55,3 +55,50 @@ def test_a_saved_report_for_a_department_that_does_not_exist_is_a_400(api, make_
         "/api/v1/report-snapshots", {"kind": kind, "department": 999999}, format="json"
     )
     assert response.status_code == 400, response.status_code
+
+
+def test_idempotency_keys_older_than_a_day_are_purged(make_user):
+    """L1-008: every user's expired keys go, not only a key its own user sends again."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.rbac import Role
+    from core.models import IdempotencyRecord
+    from core.tasks import purge_idempotency_keys
+
+    user = make_user(Role.TEACHER)
+    old = IdempotencyRecord.objects.create(
+        user=user, key="old", method="POST", path="/x", body_digest="d"
+    )
+    IdempotencyRecord.objects.filter(pk=old.pk).update(
+        created_at=timezone.now() - timedelta(hours=25)
+    )
+    IdempotencyRecord.objects.create(
+        user=user, key="new", method="POST", path="/x", body_digest="d"
+    )
+    assert purge_idempotency_keys() == 1
+    assert list(IdempotencyRecord.objects.values_list("key", flat=True)) == ["new"]
+
+
+def test_a_key_freed_by_a_failed_first_request_answers_retry(make_user, monkeypatch):
+    """L1-008: the first request failed and freed its key between the second's insert and read;
+    the second is told to try again (409), not a 500."""
+    from django.db import IntegrityError
+    from rest_framework.response import Response
+    from rest_framework.test import APIRequestFactory
+
+    from accounts.rbac import Role
+    from core import idempotency
+    from core.errors import Conflict
+
+    request = APIRequestFactory().post("/x", {}, HTTP_IDEMPOTENCY_KEY="k")
+    request.user = make_user(Role.TEACHER)
+
+    def taken(**kwargs):
+        raise IntegrityError("the key is taken")
+
+    monkeypatch.setattr(idempotency.IdempotencyRecord.objects, "create", taken)
+    with pytest.raises(Conflict) as refused:
+        idempotency.run_once(request, lambda: Response({}, status=201))
+    assert refused.value.get_codes() == "retry"

@@ -183,6 +183,8 @@ CELERY_BEAT_SCHEDULE = {
     "purge-discarded-files": {"task": "files.tasks.purge_discarded_files", "schedule": 6 * 3600},
     # A video whose sending to Bunny was lost with a restarted worker is sent again.
     "resume-stuck-videos": {"task": "files.tasks.resume_stuck_videos", "schedule": 15 * 60},
+    # Idempotency-Keys live 24 hours (core.idempotency).
+    "purge-idempotency-keys": {"task": "core.tasks.purge_idempotency_keys", "schedule": 24 * 3600},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -8,6 +8,14 @@ def ping() -> str:
     return "pong"
 
 
+@shared_task
+def purge_idempotency_keys() -> int:
+    """Beat, daily: Idempotency-Keys older than 24 hours (core.idempotency)."""
+    from core.idempotency import purge_expired
+
+    return purge_expired()
+
+
 RUNNING = "backup-running"  # the backups' lock: core.backups.LOCK (holding)
 LAST_ERROR = "backup-last-error"
 

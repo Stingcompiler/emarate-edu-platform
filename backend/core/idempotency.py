@@ -6,7 +6,7 @@ the work again. The same key on a different request is refused (422), a repeat w
 is still running gets 409, and a failed first request keeps nothing, so it can be retried.
 A view may say the saved answer no longer holds (``stale``: an exam attempt reopened since its
 submission) and the repeat gets 409 instead of an answer that is no longer true.
-Keys live 24 hours.
+Keys live 24 hours; ``purge_expired`` (beat, daily) removes the older ones.
 """
 
 from __future__ import annotations
@@ -53,7 +53,11 @@ def run_once(
     except IntegrityError:
         record = None
     if record is None:  # the key was used before
-        found = IdempotencyRecord.objects.get(user=user, key=key)
+        found = IdempotencyRecord.objects.filter(user=user, key=key).first()
+        if found is None:
+            # The first request failed and freed its key in between (review 2026-12-16 L1-008):
+            # nothing was done, so the client may send it again.
+            raise Conflict(gettext("Please try again."), code="retry")
         if (found.method, found.path, found.body_digest) != (method, path, digest):
             raise KeyReused(gettext("This Idempotency-Key was used for another request."))
         if found.status_code is None:
@@ -76,3 +80,10 @@ def run_once(
     else:
         record.delete()
     return response
+
+
+def purge_expired() -> int:
+    """Remove keys older than their 24 hours. Before the review of 2026-12-16 (L1-008) an old
+    key went only when the same user sent the same key again, so the table only grew."""
+    deleted, _ = IdempotencyRecord.objects.filter(created_at__lt=timezone.now() - TTL).delete()
+    return deleted
