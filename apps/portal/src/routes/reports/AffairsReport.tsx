@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
-import { Card, Notice, SectionLabel, ScrollRegion } from "../../components/ui";
+import { Card, ListStatus, Notice, SectionLabel, ScrollRegion } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import {
   ExportBar,
@@ -83,6 +83,17 @@ export function AffairsReport() {
           />
         </div>
       </div>
+      {!r && (
+        <Card className="mt-4">
+          <ListStatus
+            hasItems={false}
+            loading={report.isLoading}
+            failed={report.isError}
+            onRetry={() => void report.refetch()}
+            empty="لا بيانات لهذا الاختيار."
+          />
+        </Card>
+      )}
       {r && (
         <>
           <div className="tile-tints mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
-import { Avatar, Button, Card, SectionLabel } from "../../components/ui";
+import { Avatar, Button, Card, ListStatus, SectionLabel } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
@@ -78,6 +78,17 @@ function ProfilePage({ mine }: { mine: boolean }) {
       }
       back={mine ? undefined : { label: "الأساتذة", to: "/hr/teachers" }}
     >
+      {!(p && t) && (
+        <Card className="mt-4">
+          <ListStatus
+            hasItems={false}
+            loading={profile.isLoading}
+            failed={profile.isError}
+            onRetry={() => void profile.refetch()}
+            empty="لا بيانات أداء لهذا الأستاذ بعد."
+          />
+        </Card>
+      )}
       {p && t && (
         <div
           className={
