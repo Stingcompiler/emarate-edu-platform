@@ -102,3 +102,25 @@ def test_a_key_freed_by_a_failed_first_request_answers_retry(make_user, monkeypa
     with pytest.raises(Conflict) as refused:
         idempotency.run_once(request, lambda: Response({}, status=201))
     assert refused.value.get_codes() == "retry"
+
+
+def test_numbers_and_references_take_the_year_in_khartoum(it_program, monkeypatch):
+    """L3-002: at 00:30 on 1 January in Khartoum it is still 31 December in UTC; the year in a
+    new university number, application reference and inquiry reference is Khartoum's. Also
+    pins their formats (BUSINESS_LOGIC.md listed APP-YYYY-NNNNNN as untested)."""
+    import re
+    from datetime import UTC, datetime
+
+    from django.db import transaction
+    from django.utils import timezone
+
+    from admissions.services import _reference as application_reference
+    from inquiries.services import _reference as inquiry_reference
+    from students.services import issue_university_number
+
+    new_year_in_khartoum = datetime(2026, 12, 31, 22, 30, tzinfo=UTC)  # 00:30, 1 Jan 2027
+    monkeypatch.setattr(timezone, "now", lambda: new_year_in_khartoum)
+    with transaction.atomic():
+        assert issue_university_number(it_program) == "27-IT-0001"
+    assert re.fullmatch(r"APP-2027-\d{6}", application_reference())
+    assert re.fullmatch(r"INQ-27-[0-9A-F]{6}", inquiry_reference())

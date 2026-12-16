@@ -51,7 +51,8 @@ def normalize_phone(raw: str) -> str | None:
 
 
 def _reference() -> str:
-    return f"INQ-{timezone.now():%y}-{secrets.token_hex(3).upper()}"
+    # The college's year (Khartoum), not UTC's (review 2026-12-16 L3-002).
+    return f"INQ-{timezone.localtime():%y}-{secrets.token_hex(3).upper()}"
 
 
 def handlers_q(inquiry_type: str, department_id: int | None) -> Q:

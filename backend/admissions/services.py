@@ -472,7 +472,8 @@ def new_template_version(
 
 
 def _reference() -> str:
-    return f"APP-{timezone.now():%Y}-{secrets.randbelow(10**6):06d}"
+    # The college's year (Khartoum), not UTC's (review 2026-12-16 L3-002).
+    return f"APP-{timezone.localtime():%Y}-{secrets.randbelow(10**6):06d}"
 
 
 def start(contact, intake: ProgramIntake) -> Application:
