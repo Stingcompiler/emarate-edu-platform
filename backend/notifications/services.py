@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -125,7 +127,35 @@ def notify_audience(audience: dict, **kwargs) -> Notification:
 def _schedule(notification: Notification) -> None:
     from .tasks import fan_out
 
-    transaction.on_commit(lambda: fan_out.delay(notification.pk))
+    # robust: the notification is saved; a broker that refuses the task must not turn that into
+    # a 500 — redeliver_lost_fan_outs picks it up (review 2026-12-16 L1-004, L2-002).
+    transaction.on_commit(lambda: fan_out.delay(notification.pk), robust=True)
+
+
+# A notification not fanned out this long after it was made lost its task; one older than the
+# window is not sent late (a «results published» a day on misleads more than it helps).
+LOST_AFTER = timedelta(minutes=5)
+LOST_WITHIN = timedelta(hours=24)
+
+
+def redeliver_lost_fan_outs() -> int:
+    """Queue the fan-out again for notifications whose task never ran (the broker was down when
+    it was sent): fanned_out_at is still empty. fan_out is idempotent, so one that is merely
+    slow is not sent twice (review 2026-12-16 L2-002)."""
+    from .tasks import fan_out
+
+    now = timezone.now()
+    lost = Notification.objects.filter(
+        fanned_out_at__isnull=True,
+        hidden_at__isnull=True,
+        created_at__lt=now - LOST_AFTER,
+        created_at__gte=now - LOST_WITHIN,
+    ).values_list("pk", flat=True)
+    count = 0
+    for pk in lost:
+        fan_out.delay(pk)
+        count += 1
+    return count
 
 
 def deliver_outbox_after_commit() -> None:
