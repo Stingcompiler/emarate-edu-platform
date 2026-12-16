@@ -8,7 +8,7 @@
 |---|---|
 | [docs/01-review-of-legacy-platform.md](docs/01-review-of-legacy-platform.md) | مراجعة المنصة القديمة (الأمن، قاعدة البيانات، الفجوات) — مرجع لما يجب تجنّبه |
 | [docs/02-build-plan.md](docs/02-build-plan.md) | القرارات المثبّتة (D1–D20)، التقنيات، الوحدات، المراحل |
-| [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | الأدوار الـ 14 والزائر، مصفوفة الصلاحيات، سير النتائج والقبول — **المرجع عند أي تعارض** |
+| [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | الأدوار الـ 14 والزائر، مصفوفة الصلاحيات، سير النتائج والقبول — **المرجع عند أي تعارض**، إلا «من يفعل ماذا» فمرجعه [docs/roles-matrix.md](docs/roles-matrix.md) (مصفوفة المالك المعتمدة) |
 | [docs/04-technology-seo-state.md](docs/04-technology-seo-state.md) | لماذا كل تقنية، تحسين محركات البحث للموقع العام، إدارة الحالة |
 | [docs/05-system-design.md](docs/05-system-design.md) | تصميم النظام: المكوّنات، البيئات (SQLite/Postgres)، نموذج البيانات الموحّد، الـ API، التدفقات الرئيسية، الأمن |
 | [docs/06-design-system.md](docs/06-design-system.md) | نظام التصميم: نظام الألوان الكامل (فاتح/داكن/حالات/رسوم)، الخطوط، الشبكة، المكوّنات وحالاتها، الأنماط |
@@ -34,7 +34,7 @@ docs/               المستندات المرجعية
 
 بلا Docker وبلا أي خدمة خارجية: **SQLite** + Celery يعمل داخل العملية + بريد يُطبع في الطرفية ويُحفظ في `backend/sent-emails/` + ذاكرة مؤقتة محلية. الإنتاج: **PostgreSQL** + Redis + Celery + Bunny (التفاصيل في `docs/05-system-design.md` §4).
 
-**المتطلبات:** [uv](https://docs.astral.sh/uv/) (Python 3.13) و[pnpm](https://pnpm.io/) (Node ≥ 22.12). لا شيء غيرهما.
+**المتطلبات:** [uv](https://docs.astral.sh/uv/) (Python 3.13) و[pnpm](https://pnpm.io/) (Node ≥ 22.23.4، ما يطلبه Astro 7.4). لا شيء غيرهما.
 
 ```bash
 pnpm dev
@@ -59,7 +59,8 @@ pnpm dev
 | `cd backend && DATABASE_URL=postgres:///ecst uv run pytest` | الاختبارات نفسها على PostgreSQL محلي |
 | `cd backend && uv run ruff check . && uv run ruff format .` | الفحص والتنسيق (ruff بدل black + isort) |
 | `pnpm api:generate` | إعادة توليد عميل الـ API بعد تغيير أي Endpoint |
-| `pnpm typecheck && pnpm build` | فحص الأنواع وبناء الواجهتين |
+| `pnpm typecheck && pnpm test && pnpm build` | فحص الأنواع واختبارات الواجهة وبناء الواجهتين |
+| `CI=1 pnpm e2e [spec]` | اختبارات من الطرف إلى الطرف (Playwright، خادم :8001 وبوابة :5174 وبيانات تجريبية جديدة) |
 | `uvx pre-commit install` | تفعيل فحوص ما قبل الـ Commit |
 
 الـ CI (GitHub Actions) يشغّل اختبارات الخادم على **SQLite وPostgreSQL** معًا، ويولّد العميل ويبني الواجهتين في كل Pull Request.
