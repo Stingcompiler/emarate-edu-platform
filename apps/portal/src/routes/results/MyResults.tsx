@@ -19,6 +19,7 @@ import {
 import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { count, N, levelSemester, ltr, semester } from "../../lib/format";
+import { latestPassedHours } from "../../lib/results";
 
 type Term = Schemas["MyTerm"];
 type Plan = Schemas["MyPlanProgress"];
@@ -43,16 +44,11 @@ export function MyResults() {
   const data = results.data;
   const terms = data?.terms ?? [];
   const term = terms.find((t) => t.term === picked) ?? terms[0];
-  // Hours earned: from the study plan when the program has one (each passed course once),
-  // otherwise the published courses passed across every shown term.
+  // Hours earned: from the study plan when the program has one, otherwise the published
+  // courses passed across every shown term. Either way a retaken course counts once, by its
+  // latest pass/fail attempt (L3-004): terms come newest first, so the first one seen wins.
   const plan = data?.plan ?? null;
-  const earnedHours =
-    plan?.earned_hours ??
-    terms.reduce(
-      (n, t) =>
-        n + t.results.filter((r) => r.status === "pass").reduce((h, r) => h + r.credit_hours, 0),
-      0,
-    );
+  const earnedHours = plan?.earned_hours ?? latestPassedHours(terms);
   const student = me.data?.student;
 
   return (

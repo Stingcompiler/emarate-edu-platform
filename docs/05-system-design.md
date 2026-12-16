@@ -181,6 +181,7 @@ backend/
 - **ResultImportBatch**: file, scope {college|department|program}, department→(null), program→(null), term→, uploaded_by→, status {uploaded|validated|has_errors|committed|published|unpublished|rejected}, detected_columns JSON, summary JSON. **ResultImportRow**: batch→, row_no, raw JSON, student_record→(null), offering→(null), normalized JSON, action, errors JSON.
 - **AcademicResult**: student_record→, offering→, term→ (denorm), score, letter, grade_points, status {pass|fail|incomplete|withdrawn|absent}, is_published, published_at, published_by→, import_batch→, version; [u (student_record, offering)].
 - **ResultCorrection**: result→, requested_by→, old JSON, new JSON, reason, status {pending|approved|rejected}, decided_by→, decided_at, decision_note.
+- **المعدل والساعات** (يُحسبان عند الطلب، `results/services.py`): المعدل = Σ(النقاط × الساعات) ÷ Σ الساعات على «ناجح/راسب» فقط، مقرّبًا إلى 0.01 (ROUND_HALF_UP)، وفارغ بلا ساعات. **معدل الفصل** من صفوف فصله كلها. **المعدل التراكمي والساعات المكتسبة** (عند الطالب وفي كشف الدرجات وتقدّم الخطة): المادة المُعادة تُحسب مرة واحدة بآخر محاولة «ناجح/راسب» لها (الفصل الذي يبدأ آخرًا، ثم الصف الأحدث)؛ تُكتسب ساعاتها إن كانت تلك المحاولة «ناجح» (المالك 2026-12-16، L3-004).
 - **GradingScale**: program⇄(null=افتراضي، واحد فقط), ranges JSON. **ResultDisplaySettings** (singleton): show_score/letter/points/gpa, history_open, notice_text. **TermResultRelease**: term→, program→(null), is_visible, released_by→ (وقت الإتاحة updated_at)؛ [u (term, program)؛ وللكلية u (term)].
 
 ### live
