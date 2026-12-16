@@ -1653,6 +1653,10 @@ msgstr "شؤون الطلاب توقف الطالب أو ترفع إيقافه �
 msgid "The student already has this status."
 msgstr "الطالب في هذه الحالة بالفعل."
 
+#: student_affairs/services.py
+msgid "Only the registrar changes a graduated or withdrawn student's status."
+msgstr "حالة الطالب المتخرج أو المنسحب يغيّرها المسجل وحده."
+
 #: students/importer.py:40
 msgid "University number"
 msgstr "رقم النظام"
