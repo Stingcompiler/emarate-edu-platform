@@ -480,40 +480,48 @@ def start(contact, intake: ProgramIntake) -> Application:
         raise Invalid(
             {"intake": [gettext("This program is not accepting applications now.")]}, code="closed"
         )
-    mine = Application.objects.filter(contact=contact, intake__cycle=intake.cycle).exclude(
-        status__in=FINISHED
-    )
-    if mine.filter(intake__program=intake.program_id).exists():
-        raise Conflict(
-            gettext("You already have an application for this program."), code="duplicate"
+    with transaction.atomic():
+        # One applicant's requests wait for each other here: two at once (a double click, a
+        # retry) would both pass the checks below and open two applications, or one past the
+        # limit (review 2026-12-16 L1-007).
+        type(contact).objects.select_for_update().filter(pk=contact.pk).first()
+        mine = Application.objects.filter(contact=contact, intake__cycle=intake.cycle).exclude(
+            status__in=FINISHED
         )
-    limit = SystemSettings.load().max_applications_per_cycle
-    if mine.count() >= limit:
-        raise Conflict(
-            gettext("At most %(limit)s applications per admission cycle.") % {"limit": limit},
-            code="limit",
-        )
-    template = template_for(intake)
-    for _ in range(5):
-        try:
-            with transaction.atomic():
-                application = Application.objects.create(
-                    reference_no=_reference(),
-                    contact=contact,
-                    intake=intake,
-                    form_template=template,
-                    full_name=contact.name,
-                    email=contact.email or "",
-                    phone_e164=contact.phone_e164 or "",
-                )
-                _record_move(application, "", S.DRAFT)
-                record(
-                    SYSTEM, "admissions.start", application, department_id=application.department_id
-                )
-            return application
-        except IntegrityError:
-            continue
-    raise Conflict(gettext("Please try again."), code="retry")
+        if mine.filter(intake__program=intake.program_id).exists():
+            raise Conflict(
+                gettext("You already have an application for this program."), code="duplicate"
+            )
+        limit = SystemSettings.load().max_applications_per_cycle
+        if mine.count() >= limit:
+            raise Conflict(
+                gettext("At most %(limit)s applications per admission cycle.") % {"limit": limit},
+                code="limit",
+            )
+        template = template_for(intake)
+        for _ in range(5):
+            try:
+                with transaction.atomic():
+                    application = Application.objects.create(
+                        reference_no=_reference(),
+                        contact=contact,
+                        intake=intake,
+                        form_template=template,
+                        full_name=contact.name,
+                        email=contact.email or "",
+                        phone_e164=contact.phone_e164 or "",
+                    )
+                    _record_move(application, "", S.DRAFT)
+                    record(
+                        SYSTEM,
+                        "admissions.start",
+                        application,
+                        department_id=application.department_id,
+                    )
+                return application
+            except IntegrityError:
+                continue
+        raise Conflict(gettext("Please try again."), code="retry")
 
 
 def own(contact, public_id) -> Application:
