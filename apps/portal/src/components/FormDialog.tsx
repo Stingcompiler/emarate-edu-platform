@@ -54,7 +54,7 @@ export function FormDialog({
           event.stopPropagation();
           if (!busy) onSubmit();
         }}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <h2 id={id} className="text-base font-bold text-text">
           {title}
@@ -62,14 +62,14 @@ export function FormDialog({
         <div className="mt-3 space-y-3">{children}</div>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {cancel && (
-            <Button variant="secondary" className="min-h-11 px-5" onClick={onClose}>
+            <Button variant="secondary" className="px-5" onClick={onClose}>
               إلغاء
             </Button>
           )}
           <Button
             type="submit"
             variant={tone === "danger" ? "danger" : "primary"}
-            className="min-h-11 px-5"
+            className="px-5"
             aria-busy={busy}
           >
             {submit}

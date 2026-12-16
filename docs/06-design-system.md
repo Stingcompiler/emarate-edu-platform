@@ -81,6 +81,7 @@
 | surface-alt | #EEF0F3 | #1A243C |
 | border | #C0C3CB | #2A3349 |
 | border-soft | #DCDFE5 | #1F2B47 |
+| control-off (مفتاح مطفأ، دائرة اختيار فارغة، علامة «لا») | #8F95A3 (3.0:1؛ الدافئ #8F8170، 3.5:1) | #8F95A3 (4.6:1) |
 | text | #1F2B47 | #F1F2F3 |
 | text-muted | #576075 | #C0C3CB |
 | primary (تفاعل) | #2D64A7 | #96B1D3 |
@@ -169,7 +170,7 @@
   --color-info:#2D64A7;    --color-info-soft:#E5ECF4;    --color-info-strong:#1F4674;
   /* semantic */
   --bg:var(--color-n0); --bg-subtle:var(--color-n50); --surface:var(--color-n0); --surface-alt:var(--color-n100);
-  --border:var(--color-n300); --border-soft:var(--color-n200); --text:var(--color-n800); --text-muted:var(--color-n500);
+  --border:var(--color-n300); --border-soft:var(--color-n200); --control-off:var(--color-n400); /* الدافئ #8F8170 */ --text:var(--color-n800); --text-muted:var(--color-n500);
   --text-inverse:#FFFFFF; --primary:var(--color-primary-500); --primary-hover:var(--color-primary-600); --primary-soft:var(--color-primary-100);
   --accent:var(--color-accent-500); --accent-hover:var(--color-accent-600); --accent-soft:var(--color-accent-100);
   --header-bg:var(--color-navy-500); --focus-ring:var(--color-primary-300);

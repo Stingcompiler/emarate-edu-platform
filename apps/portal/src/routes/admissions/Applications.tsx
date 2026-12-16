@@ -138,14 +138,10 @@ export function Applications() {
           </option>
         ))}
       </Select>
-      <Button
-        className="min-h-11 px-4"
-        disabled={!target || distribute.isPending}
-        onClick={() => distribute.mutate()}
-      >
+      <Button disabled={!target || distribute.isPending} onClick={() => distribute.mutate()}>
         {distribute.isPending ? "جارٍ التوزيع…" : "توزيع"}
       </Button>
-      <Button variant="ghost" className="min-h-11 px-3" onClick={() => setPicked(new Set())}>
+      <Button variant="ghost" onClick={() => setPicked(new Set())}>
         إلغاء التحديد
       </Button>
     </Card>

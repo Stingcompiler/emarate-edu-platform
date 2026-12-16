@@ -308,7 +308,7 @@ export function Grade() {
                 className="sticky bottom-24 z-10 -mx-4 space-y-2 bg-surface px-4 py-2 lg:static lg:mx-0 lg:p-0"
               >
                 <Button
-                  className="min-h-11 w-full"
+                  className="w-full"
                   disabled={!valid || save.isPending}
                   onClick={() => save.mutate(true)}
                 >
@@ -319,7 +319,7 @@ export function Grade() {
                     {previous && (
                       <Button
                         variant="ghost"
-                        className="min-h-11 flex-1"
+                        className="flex-1"
                         onClick={() => navigate(`/submissions/${previous.public_id}`)}
                       >
                         السابق
@@ -328,7 +328,7 @@ export function Grade() {
                     {next && (
                       <Button
                         variant="ghost"
-                        className="min-h-11 flex-1"
+                        className="flex-1"
                         onClick={() => navigate(`/submissions/${next.public_id}`)}
                       >
                         تخطَّ

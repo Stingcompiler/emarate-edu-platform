@@ -199,7 +199,7 @@
   }
   .motion-lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px -12px rgb(17 23 39 / 0.25);
+    box-shadow: 0 8px 24px -12px rgb(var(--shadow-ink) / 0.25);
   }
 }
 
@@ -221,7 +221,7 @@
   }
 }
 .motion-header[data-scrolled] {
-  box-shadow: 0 6px 20px -14px rgb(17 23 39 / 0.35);
+  box-shadow: 0 6px 20px -14px rgb(var(--shadow-ink) / 0.35);
 }
 
 /* A dropdown or the phone menu appears from under its trigger; its arrow turns to show it is

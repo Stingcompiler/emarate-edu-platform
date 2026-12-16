@@ -119,7 +119,7 @@ export function Students() {
         <Chip active={view === "book"} onClick={() => setView("book")}>
           دفتر الدرجات
         </Chip>
-        <Button variant="secondary" className="ms-auto min-h-9 px-3" onClick={csv}>
+        <Button size="sm" variant="secondary" className="ms-auto" onClick={csv}>
           <FileDown size={16} aria-hidden /> CSV
         </Button>
       </div>

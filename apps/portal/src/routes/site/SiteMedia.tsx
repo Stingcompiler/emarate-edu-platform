@@ -149,15 +149,17 @@ function Media() {
                 {describe.isError && <Notice>{problemMessage(describe.error)}</Notice>}
                 <div className="flex gap-2">
                   <Button
-                    className="min-h-9 px-3 text-xs"
+                    size="sm"
+                    className="text-xs"
                     disabled={!editing.alt.trim() || describe.isPending}
                     onClick={() => describe.mutate({ id: m.public_id, alt: editing.alt })}
                   >
                     حفظ
                   </Button>
                   <Button
+                    size="sm"
                     variant="secondary"
-                    className="min-h-9 px-3 text-xs"
+                    className="text-xs"
                     onClick={() => setEditing(null)}
                   >
                     إلغاء
@@ -786,7 +788,6 @@ function SiteSettingsForm() {
             {figures.length < 6 && (
               <Button
                 variant="secondary"
-                className="min-h-11"
                 onClick={() =>
                   setFigures((all) => [...all, { value: "", label_ar: "", label_en: "" }])
                 }

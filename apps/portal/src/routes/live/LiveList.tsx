@@ -77,7 +77,7 @@ export function LiveList() {
       titleAction={
         staff ? (
           <Link to="/live/new">
-            <Button className="min-h-9 px-3">
+            <Button size="sm">
               <Plus size={16} aria-hidden />
               جلسة
             </Button>
@@ -154,11 +154,7 @@ export function LiveList() {
                   {s.status === "cancelled" ? (
                     <StatusBadge status="rejected" label="ملغاة" />
                   ) : !s.can_join ? null : (
-                    <Button
-                      variant="secondary"
-                      className="min-h-9 px-3"
-                      onClick={() => join.mutate(s.public_id)}
-                    >
+                    <Button size="sm" variant="secondary" onClick={() => join.mutate(s.public_id)}>
                       الرابط
                     </Button>
                   )}

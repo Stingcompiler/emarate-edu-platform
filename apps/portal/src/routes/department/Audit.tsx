@@ -368,7 +368,7 @@ export function Audit() {
             aria-label="بحث في السجل (اسم، مادة، طالب)"
             className="min-h-10 flex-1 rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-md"
           />
-          <Button variant="secondary" className="min-h-9 px-3" onClick={csv}>
+          <Button size="sm" variant="secondary" onClick={csv}>
             تصدير CSV
           </Button>
         </div>

@@ -210,8 +210,9 @@ export function Offerings() {
           <Notice>{problemMessage(error)}</Notice>
           {asks && refused != null && (
             <Button
+              size="sm"
               variant="secondary"
-              className="min-h-10 px-3 text-danger-strong"
+              className="text-danger-strong"
               onClick={() => setAsking(refused)}
             >
               اطلب حذفها مع كل ما يرتبط بها من مدير النظام
@@ -257,8 +258,9 @@ export function Offerings() {
           ))}
           {manage && (
             <Button
+              size="sm"
               variant="secondary"
-              className="min-h-9 px-3 ms-auto"
+              className="ms-auto"
               onClick={() => {
                 const form = document.getElementById("new-offering");
                 form?.scrollIntoView({ block: "center" });
