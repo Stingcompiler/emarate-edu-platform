@@ -103,7 +103,7 @@ const breadcrumbLd = {
         {/* Phones: each row's tiles share its width (sized to their text they made a ragged
             3 + 2). */}
         {facts.map(([value, label]) => (
-          <div class="flex min-w-0 flex-1 basis-[28%] flex-col-reverse rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15 sm:flex-none sm:basis-auto">
+          <div class="flex min-w-0 flex-1 basis-[28%] flex-col-reverse rounded-md bg-white/10 px-4 py-2 ring-1 ring-white/15 sm:flex-none sm:basis-auto">
             <dt class="text-xs text-navy-200">{label}</dt>
             <dd class="text-lg font-bold leading-tight">
               <bdi>{value}</bdi>

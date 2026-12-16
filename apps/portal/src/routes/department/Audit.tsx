@@ -245,7 +245,7 @@ function AuditDetail({ r }: { r: Entry }) {
         ))}
       </dl>
       {fields.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-border-soft">
+        <div className="overflow-hidden rounded-md border border-border-soft">
           <table className="w-full table-fixed text-xs">
             <thead className="bg-surface-alt text-text-muted">
               <tr>

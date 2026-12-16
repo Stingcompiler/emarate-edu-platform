@@ -275,7 +275,8 @@ export function DepartmentLectures() {
                               onClick={() =>
                                 publish.mutate({ publicId: l.public_id, on: !l.is_published })
                               }
-                              className="grid size-10 place-items-center sm:size-8 rounded-full text-text-muted hover:bg-surface-alt hover:text-primary"
+                              disabled={publish.isPending}
+                              className="tap-44 disabled:opacity-60 grid size-10 place-items-center sm:size-8 rounded-full text-text-muted hover:bg-surface-alt hover:text-primary"
                             >
                               {l.is_published ? (
                                 <EyeOff size={15} aria-hidden />
@@ -286,7 +287,7 @@ export function DepartmentLectures() {
                             <Link
                               to={`/lectures/${l.public_id}/edit`}
                               aria-label="تعديل المحاضرة"
-                              className="grid size-10 place-items-center sm:size-8 rounded-full text-text-muted hover:bg-surface-alt hover:text-primary"
+                              className="tap-44 grid size-10 place-items-center sm:size-8 rounded-full text-text-muted hover:bg-surface-alt hover:text-primary"
                             >
                               <Pencil size={15} aria-hidden />
                             </Link>

@@ -203,7 +203,7 @@ function ApplicationCard({ app }: { app: App }) {
         </ol>
       )}
       {!!app.released?.length && (
-        <dl className="mt-4 divide-y divide-border-soft rounded-xl border border-border-soft text-sm">
+        <dl className="mt-4 divide-y divide-border-soft rounded-md border border-border-soft text-sm">
           {app.released.map((r) => (
             <div key={r.key} className="flex justify-between gap-3 px-3 py-2.5">
               <dt className="font-semibold text-text">{r.label}</dt>
@@ -215,7 +215,7 @@ function ApplicationCard({ app }: { app: App }) {
         </dl>
       )}
       {app.status === "missing_documents" && (
-        <div className="mt-4 space-y-3 rounded-xl bg-warning-soft p-3">
+        <div className="mt-4 space-y-3 rounded-md bg-warning-soft p-3">
           <p className="text-sm font-semibold text-warning-strong">مطلوب منك: {lastNote}</p>
           {app.required_documents.map((d) => (
             <label

@@ -179,7 +179,7 @@
   --shadow-soft:0 1px 2px rgb(var(--shadow-ink)/.04),0 8px 28px -6px rgb(var(--shadow-ink)/.10);
   --font-sans:"IBM Plex Sans Arabic",system-ui,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,monospace;
   --font-display:"Noto Kufi Arabic",var(--font-sans); /* الموقع العام فقط — عناوين ≥ 1.5rem */
-  --dur-fast:150ms; --dur-base:200ms; --ease:cubic-bezier(.2,.8,.2,1);
+  /* الحركة في packages/ui/src/motion.css: --ease-out:cubic-bezier(.2,.8,.2,1); --dur-1…4: 150/250/400/700ms */
 }
 :root[data-theme="dark"] { /* §2.6 */ }
 ```
@@ -299,6 +299,11 @@ TabBar (ملتصق بالحافة السفلية، شارات)، NavigationBar (
 ---
 
 ## 11. التنفيذ في `packages/ui`
+
+> **الوضع الفعلي (مراجعة 2026-12-16):** `packages/ui` يحوي CSS فقط: `src/theme.css` و`src/tokens.css`
+> و`src/motion.css`. مكوّنات React في البوابة نفسها، `apps/portal/src/components/` (أهمها `ui.tsx`
+> و`dashboard.tsx` و`DataTable.tsx` و`Select.tsx`)، ومكوّنات الموقع العام في `apps/landing/src/components/`.
+> الخطة أدناه هي التصميم الأول؛ ملخّص الموجود فعلًا في `docs/review/DESIGN_SYSTEM.md`.
 
 ```
 packages/ui/

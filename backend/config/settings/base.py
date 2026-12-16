@@ -171,6 +171,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 30 * 60,
     },
     "deliver-outbox": {"task": "notifications.tasks.deliver_outbox", "schedule": 5 * 60},
+    # A notification whose fan-out task was lost (broker down) is sent after all (L2-002).
+    "redeliver-lost-fan-outs": {
+        "task": "notifications.tasks.redeliver_lost_fan_outs",
+        "schedule": 10 * 60,
+    },
     "close-expired-attempts": {"task": "exams.tasks.close_expired_attempts", "schedule": 60},
     "remind-exams-starting": {"task": "exams.tasks.remind_exams_starting", "schedule": 5 * 60},
     "remind-live-sessions": {"task": "live.tasks.remind_live_sessions", "schedule": 5 * 60},
@@ -183,6 +188,8 @@ CELERY_BEAT_SCHEDULE = {
     "purge-discarded-files": {"task": "files.tasks.purge_discarded_files", "schedule": 6 * 3600},
     # A video whose sending to Bunny was lost with a restarted worker is sent again.
     "resume-stuck-videos": {"task": "files.tasks.resume_stuck_videos", "schedule": 15 * 60},
+    # Idempotency-Keys live 24 hours (core.idempotency).
+    "purge-idempotency-keys": {"task": "core.tasks.purge_idempotency_keys", "schedule": 24 * 3600},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

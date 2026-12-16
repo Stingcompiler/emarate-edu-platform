@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -343,6 +343,9 @@ def record_signal(attempt: ExamAttempt, kind: str) -> ExamAttempt:
 def _grade(attempt: ExamAttempt) -> None:
     questions = {q.pk: q for q in attempt.exam.questions.prefetch_related("choices")}
     answers = {a.question_id: a for a in attempt.answers.all()}
+    # Written in two statements, not one save per question (review 2026-12-16, L5-002): a
+    # 100-question exam submitted by hundreds of students at the bell was ~100 writes each.
+    created, changed = [], []
     for qid in attempt.question_order:
         question = questions.get(qid)
         if question is None:
@@ -358,7 +361,9 @@ def _grade(attempt: ExamAttempt) -> None:
         row.is_correct = graded.is_correct if graded else False
         row.marks_awarded = graded.marks if graded else Decimal(0)
         row.needs_manual = bool(graded and graded.needs_manual)
-        row.save()
+        (changed if row.pk else created).append(row)
+    StudentAnswer.objects.bulk_create(created)
+    StudentAnswer.objects.bulk_update(changed, ["is_correct", "marks_awarded", "needs_manual"])
     _total(attempt)
 
 
@@ -424,7 +429,10 @@ def close_expired() -> int:
     """Beat, every minute: submit attempts past deadline + grace; close ended exams."""
     now = timezone.now()
     count = 0
-    for attempt in ExamAttempt.objects.filter(status=A.IN_PROGRESS).select_related("exam"):
+    # Only attempts already past their deadline are read (the deadline_at index; review
+    # 2026-12-16 L2-004): grace is never negative, so none past deadline + grace is left out.
+    overdue = ExamAttempt.objects.filter(status=A.IN_PROGRESS, deadline_at__lt=now)
+    for attempt in overdue.select_related("exam"):
         if now > attempt.deadline_at + timedelta(seconds=attempt.exam.grace_seconds):
             try:
                 count += _auto_submit(attempt, now)
@@ -556,7 +564,15 @@ def result_visible(attempt: ExamAttempt) -> bool:
     if exam.result_visibility == Exam.Visibility.IMMEDIATE:
         return True
     if exam.result_visibility == Exam.Visibility.AFTER_CLOSE:
-        return exam.status == Exam.Status.CLOSED or timezone.now() >= exam.closes_at
+        now = timezone.now()
+        if not (exam.status == Exam.Status.CLOSED or now >= exam.closes_at):
+            return False
+        # Not while a student given extra time (extend, reopen) can still write: they could be
+        # handed the answer key (review 2026-12-16, L1-001). One past deadline + grace can no
+        # longer write and does not hold the others back.
+        return not exam.attempts.filter(
+            status=A.IN_PROGRESS, deadline_at__gte=now - timedelta(seconds=exam.grace_seconds)
+        ).exists()
     return exam.results_released
 
 
@@ -568,13 +584,18 @@ def stats(exam: Exam) -> dict:
     ]
     decided = [a for a in attempts if a.passed is not None]
     questions = list(exam.questions.all())
+    # One grouped query for every question (review 2026-12-16, L5-001: it was two per question).
+    # An answer still waiting for the teacher is neither right nor wrong yet (exam test
+    # 2026-11-01: an ungraded essay read as the hardest question, 0%).
+    counts = {
+        row["question"]: (row["total"], row["right"])
+        for row in StudentAnswer.objects.filter(attempt__in=attempts, needs_manual=False)
+        .values("question")
+        .annotate(total=Count("id"), right=Count("id", filter=Q(is_correct=True)))
+    }
     rates = []
     for q in questions:
-        # An answer still waiting for the teacher is neither right nor wrong yet (exam test
-        # 2026-11-01: an ungraded essay read as the hardest question, 0%).
-        rows = StudentAnswer.objects.filter(attempt__in=attempts, question=q, needs_manual=False)
-        total = rows.count()
-        right = rows.filter(is_correct=True).count()
+        total, right = counts.get(q.pk, (0, 0))
         rates.append(
             {
                 "question": q.pk,

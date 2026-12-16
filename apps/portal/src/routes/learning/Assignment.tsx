@@ -372,7 +372,7 @@ function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => 
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-border p-5 text-sm text-text-muted hover:bg-surface-alt"
+            className="flex w-full flex-col items-center gap-1 rounded-md border-2 border-dashed border-border p-5 text-sm text-text-muted hover:bg-surface-alt"
           >
             <Upload size={22} aria-hidden />
             اضغط لاختيار ملف أو التقاط صورة

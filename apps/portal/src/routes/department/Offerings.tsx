@@ -321,10 +321,14 @@ export function Offerings() {
                   id: m.user.public_id,
                   name: m.user.full_name_ar,
                 }))}
-                onAssign={(user) => assign.mutate({ offering: o.id, user, role: "teacher" })}
+                onAssign={(user) =>
+                  !assign.isPending && assign.mutate({ offering: o.id, user, role: "teacher" })
+                }
                 onRemove={
                   canRemove && teacher
-                    ? () => unassign.mutate({ offering: o.id, instructor: teacher.id })
+                    ? () =>
+                        !unassign.isPending &&
+                        unassign.mutate({ offering: o.id, instructor: teacher.id })
                     : undefined
                 }
               />
@@ -336,10 +340,14 @@ export function Offerings() {
                     id: m.user.public_id,
                     name: m.user.full_name_ar,
                   }))}
-                  onAssign={(user) => assign.mutate({ offering: o.id, user, role: "ta" })}
+                  onAssign={(user) =>
+                    !assign.isPending && assign.mutate({ offering: o.id, user, role: "ta" })
+                  }
                   onRemove={
                     canRemove && ta
-                      ? () => unassign.mutate({ offering: o.id, instructor: ta.id })
+                      ? () =>
+                          !unassign.isPending &&
+                          unassign.mutate({ offering: o.id, instructor: ta.id })
                       : undefined
                   }
                 />
@@ -348,6 +356,7 @@ export function Offerings() {
                     <input
                       type="checkbox"
                       checked={!!o.ta_can_grade}
+                      disabled={toggleTaGrading.isPending}
                       onChange={(e) =>
                         toggleTaGrading.mutate({ offering: o.id, value: e.target.checked })
                       }
@@ -545,7 +554,7 @@ function EditOffering({
         e.preventDefault();
         save.mutate();
       }}
-      className="col-span-full grid gap-2 rounded-xl bg-surface-alt p-3 sm:grid-cols-[110px_minmax(0,1fr)_90px_190px_70px_auto]"
+      className="col-span-full grid gap-2 rounded-md bg-surface-alt p-3 sm:grid-cols-[110px_minmax(0,1fr)_90px_190px_70px_auto]"
     >
       <Labeled label="رمز المادة">
         <input

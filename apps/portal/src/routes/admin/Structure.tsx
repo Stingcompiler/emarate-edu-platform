@@ -442,7 +442,7 @@ export function Structure() {
                 </Button>
                 <Link
                   to={`/departments/${dept.id}`}
-                  className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                  className="tap-44 inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                 >
                   صفحة القسم
                 </Link>

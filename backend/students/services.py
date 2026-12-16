@@ -26,7 +26,9 @@ from .models import StudentRecord, UniversityNumberSequence
 def issue_university_number(program) -> str:
     """The next number like 26-IT-0117 for ``program``'s department. Call inside a transaction."""
     department = program.department
-    year = timezone.now().year % 100
+    # The college's year, not UTC's: in Khartoum the new year starts two hours earlier (review
+    # 2026-12-16 L3-002).
+    year = timezone.localtime().year % 100
     sequence, _ = UniversityNumberSequence.objects.select_for_update().get_or_create(
         college=department.college, year=year, prefix=department.code
     )

@@ -37,6 +37,11 @@
 
 ## 3. المكوّنات والمسؤوليات
 
+> **الوضع الفعلي (مراجعة 2026-12-16):** لا توجد واجهة باسم `MediaService` ولا مكتبة `itsdangerous`. الملفات في تطبيق `files`:
+> `files/services.py` (`signed_url` و`_sign`) يتحقق من الصلاحية عبر `files/access.py`، ثم يعطي رابط Bunny برمز (Token Auth)
+> في الإنتاج، أو رابطًا محليًا موقّعًا بـ`django.core.signing.TimestampSigner` في التطوير. مدة الرابط 10 دقائق (`LINK_TTL`).
+> الخريطة الحالية للمكوّنات والتدفقات في [review/SYSTEM_DESIGN.md](review/SYSTEM_DESIGN.md)، والنشر والنسخ الاحتياطي في [runbook.md](runbook.md).
+
 | المكوّن | التقنية | المسؤولية | لا يفعل |
 |---|---|---|---|
 | `apps/landing` | Astro SSG + React islands | صفحات عامة ثابتة من `/api/public` وقت البناء؛ جزر: التقديم، التواصل، متابعة الطلب | لا مصادقة، لا كوكيز |
@@ -260,7 +265,7 @@ Service يطلق `Event(kind, payload)` → Task `fan_out`: حساب المست�
 `publish` في `content` → Task `trigger_site_rebuild` (Debounce 30 ثانية — قرار 2026-11-02) → Deploy hook للمنصة الثابتة → البناء يقرأ `/api/public/*` (Cache-Control قصير) → نشر. زر يدوي "إعادة بناء" لمدير الموقع.
 
 ### 8.8 الوصول للملفات
-`MediaService.sign(file, user)`: تحقق الصلاحية (`scope_of(file.owner)`) → في التطوير رابط موقّع محلي (`itsdangerous`, 10 دقائق) تخدمه View؛ في الإنتاج Bunny Token Auth. لا يُعاد أي مسار خام.
+`files.services.signed_url(user, file)` (كان اسمه في الخطة `MediaService.sign`): تحقق الصلاحية (`files/access.py`) → في التطوير رابط موقّع محلي (`django.core.signing`، 10 دقائق) تخدمه View؛ في الإنتاج Bunny Token Auth. لا يُعاد أي مسار خام.
 
 ---
 

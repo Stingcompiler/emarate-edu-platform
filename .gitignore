@@ -38,6 +38,15 @@ packages/api/src/generated/
 
 # ─── Local data ────────────────────────────────────────────────────
 *.log
+# Secrets: an .env anywhere (the examples stay tracked).
+.env
+.env.*
+!.env.example
+# Local tools and outputs, never part of the project.
+.opencode/
+opencode.json
+.scratch/
+/Claude outputs/
 
 # ─── OS / IDE ──────────────────────────────────────────────────────
 .DS_Store

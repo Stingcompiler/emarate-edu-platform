@@ -421,7 +421,7 @@ function BottomTabs({ items }: { items: NavItem[] }) {
                     end={item.end ?? true}
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-surface-alt ${
+                      `flex min-h-12 items-center gap-3 rounded-md px-3 text-[15px] hover:bg-surface-alt ${
                         isActive ? "bg-primary-soft font-semibold text-primary-700" : "text-text"
                       }`
                     }
@@ -444,12 +444,12 @@ function BottomTabs({ items }: { items: NavItem[] }) {
               <div className="mt-1 border-t border-border-soft pt-1">
                 <ThemeRow
                   iconSize={22}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-text hover:bg-surface-alt"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-[15px] text-text hover:bg-surface-alt"
                 />
                 <button
                   type="button"
                   onClick={signOutAction}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-text hover:bg-surface-alt"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-[15px] text-text hover:bg-surface-alt"
                 >
                   <LogOut
                     size={22}

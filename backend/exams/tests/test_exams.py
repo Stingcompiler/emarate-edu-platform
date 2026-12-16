@@ -593,3 +593,96 @@ def test_a_grade_from_a_stale_copy_never_revives_an_invalidated_attempt(api, cla
     row = ExamAttempt.objects.get(pk=attempt.pk)
     assert row.status == "invalidated" and row.passed is False
     assert StudentAnswer.objects.get(pk=stale.pk).marks_awarded is None
+
+
+def test_after_close_waits_for_a_student_still_writing(
+    api, classroom, exam, make_user, make_student, it_program
+):
+    """Review 2026-12-16 L1-001: «after close» opens when the window ends — unless the teacher
+    gave someone extra time, who could otherwise read the answer key from a classmate."""
+    from academic.models import Enrollment
+
+    Exam.objects.filter(pk=exam.pk).update(result_visibility="after_close")
+    other = make_user(Role.STUDENT)
+    record = make_student(it_program, "26-IT-0101", name="سارة علي", user=other)
+    Enrollment.objects.create(offering=classroom.offering, student_record=record)
+    done = api(classroom.student).post(f"{URL}/{exam.public_id}/start").data
+    api(classroom.student).post(f"{ATT}/{done['public_id']}/submit")
+    late = api(other).post(f"{URL}/{exam.public_id}/start").data
+    assert (
+        api(classroom.teacher)
+        .post(f"{ATT}/{late['public_id']}/extend", {"minutes": 60})
+        .status_code
+        == 200
+    )
+    # The window has ended for everyone but the student with extra time.
+    Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(minutes=1))
+    result = f"{ATT}/{done['public_id']}/result"
+    assert api(classroom.student).get(result).status_code == 404
+    api(other).post(f"{ATT}/{late['public_id']}/submit")
+    assert api(classroom.student).get(result).status_code == 200
+
+
+def test_students_hear_once_that_an_exam_opens_within_the_hour(classroom, exam):
+    """Review 2026-12-16: the 1-hour reminder had no test (BUSINESS_LOGIC.md). Once per exam,
+    to its course — even when a second run starts while the first is sending (L2-011)."""
+    from unittest.mock import patch
+
+    from exams import tasks
+    from notifications import services as notifications
+    from notifications.models import Notification
+
+    Exam.objects.filter(pk=exam.pk).update(opens_at=timezone.now() + timedelta(minutes=30))
+    real = notifications.notify_audience
+    overlapping = []
+
+    def notify_audience(audience, **kwargs):
+        if not overlapping:  # the beat starts again while this run is between send and mark
+            overlapping.append(None)
+            overlapping[0] = tasks.remind_exams_starting()
+        return real(audience, **kwargs)
+
+    with patch.object(notifications, "notify_audience", side_effect=notify_audience):
+        assert tasks.remind_exams_starting() == 1
+    assert overlapping == [0]
+    assert tasks.remind_exams_starting() == 0
+    sent = Notification.objects.filter(title__startswith="يبدأ خلال ساعة")
+    assert sent.count() == 1
+    assert sent.get().audience == {"type": "offering", "ids": [exam.offering_id]}
+
+
+def test_exam_stats_take_the_same_queries_however_many_questions(api, classroom, exam):
+    """Review 2026-12-16 (L5-001): the per-question rates come from one grouped query; they
+    used to cost two queries per question, 200 for a 100-question exam."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    assert student.post(f"{ATT}/{attempt['public_id']}/submit").status_code == 200
+    services.stats(exam)  # the first call also loads the offering, cached after it
+    with CaptureQueriesContext(connection) as few:
+        before = services.stats(exam)
+    for extra in range(5):
+        exam.questions.create(type="true_false", text=f"سؤال {extra}", marks=1, order=50 + extra)
+    with CaptureQueriesContext(connection) as many:
+        after = services.stats(exam)
+    assert len(after["questions"]) == len(before["questions"]) + 5
+    assert len(many) == len(few)
+
+
+def test_a_submitted_attempt_has_one_graded_row_per_question(api, classroom, exam):
+    """Review 2026-12-16 (L5-002, now written in bulk): an unanswered question still gets its
+    row, wrong and worth 0; an answered one is graded in place, not duplicated."""
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    q = _ids(exam)
+    url = f"{ATT}/{attempt['public_id']}"
+    assert student.put(f"{url}/answers/{q['true_false'].pk}", {"answer": False}).status_code == 204
+    assert student.post(f"{url}/submit").status_code == 200
+    rows = StudentAnswer.objects.filter(attempt__public_id=attempt["public_id"])
+    assert rows.count() == exam.questions.count()
+    blank = rows.exclude(question=q["true_false"])
+    assert all(r.is_correct is False and r.marks_awarded == 0 for r in blank)
+    answered = rows.get(question=q["true_false"])
+    assert answered.answer is False and answered.is_correct is False  # the key is True

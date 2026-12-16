@@ -189,7 +189,7 @@ export function RegistrarHome() {
             <Link
               key={p.key}
               to={`/applications?status=${p.key}`}
-              className="rounded-xl px-2 py-1.5 hover:bg-surface-alt"
+              className="rounded-md px-2 py-1.5 hover:bg-surface-alt"
             >
               <b className="block text-lg text-text">{num(p.n)}</b>
               <span className="flex items-center gap-1 text-[11px] text-text-muted">

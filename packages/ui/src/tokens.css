@@ -47,9 +47,6 @@
      A card shows its edge only where its shadow cannot be seen (dark, forced colours). */
   --shadow-ink: 31 43 71;
   --card-edge: transparent;
-
-  --dur-fast: 150ms;
-  --dur-base: 200ms;
 }
 
 /* Dark mode (§2.6): explicit choice, or the system preference by default. Softened

@@ -455,3 +455,42 @@ def test_old_links_are_rewritten_to_portal_pages(db):
     for url, row in rows.items():
         row.refresh_from_db()
         assert row.action_url == old[url]
+
+
+def test_a_notification_whose_fan_out_was_lost_is_sent_after_all(make_user, monkeypatch):
+    """Review 2026-12-16 L2-002: the broker refused the fan-out task (Redis down): the
+    notification is saved but reaches nobody — until the beat task sends it, once, and only
+    within a day (an older one is not sent late) and not if its sender hid it."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from notifications import tasks
+    from notifications.models import Notification, NotificationRecipient
+
+    user = make_user(Role.STUDENT)
+    queued = []
+    monkeypatch.setattr(tasks.fan_out, "delay", lambda pk: queued.append(pk))
+
+    def made(minutes_ago, **extra):
+        notification = Notification.objects.create(
+            kind=Notification.Kind.SYSTEM,
+            category="results",
+            title="نُشرت النتائج",
+            audience={"type": "users", "ids": [str(user.public_id)]},
+            channels=["inapp"],
+            **extra,
+        )
+        when = timezone.now() - timedelta(minutes=minutes_ago)
+        Notification.objects.filter(pk=notification.pk).update(created_at=when)
+        return notification
+
+    lost = made(10)
+    made(2)  # its task may still be on its way
+    made(60 * 25)  # too old to send now
+    made(10, hidden_at=timezone.now())  # its sender took it back
+    assert tasks.redeliver_lost_fan_outs() == 1
+    assert queued == [lost.pk]
+    tasks.fan_out(lost.pk)
+    tasks.fan_out(lost.pk)  # a slow original task arrives too: still one
+    assert NotificationRecipient.objects.filter(notification=lost).count() == 1

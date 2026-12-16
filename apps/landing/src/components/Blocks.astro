@@ -31,7 +31,7 @@ for (const b of blocks) {
             alt={img.alt ?? ""}
             loading="lazy"
             decoding="async"
-            class="aspect-[4/3] w-full rounded-xl object-cover"
+            class="aspect-[4/3] w-full rounded-md object-cover"
           />
         ))}
       </div>
@@ -42,7 +42,7 @@ for (const b of blocks) {
     ) : b.type === "note" ? (
       <p
         role="note"
-        class="whitespace-pre-line rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm leading-7 text-text"
+        class="whitespace-pre-line rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm leading-7 text-text"
       >
         {b.text}
       </p>

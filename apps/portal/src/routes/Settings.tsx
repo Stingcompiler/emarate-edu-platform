@@ -109,7 +109,7 @@ export function Settings() {
             )}
             <Link
               to="/change-password"
-              className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-alt"
+              className="mt-3 flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-alt"
             >
               تغيير كلمة المرور
             </Link>
@@ -923,7 +923,7 @@ function MyName() {
         save.mutate({ full_name_ar: draft.ar, full_name_en: draft.en });
       }}
     >
-      <div className="overflow-hidden rounded-xl border border-border-soft mx-4">
+      <div className="overflow-hidden rounded-md border border-border-soft mx-4">
         <Field
           label="الاسم بالعربية"
           value={draft.ar}

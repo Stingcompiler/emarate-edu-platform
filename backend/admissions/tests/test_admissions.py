@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from django.core import mail
+from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -667,3 +668,43 @@ def test_a_cycle_is_edited_and_deleted_until_someone_applies(intake, make_user):
     assert not AdmissionCycle.objects.exists() and not ProgramIntake.objects.exists()
     entry = AuditLog.objects.get(action="admissions.cycle_delete")
     assert entry.old["programs"] == ["BIT"]
+
+
+@pytest.mark.skipif(
+    connection.vendor != "postgresql", reason="needs concurrent connections (PostgreSQL)"
+)
+@pytest.mark.django_db(transaction=True)
+def test_two_requests_at_once_open_one_application(intake):
+    """Review 2026-12-16 L1-007: a double click on «apply» opens one application, not two."""
+    import threading
+    from unittest.mock import patch
+
+    from admissions import services
+    from contacts.models import Contact
+
+    contact = Contact.objects.create(name="متقدم", email="twice@example.test")
+    real = services.template_for
+    outcome = []
+
+    def second():
+        try:
+            services.start(Contact.objects.get(pk=contact.pk), intake)
+            outcome.append("opened")
+        except Exception as error:
+            outcome.append(getattr(error, "default_code", type(error).__name__))
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=second)
+
+    def template_for(found):
+        # The second request arrives while the first is between its checks and its write.
+        thread.start()
+        thread.join(timeout=2)
+        return real(found)
+
+    with patch.object(services, "template_for", side_effect=template_for):
+        services.start(contact, intake)
+    thread.join()
+    assert Application.objects.filter(contact=contact).count() == 1
+    assert outcome != ["opened"]

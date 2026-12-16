@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
-import { Card, SectionLabel } from "../../components/ui";
+import { Card, ListStatus, SectionLabel } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when, count, N } from "../../lib/format";
@@ -106,6 +106,17 @@ export function DepartmentReport() {
           />
         </div>
       </div>
+      {!(r && k) && (
+        <Card className="mt-4">
+          <ListStatus
+            hasItems={false}
+            loading={report.isLoading}
+            failed={report.isError}
+            onRetry={() => void report.refetch()}
+            empty="لا بيانات لهذا الاختيار."
+          />
+        </Card>
+      )}
       {r && k && (
         <>
           <div className="tile-tints mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">

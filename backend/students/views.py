@@ -140,7 +140,7 @@ class StudentImportViewSet(
         def perform():
             try:
                 batch = importer.commit(RequestMeta.from_request(request), self.get_object())
-            except ValueError as error:
+            except importer.BatchClosed as error:
                 raise Conflict(str(error), code="batch_closed") from None
             return Response(ImportBatchSerializer(batch).data)
 
@@ -151,7 +151,7 @@ class StudentImportViewSet(
     def reject(self, request, public_id=None):
         try:
             batch = importer.reject(RequestMeta.from_request(request), self.get_object())
-        except ValueError as error:
+        except importer.BatchClosed as error:
             raise Conflict(str(error), code="batch_closed") from None
         return Response(ImportBatchSerializer(batch).data)
 

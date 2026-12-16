@@ -66,11 +66,11 @@ function Panel({ ios, onClose }: { ios: boolean; onClose: () => void }) {
         {ios ? (
           <>
             <ol className="mt-4 space-y-2 text-start text-sm text-text">
-              <li className="flex items-center gap-2 rounded-xl bg-surface-alt px-3 py-2.5">
+              <li className="flex items-center gap-2 rounded-md bg-surface-alt px-3 py-2.5">
                 <Share size={18} className="shrink-0 text-primary" aria-hidden />
                 اضغط زر المشاركة في Safari أسفل الشاشة.
               </li>
-              <li className="flex items-center gap-2 rounded-xl bg-surface-alt px-3 py-2.5">
+              <li className="flex items-center gap-2 rounded-md bg-surface-alt px-3 py-2.5">
                 <SquarePlus size={18} className="shrink-0 text-primary" aria-hidden />
                 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».
               </li>

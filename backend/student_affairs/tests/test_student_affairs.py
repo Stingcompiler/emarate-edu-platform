@@ -206,3 +206,19 @@ def test_only_an_unpublished_draft_is_deleted(api, affairs, classroom):
     url = f"/api/v1/regulations/{published['public_id']}"
     api(affairs).post(f"{url}/publish")
     assert api(affairs).delete(url).status_code == 409
+
+
+def test_a_decision_ends_after_it_starts(api, affairs, classroom):
+    """Review 2026-12-16 (BUSINESS_LOGIC.md, untested rule): effective_to before effective_from
+    is refused; the same day, or no end, is accepted."""
+    body = {
+        "student_record": str(classroom.record.public_id),
+        "kind": "conduct",
+        "title": "مخالفة",
+        "description": "تفاصيل",
+    }
+    url = f"/api/v1/cases/{api(affairs).post('/api/v1/cases', body).data['public_id']}"
+    decide = lambda **dates: api(affairs).post(f"{url}/decide", {"decision": "إنذار", **dates})  # noqa: E731
+    wrong = decide(effective_from="2026-10-10", effective_to="2026-10-01")
+    assert wrong.status_code == 400 and "effective_to" in str(wrong.data)
+    assert decide(effective_from="2026-10-10", effective_to="2026-10-10").status_code == 200

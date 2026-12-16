@@ -112,8 +112,9 @@ export function Registrars() {
                     {r.department_name}
                     <button
                       type="button"
-                      className="tap-44 -me-1 grid size-5 place-items-center rounded-full hover:bg-surface"
+                      className="tap-44 -me-1 grid size-5 place-items-center rounded-full hover:bg-surface disabled:opacity-60"
                       aria-label={`فك الربط بـ${r.department_name}`}
+                      disabled={unlink.isPending}
                       onClick={async () =>
                         (await confirm({
                           title: `فك ربط ${u.full_name_ar} بـ${r.department_name}؟`,
@@ -132,6 +133,7 @@ export function Registrars() {
                 <Select
                   aria-label="ربط بقسم"
                   value=""
+                  disabled={link.isPending}
                   onChange={(e) =>
                     e.target.value &&
                     link.mutate({ user: u.public_id, department: Number(e.target.value) })

@@ -667,7 +667,7 @@ function QuestionText({ text }: { text: string }) {
             dir="ltr"
             tabIndex={0}
             aria-label="كود"
-            className="overflow-x-auto rounded-xl bg-navy-800 p-4 font-mono text-sm leading-relaxed text-navy-50"
+            className="overflow-x-auto rounded-md bg-navy-800 p-4 font-mono text-sm leading-relaxed text-navy-50"
           >
             {part.value}
           </pre>
@@ -718,7 +718,7 @@ function AnswerInput({
   onChange: (v: AnswerValue) => void;
 }) {
   const card = (active: boolean) =>
-    `flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-3 text-start transition-colors ${active ? "border-primary bg-primary-soft" : "border-border-soft bg-surface hover:bg-surface-alt"}`;
+    `flex min-h-14 w-full items-center gap-3 rounded-md border px-4 py-3 text-start transition-colors ${active ? "border-primary bg-primary-soft" : "border-border-soft bg-surface hover:bg-surface-alt"}`;
   if (question.type === "single" || question.type === "multiple") {
     const multiple = question.type === "multiple";
     const picked = multiple ? ((value as number[] | null) ?? []) : value;
@@ -796,7 +796,7 @@ function AnswerInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder="اكتب الكلمة الناقصة"
         aria-label="اكتب الكلمة الناقصة"
-        className="mt-5 block min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-text"
+        className="mt-5 block min-h-12 w-full rounded-md border border-border bg-surface px-4 text-base text-text"
       />
     );
   }
@@ -808,7 +808,7 @@ function AnswerInput({
       placeholder="اكتب إجابتك"
       aria-label="اكتب إجابتك"
       maxLength={question.type === "essay" ? 10000 : 1000}
-      className="mt-5 block min-h-44 w-full resize-y rounded-xl border border-border bg-surface p-4 text-base leading-relaxed text-text"
+      className="mt-5 block min-h-44 w-full resize-y rounded-md border border-border bg-surface p-4 text-base leading-relaxed text-text"
     />
   );
 }

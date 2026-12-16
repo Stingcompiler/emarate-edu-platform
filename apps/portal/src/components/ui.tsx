@@ -113,7 +113,7 @@ export function Field({
       <input
         {...props}
         aria-invalid={error ? true : undefined}
-        className="mt-0.5 block w-full bg-transparent text-base text-text outline-none placeholder:text-n500"
+        className="mt-0.5 block w-full bg-transparent text-base text-text outline-none placeholder:text-text-muted"
       />
       {hint && !error && <span className="mt-1 block text-xs text-text-muted">{hint}</span>}
       {error && <span className="mt-1 block text-xs text-danger-strong">{error}</span>}
@@ -401,7 +401,7 @@ export function PasswordField({
         <input
           {...props}
           type={shown ? "text" : "password"}
-          className="block min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-n500"
+          className="block min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-muted"
         />
         <button
           type="button"

@@ -51,7 +51,8 @@ def normalize_phone(raw: str) -> str | None:
 
 
 def _reference() -> str:
-    return f"INQ-{timezone.now():%y}-{secrets.token_hex(3).upper()}"
+    # The college's year (Khartoum), not UTC's (review 2026-12-16 L3-002).
+    return f"INQ-{timezone.localtime():%y}-{secrets.token_hex(3).upper()}"
 
 
 def handlers_q(inquiry_type: str, department_id: int | None) -> Q:
@@ -190,9 +191,9 @@ def reply(
             if inquiry.status == Inquiry.Status.NEW:
                 _set_status(meta, inquiry, Inquiry.Status.IN_PROGRESS)
             inquiry.save()
-            from notifications.tasks import deliver_outbox
+            from notifications.services import deliver_outbox_after_commit
 
-            transaction.on_commit(lambda: deliver_outbox.delay())
+            deliver_outbox_after_commit()
         record(meta, f"inquiry.{channel}", inquiry, department_id=inquiry.department_id)
     return message
 

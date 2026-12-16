@@ -84,7 +84,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
           role="menu"
           aria-label="المظهر"
           onKeyDown={(event) => arrowTo(event, '[role="menuitemradio"]')}
-          className="absolute end-0 top-full z-50 mt-1 w-40 rounded-xl border border-border-soft bg-surface p-1 text-text shadow-md"
+          className="absolute end-0 top-full z-50 mt-1 w-40 rounded-md border border-border-soft bg-surface p-1 text-text shadow-md"
         >
           {MODES.map(({ key, label, icon: ItemIcon }) => (
             <button

@@ -45,7 +45,7 @@ export function InstallHint() {
         type="button"
         aria-label="إخفاء"
         onClick={close}
-        className="grid size-8 place-items-center rounded-full hover:bg-white/50"
+        className="tap-44 grid size-8 place-items-center rounded-full hover:bg-white/50"
       >
         <X size={16} aria-hidden />
       </button>

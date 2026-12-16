@@ -20,6 +20,12 @@ def fan_out(notification_id: int) -> int:
 
 
 @shared_task
+def redeliver_lost_fan_outs() -> int:
+    """Beat, every 10 minutes: notifications whose fan-out task was lost (services)."""
+    return services.redeliver_lost_fan_outs()
+
+
+@shared_task
 def send_push(subscription_id: int, notification_id: int) -> bool:
     subscription = PushSubscription.objects.filter(pk=subscription_id).first()
     notification = Notification.objects.filter(pk=notification_id).first()

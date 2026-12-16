@@ -519,7 +519,7 @@ function FileRestoreDialog({ onClose }: { onClose: () => void }) {
         تُستبدل بيانات هذه المنصة كلها بما في الملف. <b>الحساب الذي تعمل به الآن يزول معها</b>: ادخل
         بعد الاستعادة بحسابك في النسخة.
       </Notice>
-      <label className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border px-4 py-2.5 text-sm focus-within:shadow-[0_0_0_2px_var(--focus-ring)]">
+      <label className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-4 py-2.5 text-sm focus-within:shadow-[0_0_0_2px_var(--focus-ring)]">
         <FileUp size={18} aria-hidden className="shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <b className="block">ملف النسخة</b>
