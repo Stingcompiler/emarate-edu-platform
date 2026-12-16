@@ -1,0 +1,9 @@
+[Unit]
+Description=ECST site rebuild hook request
+
+[Service]
+User=ecst
+Group=ecst
+ExecStart=/opt/ecst/bin/rebuild-hook
+StandardInput=socket
+StandardOutput=socket

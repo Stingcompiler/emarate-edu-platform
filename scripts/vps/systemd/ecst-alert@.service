@@ -1,0 +1,10 @@
+[Unit]
+Description=ECST operator alert for %i (manage.py notify_ops)
+
+[Service]
+Type=oneshot
+User=ecst
+Group=ecst
+WorkingDirectory=/opt/ecst/app/backend
+EnvironmentFile=/opt/ecst/env
+ExecStart=/opt/ecst/venv/bin/python manage.py notify_ops --unit %i --detail "systemd reported the unit as failed"
