@@ -55,11 +55,13 @@ class _GuardedCache:
         return call
 
 
-def _log_once(kind: str, message: str, *args) -> None:
+def _time_to_warn(kind: str) -> bool:
+    """One log line a minute per kind and process, not one per request of an outage."""
     now = time.monotonic()
-    if now - _last_warning.get(kind, -WARN_EVERY) >= WARN_EVERY:
-        _last_warning[kind] = now
-        logger.warning(message, *args)
+    if now - _last_warning.get(kind, -WARN_EVERY) < WARN_EVERY:
+        return False
+    _last_warning[kind] = now
+    return True
 
 
 class CacheDownMixin:
@@ -72,17 +74,16 @@ class CacheDownMixin:
         except _CacheDown as exc:
             reason = exc.__cause__
             if request.method in SAFE_METHODS and self.scope not in CLOSED_SCOPES:
-                _log_once(
-                    "open",
-                    "Throttle cache unavailable (%r): reads are served without a limit.",
-                    reason,
-                )
+                if _time_to_warn("open"):
+                    logger.warning(
+                        "Throttle cache unavailable (%r): reads are served without a limit.",
+                        reason,
+                    )
                 return True
-            _log_once(
-                "closed",
-                "Throttle cache unavailable (%r): sign-in and writes answer 503.",
-                reason,
-            )
+            if _time_to_warn("closed"):
+                logger.warning(
+                    "Throttle cache unavailable (%r): sign-in and writes answer 503.", reason
+                )
             raise ServiceBusy from exc
 
 
