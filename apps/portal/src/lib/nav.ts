@@ -57,7 +57,6 @@ const SENDERS = [
   "teacher",
   "ta",
   "site_manager",
-  "events_manager",
 ];
 
 export function canCompose(me: Me | null | undefined): boolean {
@@ -142,7 +141,6 @@ const COLLEGE_ROLES = [
   "student_affairs",
   "hr",
   "site_manager",
-  "events_manager",
 ];
 
 export function navFor(me: Me | null | undefined, unread: number): NavItem[] {

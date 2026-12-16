@@ -60,12 +60,6 @@ def _college_grant(roles, scope: str, audience: str) -> bool:
     if college and Role.SITE_MANAGER in roles:
         return True
     if (
-        college
-        and Role.EVENTS_MANAGER in roles
-        and audience in (A.Audience.PUBLIC, A.Audience.ALL_INTERNAL)
-    ):
-        return True
-    if (
         Role.HEAD_REGISTRAR in roles
         and audience == A.Audience.STUDENTS
         and scope != A.Scope.OFFERING
@@ -87,8 +81,8 @@ def may_announce(user, scope: str, scope_id: int | None, audience: str) -> bool:
 
 def _college_owner(user, announcement) -> bool:
     """What a college-wide role may change or delete of someone else's announcement (review
-    2026-11): the system admin anything; the site manager the college's; the events manager
-    only one about an event (docs/03 §3.13); the head registrar and academic affairs only
+    2026-11): the system admin anything; the site manager the college's (the events manager
+    was folded into it, owner 2026-12-16); the head registrar and academic affairs only
     their own — addressing an audience never made every author's announcement theirs."""
     roles = rbac.roles_of(user)
     scope, audience = announcement.scope, announcement.audience
@@ -97,13 +91,6 @@ def _college_owner(user, announcement) -> bool:
     if scope == A.Scope.COLLEGE and Role.SITE_MANAGER in roles:
         return True
     own = announcement.created_by_id == user.pk
-    if (
-        Role.EVENTS_MANAGER in roles
-        and scope == A.Scope.COLLEGE
-        and audience in (A.Audience.PUBLIC, A.Audience.ALL_INTERNAL)
-        and (own or announcement.event_id is not None)
-    ):
-        return True
     return own and _college_grant(roles, scope, audience)
 
 

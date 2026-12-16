@@ -55,5 +55,5 @@ def test_each_role_reads_its_own_field_of_work(api, make_user, it_dept, ba_dept)
     # Unchanged: the system admin sees all of it, the department manager its department.
     assert len(seen(make_user(Role.SYSTEM_ADMIN))) == 11
     assert {d for _, d in seen(make_user(Role.DEPARTMENT_MANAGER, department=it_dept))} == {it}
-    for role in (Role.TEACHER, Role.HR, Role.EVENTS_MANAGER, Role.STUDENT):
+    for role in (Role.TEACHER, Role.HR, Role.STUDENT):
         assert api(make_user(role)).get(URL).status_code == 403, role

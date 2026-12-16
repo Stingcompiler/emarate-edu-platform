@@ -119,34 +119,15 @@ class PageViewSet(_Managed):
 
 @extend_schema(tags=["content"])
 class NewsViewSet(_Managed):
-    """The site team manages all news; the events manager the news linked to an event only
-    (docs/03 §3.13 «خبر مرتبط»; review 2026-10-25 decisions, item 5)."""
+    """The site team's news (the events manager, who wrote only news linked to an event, was
+    folded into the site manager: owner, 2026-12-16)."""
 
     serializer_class = NewsSerializer
+    queryset = News.objects.select_related("cover", "event")
     capability_name = "news.manage"
     audit_name = "news"
     filterset_fields = ["status", "event"]
     search_fields = ["title", "slug"]
-
-    def _all_news(self) -> bool:
-        return rbac.can(self.request.user, "content.manage")
-
-    def get_queryset(self):
-        queryset = News.objects.select_related("cover", "event")
-        return queryset if self._all_news() else queryset.filter(event__isnull=False)
-
-    def _require_event(self, serializer):
-        event = serializer.validated_data.get("event", getattr(serializer.instance, "event", None))
-        if event is None and not self._all_news():
-            raise ValidationError({"event": [gettext("Choose the event this news is about.")]})
-
-    def perform_create(self, serializer):
-        self._require_event(serializer)
-        super().perform_create(serializer)
-
-    def perform_update(self, serializer):
-        self._require_event(serializer)
-        super().perform_update(serializer)
 
 
 @extend_schema(tags=["content"])
@@ -186,15 +167,7 @@ class MediaAssetViewSet(
         asset = serializer.save(uploaded_by=self.request.user, size=upload.size)
         record(_meta(self.request), "media.upload", asset)
 
-    def _owned(self, asset):
-        # The library is the site manager's (docs/03 §3.12); the events manager uploads
-        # pictures for events and changes or removes only those (review 2026-11).
-        user = self.request.user
-        if asset.uploaded_by_id != user.pk and not rbac.can(user, "content.manage"):
-            raise PermissionDenied(gettext("Only the site team changes this picture."))
-
     def perform_update(self, serializer):
-        self._owned(serializer.instance)
         asset = serializer.save()
         record(_meta(self.request), "media.update", asset)
 
@@ -205,7 +178,6 @@ class MediaAssetViewSet(
         return Response(MediaAssetSerializer(self.get_object(), context={"request": request}).data)
 
     def perform_destroy(self, instance):
-        self._owned(instance)
         site = SiteSettings.load()
         from .models import StaffEntry
 

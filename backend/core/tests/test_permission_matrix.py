@@ -233,14 +233,15 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
         frozenset({R.SYSTEM_ADMIN, R.ACADEMIC_AFFAIRS, R.HEAD_REGISTRAR}),
         frozenset(),
     ),
+    # The site manager granted only the events manager, folded into it (owner, 2026-12-16).
     "role-assignment-list": (
         "/api/v1/role-assignments",
-        frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR, R.ACADEMIC_AFFAIRS, R.SITE_MANAGER}),
+        frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR, R.ACADEMIC_AFFAIRS}),
         frozenset(),
     ),
     "role-assignment-counts": (
         "/api/v1/role-assignments/counts",
-        frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR, R.ACADEMIC_AFFAIRS, R.SITE_MANAGER}),
+        frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR, R.ACADEMIC_AFFAIRS}),
         frozenset(),
     ),
     "registration-request-list": ("/api/v1/registration-requests", ENROLLMENT, frozenset()),
@@ -351,10 +352,9 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
         frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
         frozenset(),
     ),
-    # The events manager reads the news linked to its events only (docs/03 §3.13; content tests).
     "news-list": (
         "/api/v1/content/news",
-        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.EVENTS_MANAGER}),
+        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
         frozenset(),
     ),
     "redirect-list": (
@@ -386,12 +386,12 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     ),
     "event-list": (
         "/api/v1/content/events",
-        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.EVENTS_MANAGER}),
+        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
         frozenset(),
     ),
     "media-list": (
         "/api/v1/content/media",
-        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.EVENTS_MANAGER}),
+        frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
         frozenset(),
     ),
     # Admissions (the world's application is for an IT program)
@@ -1052,7 +1052,8 @@ def test_system_settings_are_admin_only(api, users):
         (R.ACADEMIC_AFFAIRS, R.DEPARTMENT_MANAGER, True, 201),
         (R.ACADEMIC_AFFAIRS, R.TEACHER, False, 201),
         (R.ACADEMIC_AFFAIRS, R.SYSTEM_ADMIN, False, 403),
-        (R.SITE_MANAGER, R.EVENTS_MANAGER, False, 201),
+        # The site manager granted only the events manager, folded into it (owner, 2026-12-16).
+        (R.SITE_MANAGER, R.HR, False, 403),
         (R.DEPARTMENT_MANAGER, R.TEACHER, False, 403),
         (R.SYSTEM_ADMIN, R.HR, False, 201),
         (R.SYSTEM_ADMIN, R.STUDENT, False, 400),

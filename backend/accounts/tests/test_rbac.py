@@ -64,7 +64,7 @@ def test_appointment_rules(make_user, it_dept):
         Role.TEACHER,
         Role.TA,
     }
-    assert rbac.grantable_roles(make_user(Role.SITE_MANAGER)) == {Role.EVENTS_MANAGER}
+    assert rbac.grantable_roles(make_user(Role.SITE_MANAGER)) == set()
     assert (
         rbac.grantable_roles(make_user(Role.DEPARTMENT_MANAGER, department=it_dept)) == frozenset()
     )

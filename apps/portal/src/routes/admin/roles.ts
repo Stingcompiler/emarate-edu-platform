@@ -14,7 +14,6 @@ export const ROLE_LABEL: Record<string, string> = {
   ta: "معيد",
   hr: "الموارد البشرية",
   site_manager: "مدير الموقع",
-  events_manager: "مدير الفعاليات",
   student: "طالب",
 };
 /** Roles whose assignment names a department (docs/03 §2) — mirrors rbac.DEPARTMENT_SCOPED_ROLES.
@@ -34,7 +33,6 @@ export const PROGRAM_ROLES = new Set(["program_manager", "program_supervisor"]);
 export const ROLE_ORDER = [
   "ta",
   "teacher",
-  "events_manager",
   "site_manager",
   "hr",
   "registrar",

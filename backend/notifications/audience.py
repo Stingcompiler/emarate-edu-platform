@@ -153,7 +153,7 @@ def is_allowed(sender, audience: dict) -> bool:
         return True
     departments = _departments_of(audience)
 
-    if roles & {Role.SITE_MANAGER, Role.EVENTS_MANAGER} and kind == "college":
+    if Role.SITE_MANAGER in roles and kind == "college":
         return True
     # Head registrar: students by group; student affairs: also individual students.
     if (
@@ -287,7 +287,7 @@ def options(sender) -> list[dict]:
         if count or keep_empty:
             found.append({"group": group, "label": label, "audience": clean, "count": count})
 
-    if roles & {Role.SYSTEM_ADMIN, Role.SYSTEM_SUPERVISOR, Role.SITE_MANAGER, Role.EVENTS_MANAGER}:
+    if roles & {Role.SYSTEM_ADMIN, Role.SYSTEM_SUPERVISOR, Role.SITE_MANAGER}:
         add("college", "كل مستخدمي الكلية", {"type": "college", "members": "all"})
     if roles & {
         Role.SYSTEM_ADMIN,

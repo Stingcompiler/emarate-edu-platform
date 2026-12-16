@@ -18,7 +18,6 @@ const ACCOUNTS = [
   "student.affairs@demo.ecst.test",
   "hr@demo.ecst.test",
   "site@demo.ecst.test",
-  "events@demo.ecst.test",
   "admin@demo.ecst.test",
 ];
 

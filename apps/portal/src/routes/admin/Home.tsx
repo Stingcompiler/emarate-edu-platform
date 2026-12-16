@@ -41,7 +41,6 @@ const GROUPS: { label: string; roles: string[] }[] = [
       "student_affairs",
       "hr",
       "site_manager",
-      "events_manager",
     ],
   },
 ];

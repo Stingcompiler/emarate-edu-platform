@@ -43,9 +43,7 @@ def test_pages_are_sanitized_and_public_when_published(api, site, make_user):
         ],
     }
     assert (
-        api(make_user(Role.EVENTS_MANAGER))
-        .post("/api/v1/content/pages", body, format="json")
-        .status_code
+        api(make_user(Role.TEACHER)).post("/api/v1/content/pages", body, format="json").status_code
         == 403
     )
     page = api(site).post("/api/v1/content/pages", body, format="json")
@@ -128,7 +126,8 @@ def test_announcement_scopes_and_feed(api, classroom, make_user, it_dept, ba_dep
 
 
 def test_events_media_menus_redirects_settings(api, site, make_user, settings):
-    events = make_user(Role.EVENTS_MANAGER)
+    # The site manager runs the events too (the events manager was folded into it, 2026-12-16).
+    events = site
     cover = api(events).post(
         "/api/v1/content/media", {"file": _png(), "alt_ar": "غلاف"}, format="multipart"
     )
@@ -165,12 +164,12 @@ def test_events_media_menus_redirects_settings(api, site, make_user, settings):
         "status": "published",
     }
     assert api(events).post("/api/v1/content/events", event, format="json").status_code == 201
-    # News only about an event (docs/03 §3.13; test_events_manager_writes_linked_news_only).
+    # News need not be about an event (the events-only rule went with the events manager).
     assert (
         api(events)
         .post("/api/v1/content/news", {"slug": "n", "title": "t", "body": "b"}, format="json")
         .status_code
-        == 400
+        == 201
     )
     listed = api().get("/api/public/events").data
     assert listed[0]["slug"] == "open-day" and listed[0]["cover_url"]
@@ -263,7 +262,7 @@ def test_public_events_keep_past_ones_reachable(api, make_user):
 
     from content.models import Event
 
-    host = make_user(Role.EVENTS_MANAGER)
+    host = make_user(Role.SITE_MANAGER)
     now = timezone.now()
     for slug, days in (("soon", 5), ("done", -5)):
         Event.objects.create(
@@ -488,8 +487,8 @@ def test_image_layout_is_chosen_by_the_page_editors(api, site, make_user):
     assert api(site).patch(url, {"image_layout": "mosaic"}, format="json").status_code == 400
     admin = make_user(Role.SYSTEM_ADMIN)
     assert api(admin).patch(url, {"image_layout": "single"}, format="json").status_code == 200
-    events = make_user(Role.EVENTS_MANAGER)
-    assert api(events).patch(url, {"image_layout": "grid"}, format="json").status_code == 403
+    teacher = make_user(Role.TEACHER)
+    assert api(teacher).patch(url, {"image_layout": "grid"}, format="json").status_code == 403
     # The gallery's system draft starts as a grid.
     assert Page.objects.get(slug="gallery").image_layout == "grid"
 
@@ -557,13 +556,12 @@ def test_two_roles_do_not_add_up_to_a_delete_neither_has(api, make_user, it_dept
         assert api(user).delete(f"{A}/{made.data['public_id']}").status_code == 204
 
 
-def test_events_manager_writes_linked_news_only(api, make_user, site):
-    """docs/03 §3.13: the events manager writes news about its events («خبر مرتبط»), not the
-    college's other news (review 2026-10-25 decisions, item 5)."""
-    events = make_user(Role.EVENTS_MANAGER)
+def test_the_site_manager_writes_news_with_or_without_an_event(api, site):
+    """The events manager, who wrote only news about its events (docs/03 §3.13), was folded
+    into the site manager (owner, 2026-12-16): the site manager links news to an event or not."""
     now = timezone.now()
     made = (
-        api(events)
+        api(site)
         .post(
             "/api/v1/content/events",
             {
@@ -579,16 +577,12 @@ def test_events_manager_writes_linked_news_only(api, make_user, site):
     )
     news = "/api/v1/content/news"
     body = {"slug": "about-graduation", "title": "عن الحفل", "body": "<p>تفاصيل</p>"}
-    assert api(events).post(news, body, format="json").status_code == 400
-    linked = api(events).post(news, {**body, "event": made["public_id"]}, format="json")
+    linked = api(site).post(news, {**body, "event": made["public_id"]}, format="json")
     assert linked.status_code == 201, linked.data
     assert linked.data["event_title"] == "حفل التخرج"
-    unlinked = api(site).post(news, {**body, "slug": "college-news"}, format="json").data
-    assert [n["slug"] for n in api(events).get(news).data["results"]] == ["about-graduation"]
-    assert api(events).get(f"{news}/{unlinked['public_id']}").status_code == 404
+    assert api(site).post(news, {**body, "slug": "college-news"}, format="json").status_code == 201
     own = f"{news}/{linked.data['public_id']}"
-    assert api(events).patch(own, {"event": None}, format="json").status_code == 400
-    assert api(events).patch(own, {"title": "تحديث"}, format="json").status_code == 200
+    assert api(site).patch(own, {"event": None}, format="json").status_code == 200
     assert api(site).get(news).data["count"] == 2
 
 

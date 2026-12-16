@@ -19,7 +19,7 @@ test("an event published in the portal reaches the site, and leaves it as a draf
   const slug = `cyber-${stamp}`;
   const starts = new Date(Date.now() + 10 * 86_400_000);
 
-  await signIn(page, "events@demo.ecst.test");
+  await signIn(page, "site@demo.ecst.test"); // runs the events too (owner, 2026-12-16)
   await page.goto("/events/new");
   await page.getByLabel("العنوان", { exact: true }).fill(title);
   await page.getByRole("textbox", { name: /^الرابط/ }).fill(slug);

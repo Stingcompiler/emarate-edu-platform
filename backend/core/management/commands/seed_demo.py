@@ -139,7 +139,6 @@ STAFF = [
     (Role.TA, "ta", "م. ياسر عبد الباقي"),
     (Role.HR, "hr", "أ. رشا المكي"),
     (Role.SITE_MANAGER, "site", "أ. طارق حمدان"),
-    (Role.EVENTS_MANAGER, "events", "أ. آمنة الصادق"),
 ]
 
 FIRST = ["أحمد", "محمد", "سارة", "مريم", "عمر", "فاطمة", "خالد", "آمنة", "يوسف", "هبة"]
@@ -738,7 +737,7 @@ class Command(BaseCommand):
                 "ends_at": at(-20, 13),
                 "location": "القاعة الكبرى",
                 "status": "published",
-                "created_by": users[Role.EVENTS_MANAGER],
+                "created_by": users[Role.SITE_MANAGER],
             },
         )
         Event.objects.get_or_create(
@@ -750,7 +749,7 @@ class Command(BaseCommand):
                 "ends_at": at(10, 15),
                 "location": "القاعة الكبرى",
                 "status": "published",
-                "created_by": users[Role.EVENTS_MANAGER],
+                "created_by": users[Role.SITE_MANAGER],
             },
         )
         if not Inquiry.objects.exists():
