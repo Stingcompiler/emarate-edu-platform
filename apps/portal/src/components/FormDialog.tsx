@@ -62,14 +62,14 @@ export function FormDialog({
         <div className="mt-3 space-y-3">{children}</div>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {cancel && (
-            <Button variant="secondary" className="min-h-11 px-5" onClick={onClose}>
+            <Button variant="secondary" className="px-5" onClick={onClose}>
               إلغاء
             </Button>
           )}
           <Button
             type="submit"
             variant={tone === "danger" ? "danger" : "primary"}
-            className="min-h-11 px-5"
+            className="px-5"
             aria-busy={busy}
           >
             {submit}

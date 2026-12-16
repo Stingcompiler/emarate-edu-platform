@@ -13,7 +13,7 @@ export function NoAccess() {
           إن كنت تحتاجها في عملك فاطلبها من مدير النظام.
           <div className="mt-4">
             <Link to="/">
-              <Button className="min-h-11 px-4">العودة إلى الرئيسية</Button>
+              <Button>العودة إلى الرئيسية</Button>
             </Link>
           </div>
         </EmptyState>

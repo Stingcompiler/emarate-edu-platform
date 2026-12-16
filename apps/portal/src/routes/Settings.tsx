@@ -951,7 +951,7 @@ function MyName() {
       <div className="flex flex-wrap gap-2 px-4">
         <Button
           type="submit"
-          className="min-h-11 px-5"
+          className="px-5"
           disabled={!draft.ar.trim() || !changed || save.isPending}
           why={!draft.ar.trim() ? "اكتب اسمك بالعربية" : !changed ? "لم يتغير شيء" : undefined}
         >
@@ -960,7 +960,7 @@ function MyName() {
         <Button
           type="button"
           variant="secondary"
-          className="min-h-11 px-5"
+          className="px-5"
           onClick={() => {
             setDraft(null);
             save.reset();

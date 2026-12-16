@@ -107,7 +107,7 @@ export function Redirects() {
             </label>
             <Button
               type="submit"
-              className="min-h-11 w-full lg:w-auto"
+              className="w-full lg:w-auto"
               disabled={!from || !to || add.isPending}
             >
               + تحويل

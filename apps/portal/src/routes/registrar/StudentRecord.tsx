@@ -64,7 +64,7 @@ export function StudentRecord() {
       back={{ label: "سجل الطلاب", to: "/students" }}
       titleAction={
         s && can(me.data, "records.delete_all") ? (
-          <Button variant="danger" className="min-h-10 px-3" onClick={() => setDeleting(true)}>
+          <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>
             <Trash2 size={16} aria-hidden />
             حذف الطالب
           </Button>

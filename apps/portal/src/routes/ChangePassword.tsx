@@ -96,7 +96,7 @@ export function ChangePassword() {
         {error && <Notice>{error}</Notice>}
         <Button
           type="submit"
-          className="min-h-11 w-full"
+          className="w-full"
           disabled={busy || !current || !rules.every((r) => r.ok)}
           why="أدخل كلمتك الحالية وأكمل شروط الكلمة الجديدة"
         >

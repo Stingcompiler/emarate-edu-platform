@@ -92,13 +92,13 @@ export function SemesterDialog({
           {save.isError && <Notice>{problemMessage(save.error)}</Notice>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {mode === "change" ? (
-              <Button variant="secondary" className="min-h-11 px-5" onClick={close}>
+              <Button variant="secondary" className="px-5" onClick={close}>
                 إلغاء
               </Button>
             ) : (
               <Button
                 variant="secondary"
-                className="min-h-11 px-5"
+                className="px-5"
                 onClick={async () => {
                   await signOut();
                   window.location.assign("/login");
@@ -107,7 +107,7 @@ export function SemesterDialog({
                 تسجيل الخروج
               </Button>
             )}
-            <Button type="submit" className="min-h-11 px-5" aria-busy={save.isPending}>
+            <Button type="submit" className="px-5" aria-busy={save.isPending}>
               {mode === "first" ? "حفظ فصلي" : "تبديل الفصل"}
             </Button>
           </div>

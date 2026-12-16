@@ -220,8 +220,8 @@ export function Cycles() {
               />
               <span className="ms-auto flex flex-wrap gap-2">
                 <Button
+                  size="sm"
                   variant="secondary"
-                  className="min-h-10 px-3 sm:min-h-9"
                   aria-expanded={editing}
                   onClick={() => setEditing(!editing)}
                 >
@@ -230,8 +230,9 @@ export function Cycles() {
                 </Button>
                 {deletes && (
                   <Button
+                    size="sm"
                     variant="ghost"
-                    className="min-h-10 px-3 text-danger-strong sm:min-h-9"
+                    className="text-danger-strong"
                     disabled={applied > 0 || removeCycle.isPending}
                     why={applied > 0 ? "في الدورة طلبات؛ أوقفها من «تعديل» بدل حذفها" : undefined}
                     onClick={async () => {
@@ -348,8 +349,8 @@ export function Cycles() {
                 {/* Top-aligned beside the name: centred, it sat over the seats percentage. */}
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <Button
+                    size="sm"
                     variant={i.is_open ? "secondary" : "primary"}
-                    className="min-h-10 px-3 sm:min-h-9"
                     disabled={toggle.isPending}
                     onClick={() => toggle.mutate({ id: i.id, is_open: !i.is_open })}
                   >
@@ -358,8 +359,9 @@ export function Cycles() {
                   {/* A programme added by mistake leaves the cycle while no one has applied. */}
                   {deletes && !i.applications_count && (
                     <Button
+                      size="sm"
                       variant="ghost"
-                      className="min-h-10 px-2 text-xs text-danger-strong sm:min-h-8"
+                      className="text-xs text-danger-strong"
                       disabled={removeIntake.isPending}
                       onClick={async () => {
                         if (

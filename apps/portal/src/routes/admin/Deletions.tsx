@@ -157,7 +157,7 @@ export function Deletions() {
                 {r.state === "pending" && !r.is_mine && RECORDS.has(r.kind) && decidesRecords && (
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-border-soft pt-3">
                     <Button
-                      className="min-h-10"
+                      size="sm"
                       onClick={() =>
                         setApproving({ id: r.id, kind: r.kind, ids: (r.targets ?? []).map(String) })
                       }
@@ -166,8 +166,8 @@ export function Deletions() {
                       موافقة وحذف
                     </Button>
                     <Button
+                      size="sm"
                       variant="secondary"
-                      className="min-h-10"
                       onClick={() => {
                         setNote("");
                         setRejecting(r.id);
@@ -181,7 +181,7 @@ export function Deletions() {
                 {r.state === "pending" && !r.is_mine && !RECORDS.has(r.kind) && (
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-border-soft pt-3">
                     <Button
-                      className="min-h-10"
+                      size="sm"
                       disabled={decide.isPending}
                       onClick={async () => {
                         if (
@@ -201,8 +201,8 @@ export function Deletions() {
                       موافقة وحذف
                     </Button>
                     <Button
+                      size="sm"
                       variant="secondary"
-                      className="min-h-10"
                       disabled={decide.isPending}
                       onClick={() => decide.mutate({ id: r.id, approve: false })}
                     >

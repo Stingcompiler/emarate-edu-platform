@@ -238,26 +238,22 @@ export function AdminUsers() {
               <Card className="mt-3 flex flex-wrap items-center gap-2 p-3 text-sm">
                 <span className="font-semibold">{num(picked.size)} محددة</span>
                 <Button
+                  size="sm"
                   variant="danger"
-                  className="min-h-10 px-4"
                   onClick={() => askBulk(false)}
                   disabled={bulk.isPending}
                 >
                   تعطيل
                 </Button>
                 <Button
+                  size="sm"
                   variant="secondary"
-                  className="min-h-10 px-4"
                   onClick={() => askBulk(true)}
                   disabled={bulk.isPending}
                 >
                   تفعيل
                 </Button>
-                <Button
-                  variant="ghost"
-                  className="min-h-10 px-3"
-                  onClick={() => setPicked(new Set())}
-                >
+                <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
                   إلغاء التحديد
                 </Button>
               </Card>

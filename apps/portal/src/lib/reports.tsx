@@ -202,11 +202,11 @@ export function ExportBar({ onCsv, snapshot }: { onCsv?: () => void; snapshot: S
   return (
     <div className="flex flex-wrap items-center gap-2">
       {onCsv && (
-        <Button variant="secondary" className="min-h-9 px-3" onClick={onCsv}>
+        <Button size="sm" variant="secondary" onClick={onCsv}>
           <FileDown size={16} aria-hidden /> CSV
         </Button>
       )}
-      <Button className="min-h-9 px-3" onClick={() => freeze.mutate()} disabled={freeze.isPending}>
+      <Button size="sm" onClick={() => freeze.mutate()} disabled={freeze.isPending}>
         <Printer size={16} aria-hidden /> تصدير PDF
       </Button>
       {freeze.isError && <Notice>{problemMessage(freeze.error)}</Notice>}

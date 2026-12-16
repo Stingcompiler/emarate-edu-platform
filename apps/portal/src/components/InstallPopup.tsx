@@ -75,18 +75,18 @@ function Panel({ ios, onClose }: { ios: boolean; onClose: () => void }) {
                 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».
               </li>
             </ol>
-            <Button className="mt-5 min-h-11 w-full" onClick={onClose}>
+            <Button className="mt-5 w-full" onClick={onClose}>
               حسنًا
             </Button>
           </>
         ) : (
           // Like FormDialog: on a phone the action on top, on a wide screen side by side.
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="secondary" className="min-h-11 flex-1" onClick={onClose}>
+            <Button variant="secondary" className="flex-1" onClick={onClose}>
               ليس الآن
             </Button>
             <Button
-              className="min-h-11 flex-1"
+              className="flex-1"
               onClick={() => {
                 void install();
                 onClose();

@@ -65,15 +65,16 @@ export function Assignment() {
         staff ? (
           <span className="flex flex-wrap items-center gap-2">
             <Link to={`/assignments/${id}/edit`}>
-              <Button variant="secondary" className="min-h-9 whitespace-nowrap px-3">
+              <Button size="sm" variant="secondary" className="whitespace-nowrap">
                 <Pencil size={16} aria-hidden />
                 تعديل
               </Button>
             </Link>
             {a?.can?.delete && (
               <Button
+                size="sm"
                 variant="secondary"
-                className="min-h-9 whitespace-nowrap px-3 text-danger-strong"
+                className="whitespace-nowrap text-danger-strong"
                 disabled={remove.isPending}
                 onClick={async () => {
                   if (

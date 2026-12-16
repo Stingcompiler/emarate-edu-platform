@@ -388,7 +388,6 @@ export function PageEditor() {
                 <>
                   <Button
                     variant="secondary"
-                    className="min-h-11"
                     onClick={async () =>
                       (await confirm({
                         title: "إلغاء نشر الصفحة؟",
@@ -401,7 +400,7 @@ export function PageEditor() {
                     إلغاء النشر
                   </Button>
                   <Button
-                    className="min-h-11 flex-1"
+                    className="flex-1"
                     onClick={() => save.mutate("published")}
                     disabled={!slug || !title || save.isPending}
                   >
@@ -412,14 +411,13 @@ export function PageEditor() {
                 <>
                   <Button
                     variant="secondary"
-                    className="min-h-11"
                     onClick={() => save.mutate("draft")}
                     disabled={!slug || !title || save.isPending}
                   >
                     حفظ مسودة
                   </Button>
                   <Button
-                    className="min-h-11 flex-1"
+                    className="flex-1"
                     onClick={() => save.mutate("published")}
                     disabled={!slug || !title || save.isPending}
                   >

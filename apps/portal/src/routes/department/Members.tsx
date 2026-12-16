@@ -191,7 +191,7 @@ export function Members() {
               )}
               <div className="flex flex-wrap gap-2 pt-2">
                 <Link to={`/hr/teachers/${selected.user.public_id}`}>
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     تقرير الأداء
                   </Button>
                 </Link>
@@ -204,8 +204,9 @@ export function Members() {
                   </span>
                   {can(me.data, "membership.remove") && (
                     <Button
+                      size="sm"
                       variant="ghost"
-                      className="min-h-10 shrink-0 px-3 text-sm text-danger-strong"
+                      className="shrink-0 text-danger-strong"
                       disabled={remove.isPending}
                       onClick={async () =>
                         (await confirm({

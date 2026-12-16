@@ -117,14 +117,14 @@ function ConfirmDialog({
           <Button
             ref={cancelButton}
             variant="secondary"
-            className="min-h-11 px-5"
+            className="px-5"
             onClick={() => onClose(false)}
           >
             {cancel}
           </Button>
           <Button
             variant={tone === "danger" ? "danger" : "primary"}
-            className="min-h-11 px-5"
+            className="px-5"
             onClick={() => onClose(true)}
           >
             {confirm}
