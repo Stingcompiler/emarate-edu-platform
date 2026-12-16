@@ -321,10 +321,14 @@ export function Offerings() {
                   id: m.user.public_id,
                   name: m.user.full_name_ar,
                 }))}
-                onAssign={(user) => assign.mutate({ offering: o.id, user, role: "teacher" })}
+                onAssign={(user) =>
+                  !assign.isPending && assign.mutate({ offering: o.id, user, role: "teacher" })
+                }
                 onRemove={
                   canRemove && teacher
-                    ? () => unassign.mutate({ offering: o.id, instructor: teacher.id })
+                    ? () =>
+                        !unassign.isPending &&
+                        unassign.mutate({ offering: o.id, instructor: teacher.id })
                     : undefined
                 }
               />
@@ -336,10 +340,14 @@ export function Offerings() {
                     id: m.user.public_id,
                     name: m.user.full_name_ar,
                   }))}
-                  onAssign={(user) => assign.mutate({ offering: o.id, user, role: "ta" })}
+                  onAssign={(user) =>
+                    !assign.isPending && assign.mutate({ offering: o.id, user, role: "ta" })
+                  }
                   onRemove={
                     canRemove && ta
-                      ? () => unassign.mutate({ offering: o.id, instructor: ta.id })
+                      ? () =>
+                          !unassign.isPending &&
+                          unassign.mutate({ offering: o.id, instructor: ta.id })
                       : undefined
                   }
                 />
@@ -348,6 +356,7 @@ export function Offerings() {
                     <input
                       type="checkbox"
                       checked={!!o.ta_can_grade}
+                      disabled={toggleTaGrading.isPending}
                       onChange={(e) =>
                         toggleTaGrading.mutate({ offering: o.id, value: e.target.checked })
                       }
