@@ -279,12 +279,12 @@ export function EmptyState({
   );
 }
 
-/** Auth pages: full-bleed on phones, a centred 440px card on larger screens (docs/06 §9). */
 /**
- * Sign-in, registration, password reset and activation (board Login, phone).
- * Phones: the board — logo and title at the start, the form, one column.
- * Large screens (derived, docs/06 §9): the form beside a navy panel that says what the
- * portal is for, instead of a small card in an empty screen.
+ * Sign-in, registration, password reset and activation (owner, 2026-12-16: the sign-in page
+ * redesigned after his reference). Under the site's header, a blue band: on large screens the
+ * portal's name and the applicants' way in on one side, the form's card on the other, over a
+ * lighter panel; the band ends on a ridge, with a line along it. Phones: the name on the band,
+ * the card rising out of it, the applicants' way in under the card.
  */
 export function AuthLayout({
   title,
@@ -295,7 +295,7 @@ export function AuthLayout({
   title: string;
   subtitle?: string;
   children: ReactNode;
-  /** Replaces the wide screens' side panel text (the registration page lists its steps). */
+  /** Replaces the band's text on large screens (the registration page lists its steps). */
   aside?: ReactNode;
 }) {
   const logo = useSiteLogo();
@@ -304,82 +304,109 @@ export function AuthLayout({
     // R92: the sign-in page fetched 400, 600 and 700 — 188 KB on 3G): here 600 draws as 700
     // and 500 as 400. The rest of the portal keeps its four.
     <div className="min-h-dvh bg-bg [&_.font-medium]:font-normal [&_.font-semibold]:font-bold">
-      {/* The site's navigation on every public page (owner, 2026-10-30). */}
+      {/* The site's header on every public page, the same as on the site (owner, 2026-12-16). */}
       <VisitorNav />
-      <div className="lg:grid lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <main className="flex min-h-[calc(100dvh-4rem)] flex-col px-5 pb-6 pt-8 sm:px-8 lg:px-16 lg:pt-10">
-          <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col lg:justify-center">
-            <img
-              src={logo}
-              alt=""
-              width={64}
-              height={64}
-              className="size-16 rounded-full object-contain"
-            />
-            <h1 className="mt-5 text-2xl font-bold text-text">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm leading-6 text-text-muted">{subtitle}</p>}
-            <div className="mt-7">{children}</div>
-          </div>
-          <footer className="mx-auto mt-10 flex w-full max-w-[400px] flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-            <a {...siteLink(SITE_URL)} className="font-semibold hover:text-text">
-              العودة إلى موقع الكلية
-            </a>
-            <span>كلية الإمارات للعلوم والتكنولوجيا</span>
-          </footer>
-        </main>
-        <aside className="relative hidden overflow-hidden bg-header p-12 text-text-inverse lg:flex lg:flex-col lg:justify-between">
-          {/* Orbits like the logo's, very faint — the panel's only decoration. */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 400 400"
-            className="pointer-events-none absolute -bottom-24 -start-24 size-[520px] opacity-[0.07]"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <ellipse cx="200" cy="200" rx="190" ry="80" />
-            <ellipse cx="200" cy="200" rx="190" ry="80" transform="rotate(60 200 200)" />
-            <ellipse cx="200" cy="200" rx="190" ry="80" transform="rotate(-60 200 200)" />
-            <circle cx="200" cy="200" r="34" />
-          </svg>
-          <p className="relative text-sm font-semibold opacity-80">
-            كلية الإمارات للعلوم والتكنولوجيا
-          </p>
-          <div className="relative max-w-md">
-            {aside ?? (
-              <>
-                <p className="text-3xl font-bold leading-snug">
-                  بوابتك إلى الكلية —
-                  <br />
-                  في مكان واحد.
-                </p>
-                <ul className="mt-8 space-y-4 text-sm leading-6 opacity-90">
-                  {[
-                    ["موادك ومحاضراتك", "المحاضرات والملفات والبث المباشر لكل مادة."],
-                    ["مهامك ونتائجك", "الواجبات والاختبارات ومواعيدها، ودرجاتك حين تُنشر."],
-                    ["إشعارات فورية", "على هاتفك حتى والتطبيق مغلق — لا يفوتك شيء."],
-                  ].map(([head, body]) => (
-                    <li key={head} className="flex gap-3">
-                      <span
-                        className="mt-2 size-2 shrink-0 rounded-full bg-accent"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <b className="block text-base">{head}</b>
-                        {body}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
+      <div className="relative isolate overflow-hidden bg-primary-600 text-white lg:min-h-[calc(100dvh-4rem)]">
+        {/* The lighter panel the card stands on (large screens). */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 end-0 -z-10 hidden w-[36%] bg-primary-500 lg:block"
+        />
+        <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-7 pb-16 sm:px-8 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16 lg:px-8 lg:pt-12 lg:pb-36">
+          <section className="lg:max-w-xl">
+            <div className={aside ? "lg:hidden" : undefined}>
+              <p className="text-2xl font-bold leading-snug sm:text-3xl lg:text-5xl lg:leading-tight">
+                بوابة كلية الإمارات
+              </p>
+              <p className="mt-2 text-sm leading-7 opacity-90 lg:mt-5 lg:text-lg">
+                تابع محاضراتك وواجباتك، واطّلع على مواعيد الاختبارات والنتائج.
+              </p>
+            </div>
+            {aside ? (
+              <div className="hidden lg:block">{aside}</div>
+            ) : (
+              <div className="hidden lg:block">
+                <hr className="my-10 border-white/20" />
+                <ApplicantsWay onBand />
+                <a
+                  {...siteLink(SITE_URL)}
+                  className="mt-14 inline-flex min-h-11 items-center text-sm opacity-90 hover:underline hover:opacity-100"
+                >
+                  العودة إلى موقع الكلية
+                </a>
+              </div>
             )}
-          </div>
-          <p className="relative text-xs opacity-70">
-            للطلاب وأعضاء هيئة التدريس والإدارة. المتقدمون الجدد يستخدمون «قدّم الآن» و«تابع طلبك»
-            بلا حساب.
-          </p>
-        </aside>
+          </section>
+          <main className="rounded-lg bg-surface px-5 py-8 text-text shadow-lg sm:px-10 sm:py-10">
+            <div className="text-center">
+              <img
+                src={logo}
+                alt=""
+                width={72}
+                height={72}
+                className="mx-auto size-[4.5rem] rounded-full object-contain"
+              />
+              <h1 className="mt-4 text-2xl font-bold text-text sm:text-3xl">{title}</h1>
+              {subtitle && <p className="mt-2 text-sm leading-6 text-text-muted">{subtitle}</p>}
+            </div>
+            <div className="mt-7">{children}</div>
+          </main>
+        </div>
+        {/* The band ends on a ridge under the card, with a line along it. */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1000 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full ltr:-scale-x-100 lg:h-24"
+        >
+          <path d="M0 62 L340 30 L1000 92 L1000 100 L0 100 Z" fill="var(--bg)" />
+          <path
+            d="M0 74 L340 42 L1000 100"
+            fill="none"
+            stroke="var(--color-primary-500)"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
       </div>
+      {/* Phones: the applicants' way in and the way back, under the card. */}
+      <div className="mx-auto max-w-[440px] px-5 pt-4 pb-10 lg:hidden">
+        {!aside && <ApplicantsWay />}
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+          <a
+            {...siteLink(SITE_URL)}
+            className="inline-flex min-h-11 items-center font-semibold hover:text-text"
+          >
+            العودة إلى موقع الكلية
+          </a>
+          <span>كلية الإمارات للعلوم والتكنولوجيا</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** Applicants need no account: apply, or follow an application, by email. */
+function ApplicantsWay({ onBand = false }: { onBand?: boolean }) {
+  const link = onBand
+    ? "font-bold underline decoration-2 underline-offset-8 hover:opacity-80"
+    : "font-bold text-primary underline decoration-2 underline-offset-8 hover:opacity-80";
+  return (
+    <div>
+      <p className={`text-lg font-bold ${onBand ? "" : "text-text"}`}>
+        هل ترغب في الالتحاق بالكلية؟
+      </p>
+      <p className={`mt-2 text-sm leading-6 ${onBand ? "opacity-90" : "text-text-muted"}`}>
+        قدّم ببريدك الإلكتروني وتابع طلبك دون إنشاء حساب.
+      </p>
+      <p className="mt-4 flex gap-6 text-base">
+        <Link to="/apply" className={`inline-flex min-h-11 items-center ${link}`}>
+          قدّم الآن
+        </Link>
+        <Link to="/track" className={`inline-flex min-h-11 items-center ${link}`}>
+          تابع طلبك
+        </Link>
+      </p>
     </div>
   );
 }
