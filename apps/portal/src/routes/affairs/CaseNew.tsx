@@ -151,7 +151,6 @@ export function CaseNew() {
                     </span>
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
                       onClick={() => {
                         setChosen(null);
                         setPickedId(null);

@@ -38,7 +38,7 @@ grep -v '^OFFSITE_BACKUP_' "$env_file" >"$tmp" || true
 mv "$tmp" "$env_file"
 unset key_id secret
 
-systemctl restart ecst-api ecst-worker
+systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy)
 sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend; exec /opt/ecst/venv/bin/python manage.py shell -c "
 from core import offsite
 try:

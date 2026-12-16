@@ -299,8 +299,9 @@ export function Structure() {
                     <StatusBadge status="approved" label="الحالي" />
                   ) : (
                     <Button
+                      size="sm"
                       variant="ghost"
-                      className="min-h-8 px-2 text-xs"
+                      className="text-xs"
                       disabled={setCurrent.isPending}
                       onClick={async () =>
                         (await confirm({
@@ -418,8 +419,8 @@ export function Structure() {
                 {/* Stopping is the temporary way out (owner, 2026-11-05): one tap, undone the same
                     way; deleting or merging is in «تعديل القسم». */}
                 <Button
+                  size="sm"
                   variant="ghost"
-                  className="min-h-10 px-3 text-sm"
                   disabled={toggleDept.isPending}
                   onClick={async () => {
                     const stop = dept.is_active !== false;
@@ -447,10 +448,10 @@ export function Structure() {
                   صفحة القسم
                 </Link>
                 <Button
+                  size="sm"
                   variant="secondary"
                   aria-expanded={editingDept}
                   data-opener="dept"
-                  className="min-h-10 px-3 text-sm"
                   onClick={() => setEditingDept(!editingDept)}
                 >
                   <Pencil size={16} aria-hidden />
@@ -1229,7 +1230,7 @@ function ProgramForm({
           )}
           <Button
             type="submit"
-            className="min-h-10 w-full px-5 @lg:w-auto"
+            className="w-full px-5 @lg:w-auto"
             disabled={save.isPending || missing}
             why={missing ? "الرمز والاسم مطلوبان" : undefined}
           >
@@ -1559,8 +1560,8 @@ function DepartmentEnd({
             </Select>
           </label>
           <Button
+            size="sm"
             variant="secondary"
-            className="min-h-10"
             disabled={!target || merge.isPending}
             why={target ? undefined : "اختر القسم أولًا"}
             onClick={async () => {

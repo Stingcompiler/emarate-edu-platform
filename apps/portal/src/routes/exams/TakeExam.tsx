@@ -93,15 +93,11 @@ export function TakeExam() {
           <p className="font-semibold text-text">{text}</p>
           <div className="flex justify-center gap-2">
             {status !== 404 && status !== 403 && (
-              <Button className="min-h-11 px-5" onClick={() => void query.refetch()}>
+              <Button className="px-5" onClick={() => void query.refetch()}>
                 أعد المحاولة
               </Button>
             )}
-            <Button
-              variant="secondary"
-              className="min-h-11 px-5"
-              onClick={() => navigate("/exams")}
-            >
+            <Button variant="secondary" className="px-5" onClick={() => navigate("/exams")}>
               الاختبارات
             </Button>
           </div>

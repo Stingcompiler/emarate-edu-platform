@@ -168,7 +168,7 @@ export function Settings() {
                   >
                     <span
                       aria-hidden
-                      className={`size-3 rounded-full border-2 ${row[c.key] ? "border-primary bg-primary" : "border-n300"}`}
+                      className={`size-3 rounded-full border-2 ${row[c.key] ? "border-primary bg-primary" : "border-control-off"}`}
                     />
                     {c.label}
                   </button>
@@ -231,7 +231,7 @@ function Dot({ on, label, onClick }: { on: boolean; label: string; onClick: () =
       className="inline-grid size-11 place-items-center"
     >
       <span
-        className={`size-5 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-n300 bg-transparent"}`}
+        className={`size-5 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-control-off bg-transparent"}`}
       />
     </button>
   );
@@ -951,7 +951,7 @@ function MyName() {
       <div className="flex flex-wrap gap-2 px-4">
         <Button
           type="submit"
-          className="min-h-11 px-5"
+          className="px-5"
           disabled={!draft.ar.trim() || !changed || save.isPending}
           why={!draft.ar.trim() ? "اكتب اسمك بالعربية" : !changed ? "لم يتغير شيء" : undefined}
         >
@@ -960,7 +960,7 @@ function MyName() {
         <Button
           type="button"
           variant="secondary"
-          className="min-h-11 px-5"
+          className="px-5"
           onClick={() => {
             setDraft(null);
             save.reset();

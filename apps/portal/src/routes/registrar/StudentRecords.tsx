@@ -177,8 +177,8 @@ export function StudentRecords() {
       {deletes && (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-bulk-delete>
           <Button
+            size="sm"
             variant="secondary"
-            className="min-h-10 px-3"
             disabled={gathering || !(list.data?.count ?? 0)}
             why={gathering ? "جارٍ التحديد" : "لا طلاب في نتائج التصفية"}
             onClick={() => void pickAllShown()}
@@ -187,7 +187,7 @@ export function StudentRecords() {
           </Button>
           {picked.size > 0 && (
             <>
-              <Button variant="danger" className="min-h-10 px-3" onClick={() => setDeleting(true)}>
+              <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>
                 <Trash2 size={16} aria-hidden />
                 حذف المحدَّدين ({num(picked.size)})
               </Button>

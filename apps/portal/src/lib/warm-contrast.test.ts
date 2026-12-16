@@ -82,3 +82,8 @@ it("white text on the warm mode's filled buttons keeps 4.5:1", () => {
   for (const fill of ["primary", "primary-hover", "accent", "accent-hover"])
     expect(ratio(colour("on-primary"), colour(fill)), fill).toBeGreaterThanOrEqual(4.5);
 });
+
+it("a control's off state keeps 3:1 on the warm grounds (WCAG 1.4.11)", () => {
+  for (const ground of ["surface", "bg"])
+    expect(ratio(colour("control-off"), colour(ground)), ground).toBeGreaterThanOrEqual(3);
+});

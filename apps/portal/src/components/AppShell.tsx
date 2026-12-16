@@ -70,7 +70,7 @@ export function AppShell({
     <div className="min-h-dvh bg-bg-subtle lg:flex">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-surface px-4 py-2 font-semibold text-primary shadow focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-2 font-semibold text-primary shadow-sm focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
       >
         تخطَّ إلى المحتوى
       </a>

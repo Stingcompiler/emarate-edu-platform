@@ -1,0 +1,10 @@
+[Unit]
+Description=ECST public site build (Astro, from the live API)
+After=ecst-api.service
+
+[Service]
+Type=oneshot
+User=ecst
+Group=ecst
+ExecStart=/opt/ecst/bin/build-site
+Nice=10

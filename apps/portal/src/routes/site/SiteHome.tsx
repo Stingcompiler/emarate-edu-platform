@@ -152,7 +152,7 @@ export function SiteHome() {
               الأخبار
             </Chip>
             <Link to={tab === "pages" ? "/site/pages/new" : "/site/news/new"} className="ms-auto">
-              <Button className="min-h-9 px-3">
+              <Button size="sm">
                 <Plus size={16} aria-hidden />
                 {tab === "pages" ? "صفحة" : "خبر"}
               </Button>

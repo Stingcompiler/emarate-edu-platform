@@ -149,7 +149,8 @@ export function Approvals() {
                   فيُنشئ الطالب حسابه من جديد.
                 </p>
                 <Button
-                  className="min-h-9 w-full px-4 sm:w-auto"
+                  size="sm"
+                  className="w-full sm:w-auto"
                   disabled={settle.isPending}
                   onClick={async () =>
                     (await confirm({
@@ -173,8 +174,8 @@ export function Approvals() {
                     className="min-h-9 min-w-0 flex-1 basis-48 rounded-md border border-border px-2 text-sm"
                   />
                   <Button
+                    size="sm"
                     variant="secondary"
-                    className="min-h-9 px-3"
                     disabled={!dismissals[r.public_id]?.trim()}
                     why="اكتب سبب رفض البلاغ أولًا"
                     onClick={() => settle.mutate({ id: r.public_id, uphold: false })}
@@ -243,7 +244,7 @@ export function Approvals() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button
-                className="min-h-9 px-4"
+                size="sm"
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: r.public_id, approve: true })}
               >
@@ -257,8 +258,9 @@ export function Approvals() {
                 className="min-h-9 flex-1 rounded-md border border-border px-2 text-sm"
               />
               <Button
+                size="sm"
                 variant="secondary"
-                className="min-h-9 px-3 text-danger-strong"
+                className="text-danger-strong"
                 disabled={!reasons[r.public_id]?.trim()}
                 onClick={() => decide.mutate({ id: r.public_id, approve: false })}
               >

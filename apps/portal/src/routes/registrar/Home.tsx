@@ -220,8 +220,9 @@ export function RegistrarHome() {
                   </span>
                 </Link>
                 <Button
+                  size="sm"
                   variant="secondary"
-                  className="min-h-9 px-3 text-xs"
+                  className="text-xs"
                   onClick={() => claim.mutate(a.public_id)}
                   disabled={claim.isPending}
                 >

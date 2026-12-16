@@ -1,0 +1,13 @@
+#!/bin/bash
+# Builds the site; again while the CMS asked for a rebuild during the build (five rounds at most:
+# the next request or the six-hourly build catches up after that).
+set -euo pipefail
+flag=/opt/ecst/rebuild.flag
+for round in 1 2 3 4 5; do
+  before=$(stat -c %y "$flag" 2>/dev/null || echo none)
+  /opt/ecst/bin/build-site
+  after=$(stat -c %y "$flag" 2>/dev/null || echo none)
+  [ "$after" = "$before" ] && exit 0
+  echo "a rebuild was asked during the build ($after): building again"
+done
+echo "rebuilds still asked after 5 rounds; the next request or the 6-hourly build will follow"

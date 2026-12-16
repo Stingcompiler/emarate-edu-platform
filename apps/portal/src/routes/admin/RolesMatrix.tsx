@@ -233,7 +233,7 @@ export function Roles() {
                                 {r.department_scoped ? "قسمه" : "✓"}
                               </span>
                             ) : (
-                              <span className="text-n300" aria-label="لا">
+                              <span className="text-control-off" aria-label="لا">
                                 —
                               </span>
                             )}

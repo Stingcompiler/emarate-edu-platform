@@ -191,6 +191,31 @@ def test_student_status(api, affairs, classroom, make_user, it_dept):
     assert api(affairs).post(url, {"status": "suspended", "reason": "مرة أخرى"}).status_code == 409
 
 
+@pytest.mark.parametrize("finished", ["graduated", "withdrawn"])
+@pytest.mark.parametrize("target", ["active", "suspended"])
+def test_student_affairs_never_moves_a_finished_record(api, affairs, classroom, finished, target):
+    """L1-009 (owner, 2026-12-16): student affairs moves a record only between active and
+    suspended; a graduated or withdrawn record is the registrar's, so it stays as it is."""
+    from audit.models import AuditLog
+
+    StudentRecord.objects.filter(pk=classroom.record.pk).update(status=finished)
+    url = f"/api/v1/students/{classroom.record.public_id}/status"
+    answer = api(affairs).post(url, {"status": target, "reason": "قرار"})
+    assert answer.status_code == 409, answer.data
+    assert answer.data["code"] == "finished_record"
+    assert StudentRecord.objects.get(pk=classroom.record.pk).status == finished
+    assert not AuditLog.objects.filter(action="student.status").exists()
+
+
+def test_a_suspended_student_is_reinstated(api, affairs, classroom):
+    """L1-009: the move back from suspended to active keeps working."""
+    StudentRecord.objects.filter(pk=classroom.record.pk).update(status="suspended")
+    url = f"/api/v1/students/{classroom.record.public_id}/status"
+    reinstated = api(affairs).post(url, {"status": "active", "reason": "انتهى الإيقاف"})
+    assert reinstated.status_code == 200, reinstated.data
+    assert StudentRecord.objects.get(pk=classroom.record.pk).status == "active"
+
+
 def test_only_an_unpublished_draft_is_deleted(api, affairs, classroom):
     """docs/03 §3.14: student affairs deletes a draft regulation it no longer wants; a published
     one is never deleted (a new version supersedes it)."""

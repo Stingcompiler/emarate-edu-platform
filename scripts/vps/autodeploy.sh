@@ -9,9 +9,13 @@
 #      failed (the next merge brings a new one);
 #   3. build everything first, in a throwaway folder: the backend and site archives, and the
 #      portal with a throwaway Python environment of that commit (for the API schema);
-#   4. only then release (scripts/vps/release.sh of that commit: migrations, health check,
-#      the previous release put back if the backend fails), and install this script's new
-#      version.
+#   4. only then release, with the INSTALLED release step (/opt/ecst/bin/release: migrations,
+#      health check, the previous release put back if the backend fails).
+#
+# Root never runs a script from the commit it deploys (review 2026-12-16, L2-006): a merge
+# changes the application, not what runs as root. release.sh, this script and the systemd
+# units are installed on purpose with `scripts/deploy-vps.sh install`; when the deployed
+# commit's copies differ from the installed ones, the log says so.
 #
 # Each commit is tried once: /opt/ecst/deployed/autodeploy records "<commit> <result> <time>".
 # A failed build or release exits non-zero, so ecst-alert@ mails the operators; deploy that
@@ -113,6 +117,24 @@ else
   esac
 fi
 
+# Not while a student is writing an exam (review 2026-12-16, L2-013): the migrations and the
+# workers' restart wait for the last attempt (the exam's own minute task submits it at its
+# deadline). Said once per commit; AUTODEPLOY_FORCE=1 goes ahead anyway. Running code that
+# does not know the check yet (exit 2) does not hold the deploy. Checked before the build, so an
+# exam that starts during the build (a few minutes) still sees the reload (no 502 since L2-013).
+if [ -z "$DRY_RUN" ] && [ -z "${AUTODEPLOY_FORCE:-}" ]; then
+  writing=0
+  sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend
+    exec /opt/ecst/venv/bin/python manage.py maintenance --exams-running' >/dev/null 2>&1 || writing=$?
+  if [ "$writing" = 3 ]; then
+    [ "$(cat /run/ecst-autodeploy.waiting 2>/dev/null)" = "$sha" ] ||
+      echo "main ${sha:0:7} waits: a student is writing an exam"
+    echo "$sha" >/run/ecst-autodeploy.waiting
+    exit 0
+  fi
+  rm -f /run/ecst-autodeploy.waiting
+fi
+
 [ -n "$DRY_RUN" ] || {
   echo "Auto-deploying main ${sha:0:7} (CI passed)"
   echo "$sha started $(date -Is)" >"$STATE"
@@ -153,11 +175,15 @@ if [ -n "$DRY_RUN" ]; then
   exit 0
 fi
 
-# 4. Release (as the manual deploy does) and keep this script current.
+# 4. Release with the installed release step (as the manual deploy does).
 install -m 600 "$work/backend.tgz" /tmp/ecst-backend.tgz
 install -m 600 "$work/portal.tgz" /tmp/ecst-portal.tgz
 install -m 600 "$work/site.tgz" /tmp/ecst-site-src.tgz
-bash "$work/tree/scripts/vps/release.sh" all "${sha:0:7}" || fail "release"
-install -m 755 "$work/tree/scripts/vps/autodeploy.sh" /opt/ecst/bin/autodeploy
+[ -x /opt/ecst/bin/release ] || fail "release step not installed (scripts/deploy-vps.sh install)"
+/opt/ecst/bin/release all "${sha:0:7}" || fail "release"
+for f in release autodeploy; do
+  cmp -s "$work/tree/scripts/vps/$f.sh" "/opt/ecst/bin/$f" ||
+    echo "note: scripts/vps/$f.sh of ${sha:0:7} differs from the installed one (scripts/deploy-vps.sh install)"
+done
 echo "$sha deployed $(date -Is)" >"$STATE"
 echo "Auto-deployed main ${sha:0:7}"

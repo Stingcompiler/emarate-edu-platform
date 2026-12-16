@@ -117,6 +117,7 @@
   --color-surface-alt: var(--surface-alt);
   --color-border: var(--border);
   --color-border-soft: var(--border-soft);
+  --color-control-off: var(--control-off);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-inverse: var(--text-inverse);

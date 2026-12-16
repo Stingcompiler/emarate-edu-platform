@@ -238,8 +238,9 @@ export function ApplicationDetail() {
                         />
                         {open && d.status !== "accepted" && (
                           <Button
+                            size="sm"
                             variant="secondary"
-                            className="min-h-10 px-3 text-xs sm:min-h-8"
+                            className="text-xs"
                             onClick={() => review.mutate({ doc: d.public_id, status: "accepted" })}
                             disabled={!canAct || review.isPending}
                           >
@@ -248,8 +249,9 @@ export function ApplicationDetail() {
                         )}
                         {open && d.status !== "rejected" && (
                           <Button
+                            size="sm"
                             variant="secondary"
-                            className="min-h-10 px-3 text-xs text-danger-strong sm:min-h-8"
+                            className="text-xs text-danger-strong"
                             onClick={() => review.mutate({ doc: d.public_id, status: "rejected" })}
                             disabled={!canAct || review.isPending}
                           >

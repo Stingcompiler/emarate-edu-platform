@@ -189,27 +189,27 @@ export function Course() {
             {staff && (
               <div className="ms-auto flex flex-wrap gap-2">
                 <Link to={`/courses/${offering}/students`}>
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     الطلاب ودفتر الدرجات
                   </Button>
                 </Link>
                 <Link to="/announcements/new">
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     إعلان
                   </Button>
                 </Link>
                 <Link to="/live/new">
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     جلسة بث
                   </Button>
                 </Link>
                 <Link to={`/lectures/new?offering=${offering}`}>
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     <Plus size={16} aria-hidden /> محاضرة
                   </Button>
                 </Link>
                 <Link to={`/assignments/new?offering=${offering}`}>
-                  <Button variant="secondary" className="min-h-9 px-3">
+                  <Button size="sm" variant="secondary">
                     <Plus size={16} aria-hidden /> واجب
                   </Button>
                 </Link>
@@ -227,11 +227,7 @@ export function Course() {
             <WithSide side={side}>
               {tab === "lectures" && staff && lecs.length > 1 && !ordering && (
                 <div className="mb-2 flex justify-end">
-                  <Button
-                    variant="secondary"
-                    className="min-h-9 px-3"
-                    onClick={() => setOrdering(true)}
-                  >
+                  <Button size="sm" variant="secondary" onClick={() => setOrdering(true)}>
                     <ArrowUpDown size={16} aria-hidden /> ترتيب المحاضرات
                   </Button>
                 </div>

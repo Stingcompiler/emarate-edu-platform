@@ -74,7 +74,7 @@ export function Exams() {
       titleAction={
         staff ? (
           <Link to="/exams/new">
-            <Button className="min-h-9 px-3">
+            <Button size="sm">
               <Plus size={16} aria-hidden />
               اختبار
             </Button>

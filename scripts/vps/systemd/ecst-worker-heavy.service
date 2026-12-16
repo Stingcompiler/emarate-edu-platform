@@ -1,0 +1,23 @@
+# The long jobs (review 2026-12-16, L2-003): backups, restores, bulk deletions, off-server copies
+# and video uploads (CELERY_HEAVY_TASKS in backend/config/settings/base.py), one at a time, so
+# they never hold up the main worker's minute-by-minute work (closing exams, notifications).
+[Unit]
+Description=ECST platform long jobs (Celery worker, queue «heavy»)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=ecst
+Group=ecst
+WorkingDirectory=/opt/ecst/app/backend
+EnvironmentFile=/opt/ecst/env
+ExecStart=/opt/ecst/venv/bin/celery -A config worker -Q heavy -n heavy@%H --concurrency 1 --loglevel INFO
+Restart=on-failure
+RestartSec=5
+# A restore in its last steps is not cut short by a restart (it holds the backups' lock; the
+# deploy waits for it first: release.sh, maintenance --wait-idle).
+TimeoutStopSec=5min
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

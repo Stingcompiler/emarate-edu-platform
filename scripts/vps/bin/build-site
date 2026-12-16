@@ -1,0 +1,11 @@
+#!/bin/bash
+# Builds the public site from the live API and publishes it to /opt/ecst/site.
+set -euo pipefail
+export PATH=/opt/ecst/node/bin:/usr/bin:/bin HOME=/opt/ecst COREPACK_HOME=/opt/ecst/.corepack
+export PUBLIC_API_URL=https://portal.eust.edu.sd PUBLIC_PORTAL_URL=https://portal.eust.edu.sd LANDING_STRICT=1
+export SITE_URL=https://eust.edu.sd
+SITE_BUILD_TOKEN=$(grep '^SITE_BUILD_TOKEN=' /opt/ecst/env | cut -d= -f2-); export SITE_BUILD_TOKEN
+cd /opt/ecst/src
+corepack pnpm --filter @ecst/landing build
+rsync -a --delete-after apps/landing/dist/ /opt/ecst/site/
+echo "site published $(date -Is)"

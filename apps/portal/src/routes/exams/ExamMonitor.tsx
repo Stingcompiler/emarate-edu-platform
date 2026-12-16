@@ -154,7 +154,7 @@ export function ExamMonitor() {
             {picked ? (
               // Phones: a panel over the list, above the tab bar, so acting never means
               // scrolling to the bottom of a 500-row list.
-              <div className="max-lg:fixed max-lg:inset-x-3 max-lg:bottom-24 max-lg:z-30 max-lg:rounded-2xl max-lg:glass-pop max-lg:border max-lg:border-border-soft max-lg:p-1 max-lg:shadow-2xl">
+              <div className="max-lg:fixed max-lg:inset-x-3 max-lg:bottom-24 max-lg:z-30 max-lg:rounded-2xl max-lg:glass-pop max-lg:border max-lg:border-border-soft max-lg:p-1 max-lg:shadow-lg">
                 <div className="flex items-center justify-between lg:hidden">
                   <span />
                   <button
