@@ -649,3 +649,23 @@ def test_students_hear_once_that_an_exam_opens_within_the_hour(classroom, exam):
     sent = Notification.objects.filter(title__startswith="يبدأ خلال ساعة")
     assert sent.count() == 1
     assert sent.get().audience == {"type": "offering", "ids": [exam.offering_id]}
+
+
+def test_exam_stats_take_the_same_queries_however_many_questions(api, classroom, exam):
+    """Review 2026-12-16 (L5-001): the per-question rates come from one grouped query; they
+    used to cost two queries per question, 200 for a 100-question exam."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    assert student.post(f"{ATT}/{attempt['public_id']}/submit").status_code == 200
+    services.stats(exam)  # the first call also loads the offering, cached after it
+    with CaptureQueriesContext(connection) as few:
+        before = services.stats(exam)
+    for extra in range(5):
+        exam.questions.create(type="true_false", text=f"سؤال {extra}", marks=1, order=50 + extra)
+    with CaptureQueriesContext(connection) as many:
+        after = services.stats(exam)
+    assert len(after["questions"]) == len(before["questions"]) + 5
+    assert len(many) == len(few)

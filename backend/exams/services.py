@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -579,13 +579,18 @@ def stats(exam: Exam) -> dict:
     ]
     decided = [a for a in attempts if a.passed is not None]
     questions = list(exam.questions.all())
+    # One grouped query for every question (review 2026-12-16, L5-001: it was two per question).
+    # An answer still waiting for the teacher is neither right nor wrong yet (exam test
+    # 2026-11-01: an ungraded essay read as the hardest question, 0%).
+    counts = {
+        row["question"]: (row["total"], row["right"])
+        for row in StudentAnswer.objects.filter(attempt__in=attempts, needs_manual=False)
+        .values("question")
+        .annotate(total=Count("id"), right=Count("id", filter=Q(is_correct=True)))
+    }
     rates = []
     for q in questions:
-        # An answer still waiting for the teacher is neither right nor wrong yet (exam test
-        # 2026-11-01: an ungraded essay read as the hardest question, 0%).
-        rows = StudentAnswer.objects.filter(attempt__in=attempts, question=q, needs_manual=False)
-        total = rows.count()
-        right = rows.filter(is_correct=True).count()
+        total, right = counts.get(q.pk, (0, 0))
         rates.append(
             {
                 "question": q.pk,
