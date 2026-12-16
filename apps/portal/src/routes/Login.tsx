@@ -55,8 +55,8 @@ export function Login() {
 
   return (
     <AuthLayout
-      title="مرحبًا بك في بوابة الكلية"
-      subtitle="الطلاب برقم النظام، والأساتذة والموظفون ببريدهم"
+      title="تسجيل الدخول"
+      subtitle="للطلاب برقم النظام، وللأساتذة والموظفين بالبريد الإلكتروني"
     >
       {/* Owner, 2026-12-02: «زحمة بيانات… رتّب العناصر، وزر نسيت كلمة المرور أوضح». One task per
           block: sign in (the reset link right under the password), then the account for a
@@ -109,33 +109,18 @@ export function Login() {
         </Button>
       </form>
 
-      <div className="mt-8">
-        <p className="flex items-center gap-3 text-xs text-text-muted">
-          <span aria-hidden className="h-px flex-1 bg-border-soft" />
-          طالب وليس لديك حساب بعد؟
-          <span aria-hidden className="h-px flex-1 bg-border-soft" />
-        </p>
+      {/* A student with a system number and no account yet (owner's reference, 2026-12-16);
+          applicants have their own way in beside the card (AuthLayout). */}
+      <div className="mt-8 border-t border-border-soft pt-6 text-center">
+        <p className="text-sm text-text-muted">طالب جديد ولديك رقم نظام؟</p>
         <Link
           to="/register"
-          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-alt"
+          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-bold text-primary hover:bg-primary-soft hover:underline"
         >
           <UserPlus size={16} aria-hidden />
           أنشئ حساب البوابة برقم النظام
         </Link>
       </div>
-
-      {/* Applicants often land here first: they need no account. */}
-      <p className="mt-6 text-center text-sm text-text-muted">
-        تتقدّم للالتحاق؟{" "}
-        <Link to="/apply" className="font-semibold text-primary hover:underline">
-          قدّم الآن
-        </Link>{" "}
-        أو{" "}
-        <Link to="/track" className="font-semibold text-primary hover:underline">
-          تابع طلبك
-        </Link>{" "}
-        بلا حساب.
-      </p>
       <InstallPopup />
     </AuthLayout>
   );
