@@ -438,7 +438,10 @@ class GradingQueueView(APIView):
     """Submissions of the courses the user teaches, oldest first (board TeacherGrading).
 
     One request instead of one per assignment; ``status`` filters the groups,
-    counts always cover everything.
+    counts always cover everything listed. «done» (approved) covers the current term only;
+    what still waits for a grade (pending, suggested, late) is listed whatever its term, so
+    nothing un-graded is ever hidden (owner's decision L5-003, review 2026-12-16). With no
+    current term (between terms), «done» covers every term.
     """
 
     permission_classes = [IsAuthenticated]
@@ -449,18 +452,26 @@ class GradingQueueView(APIView):
     )
     def get(self, request):
         wanted = request.query_params.get("status", "pending")
-        from academic.models import OfferingInstructor
+        from academic.models import OfferingInstructor, Term
 
         # Only courses the user may grade: as teacher, or as a TA with delegated grading.
         gradable = OfferingInstructor.objects.filter(user=request.user).filter(
             Q(role=OfferingInstructor.Kind.TEACHER) | Q(offering__ta_can_grade=True)
         )
-        rows = list(
-            Submission.objects.filter(
-                assignment__offering__in=gradable.values("offering"),
-                assignment__status__in=[Assignment.Status.PUBLISHED, Assignment.Status.CLOSED],
+        submissions = Submission.objects.filter(
+            assignment__offering__in=gradable.values("offering"),
+            assignment__status__in=[Assignment.Status.PUBLISHED, Assignment.Status.CLOSED],
+        )
+        current = Term.current()
+        if current is not None:
+            # Approved ones of past terms stay out (they were loaded, then counted, for
+            # every term the teacher ever taught); all the others stay in.
+            submissions = submissions.filter(
+                Q(assignment__offering__term=current)
+                | ~Q(grade__status=SubmissionGrade.Status.APPROVED)
             )
-            .select_related(
+        rows = list(
+            submissions.select_related(
                 "assignment__offering__course", "student_record", "current_version", "grade"
             )
             .annotate(versions_total=Count("versions", distinct=True))

@@ -427,6 +427,50 @@ def test_grading_queue(api, classroom, make_user):
     assert api(make_user(Role.TEACHER)).get("/api/v1/grading-queue").data["counts"]["pending"] == 0
 
 
+def test_grading_queue_lists_done_for_the_current_term_only(api, classroom, term):
+    """L5-003 (review 2026-12-16): «done» covers the current term; what still waits for a
+    grade is listed whatever its term, so nothing un-graded is ever hidden."""
+    from datetime import date
+
+    from academic.models import Term
+
+    graded, waiting = _assignment(api, classroom), _assignment(api, classroom, title="الثاني")
+    for assignment in (graded, waiting):
+        api(classroom.student).post(
+            f"/api/v1/assignments/{assignment}/submit", {"content": "حل"}, format="json"
+        )
+    teacher = api(classroom.teacher)
+    queue = teacher.get("/api/v1/grading-queue").data
+    first = next(g for g in queue["groups"] if g["assignment"]["public_id"] == graded)
+    teacher.put(
+        f"/api/v1/submissions/{first['submissions'][0]['public_id']}/grade",
+        {"score": "9", "feedback": ""},
+        format="json",
+    )
+    assert teacher.get("/api/v1/grading-queue").data["counts"]["done"] == 1
+
+    # The college moves on: the course's term is now a past one.
+    Term.objects.filter(pk=term.pk).update(is_current=False)
+    Term.objects.create(
+        academic_year=term.academic_year,
+        order=2,
+        name_ar="الفصل الثاني",
+        starts_on=date(2027, 2, 1),
+        ends_on=date(2027, 7, 31),
+        is_current=True,
+    )
+    now = teacher.get("/api/v1/grading-queue").data
+    assert now["counts"]["done"] == 0
+    assert teacher.get("/api/v1/grading-queue?status=done").data["groups"] == []
+    # The past term's submission that still waits is listed, as before.
+    assert now["counts"]["pending"] == 1
+    assert [g["assignment"]["public_id"] for g in now["groups"]] == [waiting]
+
+    # No current term at all (between terms): «done» lists every term, as before.
+    Term.objects.update(is_current=False)
+    assert teacher.get("/api/v1/grading-queue").data["counts"]["done"] == 1
+
+
 def test_grading_queue_respects_ta_delegation(api, classroom):
     assignment = _assignment(api, classroom)
     api(classroom.student).post(
