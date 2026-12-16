@@ -49,6 +49,23 @@ function contentSecurityPolicy(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // The framework every page loads anyway gets its own file, so a deploy that changes
+        // only the portal's code leaves it in the browser's cache (review 2026-12-16, L5-005).
+        // Libraries used by a few pages stay with those pages' lazy chunks.
+        codeSplitting: {
+          groups: [
+            {
+              name: "framework",
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack[\\/]react-query|@tanstack[\\/]query-core)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,
