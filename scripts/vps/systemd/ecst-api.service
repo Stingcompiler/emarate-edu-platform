@@ -8,6 +8,8 @@ Group=ecst
 WorkingDirectory=/opt/ecst/app/backend
 EnvironmentFile=/opt/ecst/env
 ExecStart=/opt/ecst/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8100 --worker-class gthread --workers 4 --threads 4 --timeout 60 --access-logfile -
+# A deploy reloads the workers one by one (review 2026-12-16, L2-013): no 502 while they change.
+ExecReload=/bin/kill -s HUP $MAINPID
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true

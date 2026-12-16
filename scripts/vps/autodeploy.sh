@@ -113,6 +113,23 @@ else
   esac
 fi
 
+# Not while a student is writing an exam (review 2026-12-16, L2-013): the migrations and the
+# workers' restart wait for the last attempt (the exam's own minute task submits it at its
+# deadline). Said once per commit; AUTODEPLOY_FORCE=1 goes ahead anyway. An installed release
+# that does not know the check yet (exit 2) does not hold the deploy.
+if [ -z "$DRY_RUN" ] && [ -z "${AUTODEPLOY_FORCE:-}" ]; then
+  writing=0
+  sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend
+    exec /opt/ecst/venv/bin/python manage.py maintenance --exams-running' >/dev/null 2>&1 || writing=$?
+  if [ "$writing" = 3 ]; then
+    [ "$(cat /run/ecst-autodeploy.waiting 2>/dev/null)" = "$sha" ] ||
+      echo "main ${sha:0:7} waits: a student is writing an exam"
+    echo "$sha" >/run/ecst-autodeploy.waiting
+    exit 0
+  fi
+  rm -f /run/ecst-autodeploy.waiting
+fi
+
 [ -n "$DRY_RUN" ] || {
   echo "Auto-deploying main ${sha:0:7} (CI passed)"
   echo "$sha started $(date -Is)" >"$STATE"

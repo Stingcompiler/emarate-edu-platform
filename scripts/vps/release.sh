@@ -68,7 +68,14 @@ if [ "$action" = all ] || [ "$action" = backend ]; then
   fi
   run migrate --noinput | tail -1 || restore_backend "migrate"
   run collectstatic --noinput | tail -1 || restore_backend "collectstatic"
-  systemctl restart ecst-api $(workers)
+  # The new code imports and its URLs load before the API is pointed at it.
+  run check | tail -1 || restore_backend "check"
+  # The API reloads its workers one by one (gunicorn HUP): requests in flight finish and nobody
+  # sees a 502, an exam's autosave included (review 2026-12-16, L2-013). Before the unit has an
+  # ExecReload (scripts/deploy-vps.sh install), a restart as before.
+  systemctl reload ecst-api 2>/dev/null || systemctl restart ecst-api
+  systemctl restart $(workers)
+  sleep 5 # the new workers take over before the health check
   healthy || restore_backend "health check"
   echo "services: $(systemctl is-active ecst-api $(workers) | tr '\n' ' ')"
   mark backend
