@@ -5,6 +5,10 @@
 #   ECST_SSH=user@host scripts/deploy-vps.sh [all|backend|portal|site]
 #   ECST_SSH=user@host scripts/deploy-vps.sh rollback [backend|portal|site|all]
 #   ECST_SSH=user@host scripts/deploy-vps.sh status
+#   ECST_SSH=user@host scripts/deploy-vps.sh install-check   what `install` would change
+#   ECST_SSH=user@host scripts/deploy-vps.sh install         install origin/main's release step,
+#       auto-deploy and systemd units (scripts/vps/install-server-files.sh). Root runs only these
+#       installed copies, never the ones in a commit being deployed (review 2026-12-16, L2-006).
 #
 # ECST_SSH_KEY picks the key (default: the agent's). VITE_SITE_URL (the public site's address,
 # for the portal's links) is required when the portal is deployed. The server address never
@@ -58,9 +62,25 @@ case "$part" in backend|all)
   sudo -u ecst env UV_PROJECT_ENVIRONMENT=/opt/ecst/venv UV_CACHE_DIR=/var/tmp/ecst-uv-cache \
     UV_PYTHON_INSTALL_DIR=/opt/ecst/.uv-python UV_PYTHON_DOWNLOADS=never \
     "$UV" sync --frozen --no-dev --extra prod --project /opt/ecst/app/backend -q
-  systemctl restart ecst-api ecst-worker;; esac
+  systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy);; esac
 case "$part" in portal|all) back portal portal;; esac
 case "$part" in site|all) back src site; systemctl start ecst-site-build.service;; esac
+R
+  exit 0
+fi
+
+if [ "$ACTION" = install ] || [ "$ACTION" = install-check ]; then
+  git fetch -q origin
+  echo "Server files of origin/main ($(git rev-parse --short origin/main)): $ACTION"
+  git archive --format=tar.gz -o "$TMP/vps.tgz" origin/main scripts/vps
+  "${SCP[@]}" "$TMP/vps.tgz" "$ECST_SSH:/tmp/ecst-vps.tgz"
+  remote "$ACTION" <<'R'
+set -euo pipefail
+dir=$(mktemp -d); trap 'rm -rf "$dir" /tmp/ecst-vps.tgz' EXIT
+tar -xzf /tmp/ecst-vps.tgz -C "$dir"
+flag=""; [ "$1" = install-check ] && flag=--check
+exec 8>/run/ecst-release.lock; flock 8 # not while a release runs
+bash "$dir/scripts/vps/install-server-files.sh" "$dir/scripts/vps" $flag
 R
   exit 0
 fi
@@ -91,5 +111,8 @@ if [ "$ACTION" = all ] || [ "$ACTION" = portal ]; then
   "${SCP[@]}" "$TMP/portal.tgz" "$ECST_SSH:/tmp/ecst-portal.tgz"
 fi
 
-# The release step of the commit being deployed (scripts/vps/release.sh), not the working tree's.
-git show origin/main:scripts/vps/release.sh | remote "$ACTION" "$SHA"
+# The installed release step (`install` above), never the copy in the commit.
+remote "$ACTION" "$SHA" <<'R'
+[ -x /opt/ecst/bin/release ] || { echo "release step not installed: run scripts/deploy-vps.sh install" >&2; exit 1; }
+exec /opt/ecst/bin/release "$@"
+R

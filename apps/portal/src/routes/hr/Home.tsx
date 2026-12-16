@@ -119,7 +119,9 @@ export function HRHome() {
                 <SectionLabel>التنبيهات المرسلة</SectionLabel>
                 {can(me.data, "hr.notify") && (
                   <Link to="/hr/notices/new">
-                    <Button className="mb-2 min-h-9 px-3">تنبيه جديد</Button>
+                    <Button size="sm" className="mb-2">
+                      تنبيه جديد
+                    </Button>
                   </Link>
                 )}
               </div>

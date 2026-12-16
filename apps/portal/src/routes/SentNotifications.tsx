@@ -70,8 +70,8 @@ export function SentNotifications() {
               <>
                 <StatusBadge status="closed" label="محذوف — مخفي عن المستلمين" />
                 <Button
+                  size="sm"
                   variant="secondary"
-                  className="min-h-10 px-3 text-sm"
                   disabled={hide.isPending}
                   onClick={() => hide.mutate({ id: n.public_id, hidden: false })}
                 >
@@ -82,8 +82,9 @@ export function SentNotifications() {
                   <StatusBadge status="pending" label="الحذف النهائي بانتظار الموافقة" />
                 ) : (
                   <Button
+                    size="sm"
                     variant="ghost"
-                    className="min-h-10 px-2 text-sm text-danger-strong"
+                    className="text-danger-strong"
                     disabled={remove.isPending}
                     onClick={async () => {
                       if (
@@ -106,8 +107,9 @@ export function SentNotifications() {
               </>
             ) : (
               <Button
+                size="sm"
                 variant="ghost"
-                className="min-h-10 px-2 text-sm text-danger-strong"
+                className="text-danger-strong"
                 disabled={hide.isPending}
                 onClick={async () => {
                   if (

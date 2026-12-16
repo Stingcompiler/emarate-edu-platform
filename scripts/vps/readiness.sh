@@ -18,7 +18,7 @@ manage() {
 }
 
 part "services"
-for s in ecst-api ecst-worker caddy postgresql redis-server \
+for s in ecst-api ecst-worker ecst-worker-heavy caddy postgresql redis-server \
   ecst-site-build.path ecst-site-build.timer ecst-autodeploy.timer ecst-backup.timer; do
   state=$(systemctl is-active "$s" 2>/dev/null)
   [ "$state" = active ] && ok "$s" || no "$s: $state"

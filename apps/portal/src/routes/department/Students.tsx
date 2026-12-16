@@ -112,7 +112,7 @@ export function DepartmentStudents() {
       back={{ label: "لوحة القسم", to: "/department" }}
       titleAction={
         canManage ? (
-          <Button className="min-h-10 px-3" onClick={() => open("new")}>
+          <Button size="sm" onClick={() => open("new")}>
             <Plus size={16} aria-hidden />
             طالب
           </Button>
@@ -167,8 +167,8 @@ export function DepartmentStudents() {
           {chosen.size > 0 && (
             <>
               <Button
+                size="sm"
                 variant="danger"
-                className="min-h-10 px-3"
                 onClick={() =>
                   setAsking({ ids: [...chosen], what: `${num(chosen.size)} من الطلاب` })
                 }
@@ -302,19 +302,16 @@ export function DepartmentStudents() {
               {(canManage || canDelete) && (
                 <div className="flex flex-wrap gap-2 border-t border-border-soft pt-3">
                   {canManage && (
-                    <Button
-                      variant="secondary"
-                      className="min-h-9 px-3"
-                      onClick={() => open("edit")}
-                    >
+                    <Button size="sm" variant="secondary" onClick={() => open("edit")}>
                       <Pencil size={15} aria-hidden />
                       تعديل
                     </Button>
                   )}
                   {canDelete && !s.has_account && (
                     <Button
+                      size="sm"
                       variant="secondary"
-                      className="min-h-9 px-3 text-danger-strong"
+                      className="text-danger-strong"
                       disabled={remove.isPending}
                       onClick={async () =>
                         (await confirm({
@@ -332,8 +329,9 @@ export function DepartmentStudents() {
               )}
               {asks && (
                 <Button
+                  size="sm"
                   variant="secondary"
-                  className="mt-2 min-h-10 px-3 text-danger-strong"
+                  className="mt-2 text-danger-strong"
                   onClick={() => setAsking({ ids: [s.public_id], what: s.full_name_ar })}
                 >
                   طلب حذف الطالب مع كل ما يرتبط به

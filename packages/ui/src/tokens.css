@@ -15,6 +15,10 @@
   --surface-alt: var(--color-n100);
   --border: var(--color-n300);
   --border-soft: var(--color-n200);
+  /* The off state of a control (switch track, empty choice dot, «no» mark): 3:1 on --surface,
+     which a control's state needs (WCAG 1.4.11) and --border (n300, 1.8:1) does not give.
+     n400 is 3.0:1 on white and 4.6:1 on the dark surface; warm sets its own. */
+  --control-off: var(--color-n400);
   --text: var(--color-n800);
   --text-muted: var(--color-n500);
   --text-inverse: #ffffff;
@@ -149,6 +153,7 @@
   --surface-alt: #ebe1cf;
   --border: #c2b298;
   --border-soft: #ddd0bb;
+  --control-off: #8f8170; /* 3.5:1 on the warm surface (n400 would be 2.8:1) */
   --text: #33281d;
   --text-muted: #64533f;
   --primary: var(--color-primary-500);

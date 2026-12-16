@@ -21,7 +21,7 @@ chown --reference="$ENV" "$tmp"
 grep -v '^DEFAULT_FROM_EMAIL=' "$ENV" >"$tmp" || true
 printf 'DEFAULT_FROM_EMAIL="%s"\n' "$SENDER" >>"$tmp"
 mv "$tmp" "$ENV"
-systemctl restart ecst-api ecst-worker
+systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy)
 echo "1/2 the platform's emails now come from: $SENDER"
 
 if [ -z "$TEST_TO" ]; then

@@ -18,6 +18,8 @@ keep() { [ ! -d "/opt/ecst/$1" ] || rsync -a --delete --exclude media --exclude 
          [ ! -f "/opt/ecst/deployed/$2" ] || cp "/opt/ecst/deployed/$2" "/opt/ecst/previous/deployed/$2"; }
 mark() { echo "$sha $(date -Is)" > "/opt/ecst/deployed/$1"; }
 unpack() { rm -rf "/tmp/ecst-$1" && mkdir "/tmp/ecst-$1" && tar -xzf "/tmp/ecst-$1.tgz" -C "/tmp/ecst-$1" 2>/dev/null && rm -f "/tmp/ecst-$1.tgz"; }
+# The workers: the long-jobs one too once it is installed (review 2026-12-16, L2-003).
+workers() { echo ecst-worker; systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy || true; }
 run() { sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend; exec /opt/ecst/venv/bin/python manage.py "$@"' _ "$@"; }
 # The install keeps its own uv and Python under /opt/ecst (never another project's copy).
 UV=$(ls /opt/ecst/tools/bin/uv 2>/dev/null || command -v uv || true)
@@ -44,7 +46,7 @@ restore_backend() {
   rsync -a --delete --exclude media --exclude staticfiles /opt/ecst/previous/app/ /opt/ecst/app/
   ln -sfn /opt/ecst/media /opt/ecst/app/backend/media && chown -R ecst:ecst /opt/ecst/app
   sync_libraries || true
-  systemctl restart ecst-api ecst-worker
+  systemctl restart ecst-api $(workers)
   healthy && echo "previous release is serving again" >&2 || echo "PREVIOUS RELEASE ALSO UNHEALTHY" >&2
   exit 1
 }
@@ -58,11 +60,24 @@ if [ "$action" = all ] || [ "$action" = backend ]; then
   rm -rf /tmp/ecst-backend
   ln -sfn /opt/ecst/media /opt/ecst/app/backend/media && chown -R ecst:ecst /opt/ecst/app
   sync_libraries || restore_backend "uv sync"
+  # A migration that goes wrong is undone only from a backup: with migrations waiting, take one
+  # first, or do not migrate at all (review 2026-12-16, L2-005).
+  if ! run migrate --check >/dev/null 2>&1; then
+    echo "migrations waiting: backing up the database first"
+    run backup_database --wait 3600 | tail -1 || restore_backend "backup before migrate"
+  fi
   run migrate --noinput | tail -1 || restore_backend "migrate"
   run collectstatic --noinput | tail -1 || restore_backend "collectstatic"
-  systemctl restart ecst-api ecst-worker
+  # The new code imports and its URLs load before the API is pointed at it.
+  run check | tail -1 || restore_backend "check"
+  # The API reloads its workers one by one (gunicorn HUP): requests in flight finish and nobody
+  # sees a 502, an exam's autosave included (review 2026-12-16, L2-013). Before the unit has an
+  # ExecReload (scripts/deploy-vps.sh install), a restart as before.
+  systemctl reload ecst-api 2>/dev/null || systemctl restart ecst-api
+  systemctl restart $(workers)
+  sleep 5 # the new workers take over before the health check
   healthy || restore_backend "health check"
-  echo "services: $(systemctl is-active ecst-api ecst-worker | tr '\n' ' ')"
+  echo "services: $(systemctl is-active ecst-api $(workers) | tr '\n' ' ')"
   mark backend
 fi
 if [ "$action" = all ] || [ "$action" = portal ]; then

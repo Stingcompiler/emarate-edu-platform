@@ -350,6 +350,13 @@ def set_student_status(
         raise ValidationError({"status": [gettext("Student affairs suspends or reinstates only.")]})
     if not reason.strip():
         raise ValidationError({"reason": [gettext("A reason is required.")]})
+    if student.status not in (StudentRecord.Status.ACTIVE, StudentRecord.Status.SUSPENDED):
+        # L1-009 (owner, 2026-12-16): only active <-> suspended here; a graduated or withdrawn
+        # record is the registrar's to change.
+        raise Conflict(
+            gettext("Only the registrar changes a graduated or withdrawn student's status."),
+            code="finished_record",
+        )
     if student.status == status:
         raise Conflict(gettext("The student already has this status."), code="no_change")
     with transaction.atomic():

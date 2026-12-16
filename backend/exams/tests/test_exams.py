@@ -686,3 +686,18 @@ def test_a_submitted_attempt_has_one_graded_row_per_question(api, classroom, exa
     assert all(r.is_correct is False and r.marks_awarded == 0 for r in blank)
     answered = rows.get(question=q["true_false"])
     assert answered.answer is False and answered.is_correct is False  # the key is True
+
+
+def test_the_deploy_sees_a_student_writing_an_exam(api, classroom, exam):
+    """Review 2026-12-16 (L2-013): `manage.py maintenance --exams-running` exits 3 while an
+    attempt is in progress, so the auto-deploy waits; 0 once it is submitted."""
+    from django.core.management import call_command
+
+    call_command("maintenance", "--exams-running")  # nobody is writing: returns
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    with pytest.raises(SystemExit) as stopped:
+        call_command("maintenance", "--exams-running")
+    assert stopped.value.code == 3
+    assert student.post(f"{ATT}/{attempt['public_id']}/submit").status_code == 200
+    call_command("maintenance", "--exams-running")

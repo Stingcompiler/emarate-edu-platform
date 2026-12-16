@@ -1,3 +1,7 @@
+# NOT IN USE (review 2026-12-16, L2-012): production runs on a VPS under /opt/ecst, set up by
+# scripts/vps/ (systemd units in scripts/vps/systemd/, Caddy in scripts/vps/caddy/) and
+# docs/runbook.md §3. This blueprint is kept as the alternative host only.
+#
 # Render Blueprint — ECST platform (docs/02 Phase 11, docs/runbook.md).
 # No Docker: native Python and static runtimes. Secrets are `sync: false`
 # (entered once in the Render dashboard, never committed).

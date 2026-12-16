@@ -1,0 +1,9 @@
+[Unit]
+Description=ECST site rebuild hook (local, behind Caddy)
+
+[Socket]
+ListenStream=127.0.0.1:8101
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

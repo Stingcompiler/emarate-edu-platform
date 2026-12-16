@@ -108,7 +108,7 @@ echo "3/5 the files are on Bunny"
 
 write_env bunny
 unset private_key token_key public_key
-systemctl restart ecst-api ecst-worker
+systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy)
 host=$(grep '^DJANGO_ALLOWED_HOSTS=' "$env_file" | cut -d= -f2- | tr -d '"' | cut -d, -f1)
 for _ in $(seq 1 30); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 -H "Host: $host" -H 'X-Forwarded-Proto: https' \
@@ -118,7 +118,7 @@ for _ in $(seq 1 30); do
 done
 if [ "$code" != 200 ]; then
   sed -i 's/^MEDIA_BACKEND=bunny$/MEDIA_BACKEND=local/' "$env_file"
-  systemctl restart ecst-api ecst-worker
+  systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy)
   echo "the API did not answer on Bunny (HTTP $code): back on the server's disk, as before" >&2
   exit 1
 fi

@@ -183,12 +183,12 @@ export function AdminSettings() {
           </p>
           <Button
             variant="ghost"
-            className="min-h-11 px-4 text-bg hover:bg-white/10"
+            className="text-bg hover:bg-white/10"
             onClick={() => saved && setF(saved)}
           >
             تراجع
           </Button>
-          <Button className="min-h-11 px-5" onClick={() => save.mutate()} disabled={save.isPending}>
+          <Button className="px-5" onClick={() => save.mutate()} disabled={save.isPending}>
             {save.isPending ? "جارٍ الحفظ…" : "حفظ الإعدادات"}
           </Button>
         </div>

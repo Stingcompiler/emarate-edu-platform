@@ -1,0 +1,8 @@
+[Unit]
+Description=ECST health check (API 200, units active; alerts on failure)
+
+[Service]
+Type=oneshot
+User=ecst
+Group=ecst
+ExecStart=/opt/ecst/app/scripts/ops/healthcheck.sh

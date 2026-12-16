@@ -48,7 +48,7 @@ function Panel({ ios, onClose }: { ios: boolean; onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={title}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <img
           src={logo}
@@ -75,18 +75,18 @@ function Panel({ ios, onClose }: { ios: boolean; onClose: () => void }) {
                 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».
               </li>
             </ol>
-            <Button className="mt-5 min-h-11 w-full" onClick={onClose}>
+            <Button className="mt-5 w-full" onClick={onClose}>
               حسنًا
             </Button>
           </>
         ) : (
           // Like FormDialog: on a phone the action on top, on a wide screen side by side.
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="secondary" className="min-h-11 flex-1" onClick={onClose}>
+            <Button variant="secondary" className="flex-1" onClick={onClose}>
               ليس الآن
             </Button>
             <Button
-              className="min-h-11 flex-1"
+              className="flex-1"
               onClick={() => {
                 void install();
                 onClose();

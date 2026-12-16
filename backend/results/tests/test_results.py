@@ -8,9 +8,9 @@ import pytest
 from academic.models import Course, CourseOffering, Enrollment, Term
 from accounts.rbac import Role
 from audit.models import AuditLog
-from conftest import csv_upload
+from conftest import csv_upload, pdf_upload
 from notifications.models import Notification
-from results.models import AcademicResult, GradingScale, TermResultRelease
+from results.models import AcademicResult, GradingScale, ResultCorrection, TermResultRelease
 
 URL = "/api/v1/result-imports"
 HEADER = "رقم النظام,رمز المقرر,الدرجة,التقدير,الحالة"
@@ -166,6 +166,48 @@ def test_corrections_need_academic_affairs(
     ]
     assert titles[0].startswith("عُدّلت نتيجة")
     assert api(affairs).post(decide, {"approve": False}).status_code == 409
+
+
+@pytest.mark.parametrize("status", ["pass", "fail"])
+def test_a_pass_or_fail_correction_needs_the_score(
+    api, officer, classroom, term, status, django_capture_on_commit_callbacks
+):
+    """L3-003 (owner, 2026-12-16): pass or fail follows from the score, so a status-only
+    correction to either would keep the old letter and points; it is refused on ``score``."""
+    _publish(
+        api, officer, term, "26-IT-0100,IT101,,,غائب", capture=django_capture_on_commit_callbacks
+    )
+    result = AcademicResult.objects.get()
+    url = f"/api/v1/results/{result.pk}/corrections"
+    refused = api(officer).post(url, {"status": status, "reason": "خطأ رصد"})
+    assert refused.status_code == 400, refused.data
+    assert "score" in refused.data["errors"]
+    assert not ResultCorrection.objects.exists()
+    # With the score it goes through, and the status follows from it.
+    given = api(officer).post(url, {"score": "75", "status": status, "reason": "خطأ رصد"})
+    assert given.status_code == 201, given.data
+    assert given.data["new"]["letter"] != "" and given.data["new"]["score"] == "75.00"
+
+
+@pytest.mark.parametrize("status", ["absent", "withdrawn", "incomplete"])
+def test_a_status_only_correction_still_clears_the_score(
+    api, officer, classroom, term, status, django_capture_on_commit_callbacks
+):
+    """L3-003: absent, withdrawn and incomplete need no score; the correction clears it."""
+    _publish(
+        api, officer, term, "26-IT-0100,IT101,77,,", capture=django_capture_on_commit_callbacks
+    )
+    result = AcademicResult.objects.get()
+    created = api(officer).post(
+        f"/api/v1/results/{result.pk}/corrections", {"status": status, "reason": "قرار"}
+    )
+    assert created.status_code == 201, created.data
+    assert created.data["new"] == {
+        "score": None,
+        "letter": "",
+        "grade_points": "0.00",
+        "status": status,
+    }
 
 
 def test_display_rules(
@@ -429,12 +471,20 @@ def test_gpa_leaves_out_absent_withdrawn_and_incomplete(
 
 
 def test_a_closed_history_shows_the_latest_term_only(
-    api, officer, classroom, term, it_course, django_capture_on_commit_callbacks
+    api,
+    officer,
+    classroom,
+    term,
+    it_course,
+    it_dept,
+    it_program,
+    django_capture_on_commit_callbacks,
 ):
     """Review 2026-12-16 (BUSINESS_LOGIC.md, untested rule): with «history_open» off a student
     sees only the latest term, and the cumulative GPA is then that term's (as it is today —
     whether «cumulative» should still cover hidden terms is an open question, REVIEW_REPORT
-    L3-004)."""
+    L3-004). The earlier term holds another course: a retaken one counts by its latest
+    attempt only (L3-004), which would hide the difference."""
     from academic.models import AcademicYear
 
     year = AcademicYear.objects.create(
@@ -447,10 +497,13 @@ def test_a_closed_history_shows_the_latest_term_only(
         starts_on=date(2026, 2, 1),
         ends_on=date(2026, 6, 30),
     )
-    old = CourseOffering.objects.create(course=it_course, term=earlier)
+    other = Course.objects.create(
+        department=it_dept, program=it_program, code="IT150", name_ar="IT150", credit_hours=3
+    )
+    old = CourseOffering.objects.create(course=other, term=earlier)
     Enrollment.objects.create(offering=old, student_record=classroom.record)
     capture = django_capture_on_commit_callbacks
-    _publish(api, officer, earlier, "26-IT-0100,IT101,65,,", capture=capture)  # C+ 2.50
+    _publish(api, officer, earlier, "26-IT-0100,IT150,65,,", capture=capture)  # C+ 2.50
     _publish(api, officer, term, "26-IT-0100,IT101,95,,", capture=capture)  # A 4.00
     view = api(classroom.student).get("/api/v1/me/results").data
     assert len(view["terms"]) == 2 and view["cumulative_gpa"] == "3.25"
@@ -463,3 +516,112 @@ def test_a_closed_history_shows_the_latest_term_only(
     view = api(classroom.student).get("/api/v1/me/results").data
     assert len(view["terms"]) == 1 and view["terms"][0]["gpa"] == "4.00"
     assert view["cumulative_gpa"] == "4.00"
+
+
+def _earlier_term():
+    from academic.models import AcademicYear
+
+    year = AcademicYear.objects.create(
+        name="2025/2026", starts_on=date(2025, 9, 1), ends_on=date(2026, 7, 31)
+    )
+    return Term.objects.create(
+        academic_year=year,
+        order=2,
+        name_ar="الفصل الثاني",
+        starts_on=date(2026, 2, 1),
+        ends_on=date(2026, 6, 30),
+    )
+
+
+def test_a_retaken_course_counts_its_latest_attempt_only(
+    api,
+    officer,
+    classroom,
+    term,
+    it_course,
+    it_program,
+    it_dept,
+    django_capture_on_commit_callbacks,
+):
+    """L3-004 (owner, 2026-12-16): a course taken again counts once, by its latest attempt, in
+    the cumulative GPA, the transcript's earned hours and the plan's progress; each term's own
+    GPA still shows that term's rows."""
+    earlier = _earlier_term()
+    courses = [it_course] + [
+        Course.objects.create(
+            department=it_dept, program=it_program, code=code, name_ar=code, credit_hours=3
+        )
+        for code in ("IT150", "IT151", "IT152")
+    ]
+    for course in courses:
+        for when in (earlier, term):
+            if course.code == "IT152" and when == term:
+                continue  # taken once only
+            offering, _ = CourseOffering.objects.get_or_create(course=course, term=when)
+            Enrollment.objects.get_or_create(offering=offering, student_record=classroom.record)
+    capture = django_capture_on_commit_callbacks
+    _publish(
+        api,
+        officer,
+        earlier,
+        "26-IT-0100,IT101,50,,",  # F 0.00, retaken and passed
+        "26-IT-0100,IT150,65,,",  # C+ 2.50, retaken for a better mark
+        "26-IT-0100,IT151,90,,",  # A 4.00, retaken and failed
+        "26-IT-0100,IT152,80,,",  # B+ 3.50, taken once
+        capture=capture,
+    )
+    _publish(
+        api,
+        officer,
+        term,
+        "26-IT-0100,IT101,95,,",  # A 4.00
+        "26-IT-0100,IT150,90,,",  # A 4.00
+        "26-IT-0100,IT151,40,,",  # F 0.00
+        capture=capture,
+    )
+    view = api(classroom.student).get("/api/v1/me/results").data
+    assert [t["gpa"] for t in view["terms"]] == ["2.67", "2.50"]  # each term its own rows
+    # Latest attempts: IT101 A, IT150 A, IT151 F, IT152 B+ → 11.5 / 4 = 2.875. Every row
+    # would give 2.57.
+    assert view["cumulative_gpa"] == "2.88"
+    # Passed once each, by the latest attempt: IT101, IT150, IT152 (not IT151, failed last).
+    assert view["plan"]["earned_hours"] == 9
+    transcript = api(officer).get("/api/v1/transcripts/26-IT-0100").data
+    assert transcript["cumulative_gpa"] == "2.88"
+    assert transcript["earned_hours"] == 9  # 15 if every passed row counted
+    assert [t["gpa"] for t in transcript["terms"]] == ["2.50", "2.67"]
+
+
+def test_two_attempts_in_one_term_count_the_later_one(classroom, term, it_course, it_offering):
+    """L3-004: two published attempts of a course in the same term (two sections): the later
+    row (by its id) is the one that counts."""
+    from results import services
+    from results.models import ResultImportBatch
+
+    batch = ResultImportBatch.objects.create(
+        file=pdf_upload("r.csv"),
+        file_name="r.csv",
+        scope="department",
+        department=it_course.department,
+        term=term,
+        status="published",
+    )
+    other = CourseOffering.objects.create(course=it_course, term=term, section="B")
+    for offering, score, letter, points, status in (
+        (it_offering, 95, "A", "4.00", "pass"),
+        (other, 40, "F", "0.00", "fail"),
+    ):
+        AcademicResult.objects.create(
+            import_batch=batch,
+            student_record=classroom.record,
+            offering=offering,
+            term=term,
+            score=Decimal(score),
+            letter=letter,
+            grade_points=Decimal(points),
+            status=status,
+            is_published=True,
+        )
+    view = services.transcript(classroom.record)
+    assert view["cumulative_gpa"] == Decimal("0.00") and view["earned_hours"] == 0
+    assert view["terms"][0]["gpa"] == Decimal("2.00")  # the term still shows both rows

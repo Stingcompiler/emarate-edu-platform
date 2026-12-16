@@ -47,7 +47,7 @@ export function Regulations() {
       titleAction={
         staff ? (
           <Link to="/regulations/new">
-            <Button className="min-h-9 px-3">
+            <Button size="sm">
               <Plus size={16} aria-hidden />
               لائحة
             </Button>
@@ -103,7 +103,7 @@ export function Regulations() {
                       </span>
                     )}
                   </span>
-                  <Button className="min-h-9 px-3">اقرأ وأقرّ</Button>
+                  <Button size="sm">اقرأ وأقرّ</Button>
                 </Link>
               ))}
             </Card>

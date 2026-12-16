@@ -59,7 +59,7 @@ export function Events() {
       title="الفعاليات"
       titleAction={
         <Link to="/events/new">
-          <Button className="min-h-9 px-3">
+          <Button size="sm">
             <Plus size={16} aria-hidden />
             فعالية
           </Button>

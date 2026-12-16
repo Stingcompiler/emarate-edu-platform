@@ -21,11 +21,18 @@ import { Select } from "./Select";
 
 export function Button({
   variant = "primary",
+  size = "md",
   className = "",
   why,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
+  /**
+   * `sm` is compact on large screens only (36px, for toolbars and table rows); phones keep the
+   * 44px touch target. Size the button with this, not with `min-h-*`/`px-*` in `className`:
+   * the base classes below come later in the built CSS and win over smaller ones.
+   */
+  size?: "md" | "sm";
   ref?: Ref<HTMLButtonElement>;
   /**
    * What is missing, said under the button while it is disabled («أكمل البريد لإرسال الرمز»).
@@ -40,6 +47,7 @@ export function Button({
     secondary: "border border-border bg-surface text-text hover:bg-surface-alt disabled:opacity-60",
     ghost: "text-primary hover:bg-primary-soft disabled:opacity-60",
   }[variant];
+  const sizing = size === "sm" ? "min-h-11 px-4 lg:min-h-9 lg:px-3" : "min-h-11 px-4";
   const reason = why && props.disabled ? why : undefined;
   const id = useId();
   const button = (
@@ -47,7 +55,7 @@ export function Button({
       type="button"
       aria-describedby={reason ? id : undefined}
       {...props}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors ${sizing} ${styles} ${className}`}
     />
   );
   if (!reason) return button;
@@ -602,11 +610,11 @@ export function Switch({
       className="inline-grid min-h-11 shrink-0 place-items-center disabled:opacity-60"
     >
       <span
-        className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? "bg-success" : "bg-n300"}`}
+        className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? "bg-success" : "bg-control-off"}`}
       >
         <span
           // Logical sides: in Arabic the switch mirrors, «on» moves toward the left.
-          className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${checked ? "start-[22px]" : "start-0.5"}`}
+          className={`absolute top-0.5 size-6 rounded-full bg-white shadow-sm transition-all ${checked ? "start-[22px]" : "start-0.5"}`}
         />
       </span>
     </button>

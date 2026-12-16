@@ -1,0 +1,13 @@
+[Unit]
+Description=ECST encrypted database backup (manage.py backup_database)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=ecst
+Group=ecst
+WorkingDirectory=/opt/ecst/app/backend
+EnvironmentFile=/opt/ecst/env
+ExecStart=/opt/ecst/venv/bin/python manage.py backup_database
+NoNewPrivileges=true
+PrivateTmp=true
