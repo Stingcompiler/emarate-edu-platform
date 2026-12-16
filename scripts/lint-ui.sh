@@ -41,6 +41,9 @@ scan "tinted icon circle/square (grid place-items-center rounded-* bg-*-soft)" \
 # One card per number, with an icon: a metric tile row.
 scan "gradient on buttons, headings or cards" 'bg-gradient-to|from-(primary|accent|navy)|linear-gradient\('
 scan "continuous ambient animation on static content" 'animate-(pulse|ping|bounce)'
+# Shadows come from the tinted scale only: shadow-sm/md/lg (review 2026-12-16, L4-005).
+scan "untinted shadow (use shadow-sm, shadow-md or shadow-lg)" \
+  'class(Name)?=[^>]*[`" :]shadow(-xs|-xl|-2xl)?[`" ]'
 
 # A button disabled by what is not filled in must say why (design review B2): counted per file
 # against scripts/lint-ui-disabled-baseline.txt, so no file gains a new one.
