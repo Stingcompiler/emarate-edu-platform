@@ -30,15 +30,29 @@ export function StudentRecords() {
   const [department, setDepartment] = useState<number>();
   const [search, setSearch] = useState("");
   const [level, setLevel] = useState<number>();
+  // Who has made their account and who has not yet (owner, 2026-12-16), to follow them up.
+  const [account, setAccount] = useState<boolean>();
   const [page, setPage] = useState(1);
+  const filters = { department, search: search || undefined, level, has_account: account };
   const list = useQuery({
-    queryKey: ["students", "records", department, search, level, page],
+    queryKey: ["students", "records", department, search, level, account, page],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/students", {
-          params: { query: { department, search: search || undefined, level, page } },
-        }),
-      ) ?? null,
+      ok(await api.GET("/api/v1/students", { params: { query: { ...filters, page } } })) ?? null,
+  });
+  // How many of the students the other filters show have an account, and how many not: the
+  // chips carry their counts, so the follow-up's size is known before choosing.
+  const accounts = useQuery({
+    queryKey: ["students", "records", "accounts", department, search, level],
+    queryFn: async () => {
+      const count = async (has_account: boolean) =>
+        ok(
+          await api.GET("/api/v1/students", {
+            params: { query: { ...filters, has_account, page_size: 1 } },
+          }),
+        )?.count ?? 0;
+      const [made, missing] = await Promise.all([count(true), count(false)]);
+      return { made, missing };
+    },
   });
   const rows = list.data?.results ?? [];
   // The system admin deletes many students at once, with everything they hold (owner,
@@ -61,9 +75,7 @@ export function StudentRecords() {
     for (let n = 1; ; n++) {
       const found = ok(
         await api.GET("/api/v1/students", {
-          params: {
-            query: { department, search: search || undefined, level, page: n, page_size: 100 },
-          },
+          params: { query: { ...filters, page: n, page_size: 100 } },
         }),
       );
       for (const r of found?.results ?? []) ids.add(r.public_id);
@@ -137,6 +149,27 @@ export function StudentRecords() {
               }}
             >
               {l ? `المستوى ${num(l)}` : "كل المستويات"}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="الحساب">
+          {(
+            [
+              [undefined, "كل الحسابات", undefined],
+              [true, "مفعّل", accounts.data?.made],
+              [false, "لم يفعّل", accounts.data?.missing],
+            ] as const
+          ).map(([value, label, n]) => (
+            <Chip
+              key={label}
+              active={account === value}
+              onClick={() => {
+                setAccount(value);
+                setPage(1);
+              }}
+            >
+              {label}
+              {n !== undefined && <span className="text-xs opacity-75">{num(n)}</span>}
             </Chip>
           ))}
         </div>

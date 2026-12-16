@@ -1,3 +1,4 @@
+import django_filters
 from django.utils.translation import gettext
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
@@ -28,6 +29,19 @@ from .serializers import (
 )
 
 
+class StudentRecordFilter(django_filters.FilterSet):
+    """The record's own fields, and whether the student has made their account yet (owner,
+    2026-12-16: who activated and who did not, to follow up those who did not)."""
+
+    has_account = django_filters.BooleanFilter(
+        field_name="user", lookup_expr="isnull", exclude=True, label="Has made their account"
+    )
+
+    class Meta:
+        model = StudentRecord
+        fields = ["program", "department", "level", "semester", "status", "has_account"]
+
+
 class StudentRecordViewSet(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -46,7 +60,7 @@ class StudentRecordViewSet(
         capability("students.view", "students.manage", "students.delete"),
     ]
     lookup_field = "public_id"
-    filterset_fields = ["program", "department", "level", "semester", "status"]
+    filterset_class = StudentRecordFilter
     search_fields = ["university_number", "full_name_ar", "full_name_en", "email"]
     ordering_fields = ["university_number", "level", "semester", "full_name_ar"]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
