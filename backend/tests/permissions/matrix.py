@@ -24,7 +24,6 @@ ROLES = dict(
             "STD",
             "HR",
             "WEB",
-            "EVT",
         ],
         [
             Role.SYSTEM_ADMIN,
@@ -43,7 +42,6 @@ ROLES = dict(
             Role.STUDENT,
             Role.HR,
             Role.SITE_MANAGER,
-            Role.EVENTS_MANAGER,
         ],
         strict=True,
     )
@@ -89,7 +87,8 @@ def read_matrix():
         if not text.startswith("|"):
             continue
         cells = [x.strip() for x in text.strip("|").split("|")]
-        if len(cells) != 19 or cells[2] not in {"all", "dept", "-"}:
+        # Key, label and one cell per role.
+        if len(cells) != 2 + len(ROLES) or cells[2] not in {"all", "dept", "-"}:
             continue
         key, label, *values = cells
         assert key not in rows, f"duplicate policy key {key}"

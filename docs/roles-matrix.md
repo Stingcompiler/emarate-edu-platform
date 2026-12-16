@@ -19,100 +19,99 @@
 | REG | مسؤول المسجلين | DH | مدير القسم | STD | طالب |
 | PH | رئيس البرنامج | PS | مشرف البرنامج | | |
 | DREG | مسجل قسم | DS | مشرف القسم | HR | الموارد البشرية |
-| RES | مسؤول النتائج | | | WEB | مدير الموقع |
-| | | | | EVT | مدير الفعاليات |
+| RES | مسؤول النتائج | | | WEB | مدير الموقع (والفعاليات) |
 
 ملاحظة: المفاتيح التقنية (`key`) مقترحة. إن كان الكود يستخدم أسماء مختلفة، طابِقها هنا أولًا ولا تُنشئ مفاتيح جديدة.
 
 ## النظام
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| system.settings | إعدادات النظام | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| backups.download | تنزيل نسخة احتياطية كاملة في ملف | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| backups.restore | استعادة نسخة احتياطية (تستبدل كل البيانات) | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| structure.edit | تعديل الهيكل الأكاديمي | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| structure.view | عرض الهيكل الأكاديمي | all | all | all | dept | all | all | all | dept | dept | prog | prog | - | - | - | all | - | - |
-| users.view | عرض المستخدمين | all | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - | - |
-| users.reset_password | إعادة تعيين كلمة المرور | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| users.edit_username | تعديل اسم المستخدم | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| users.delete | حذف حساب أُنشئ خطأً | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| users.create | إنشاء حساب موظف | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| roles.grant | منح الأدوار وسحبها | all | all | all | - | - | all | - | - | - | - | - | - | - | - | - | all | - |
-| deletions.approve | الموافقة على طلبات حذف الإعلانات والإشعارات | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| audit.view | سجل التدقيق | all | all | - | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| activity.view | سجل عمليات مجال العمل | all | all | all | dept | all | all | - | - | - | - | - | - | - | - | - | all | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| system.settings | إعدادات النظام | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| backups.download | تنزيل نسخة احتياطية كاملة في ملف | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| backups.restore | استعادة نسخة احتياطية (تستبدل كل البيانات) | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| structure.edit | تعديل الهيكل الأكاديمي | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| structure.view | عرض الهيكل الأكاديمي | all | all | all | dept | all | all | all | dept | dept | prog | prog | - | - | - | all | - |
+| users.view | عرض المستخدمين | all | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - |
+| users.reset_password | إعادة تعيين كلمة المرور | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| users.edit_username | تعديل اسم المستخدم | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| users.delete | حذف حساب أُنشئ خطأً | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| users.create | إنشاء حساب موظف | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| roles.grant | منح الأدوار وسحبها | all | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - |
+| deletions.approve | الموافقة على طلبات حذف الإعلانات والإشعارات | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| audit.view | سجل التدقيق | all | all | - | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| activity.view | سجل عمليات مجال العمل | all | all | all | dept | all | all | - | - | - | - | - | - | - | - | - | all |
 
 ## القسم والتدريس
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| courses.view | عرض المواد | all | all | all | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| courses.manage | المواد والتعيينات | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| courses.delete | حذف المواد | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - | - |
-| courses.unassign | إزالة تعيينات المواد | all | all | - | - | - | all | - | dept | - | prog | - | - | - | - | - | - | - |
-| dept.members.add | إضافة أعضاء القسم | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| dept.members.remove | إزالة أعضاء القسم | all | all | - | - | - | all | - | dept | - | prog | - | - | - | - | - | - | - |
-| content.view | عرض المحاضرات والأعمال | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| content.manage | المحاضرات والواجبات والاختبارات | all | all | - | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| content.delete | حذف المحاضرات والواجبات والاختبارات | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| courses.view | عرض المواد | all | all | all | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - |
+| courses.manage | المواد والتعيينات | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - |
+| courses.delete | حذف المواد | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - |
+| courses.unassign | إزالة تعيينات المواد | all | all | - | - | - | all | - | dept | - | prog | - | - | - | - | - | - |
+| dept.members.add | إضافة أعضاء القسم | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - |
+| dept.members.remove | إزالة أعضاء القسم | all | all | - | - | - | all | - | dept | - | prog | - | - | - | - | - | - |
+| content.view | عرض المحاضرات والأعمال | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - |
+| content.manage | المحاضرات والواجبات والاختبارات | all | all | - | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| content.delete | حذف المحاضرات والواجبات والاختبارات | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - |
 
 ## الطلاب والتسجيل
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| students.view | عرض سجلات الطلاب | all | all | all | - | - | - | all | dept | dept | prog | prog | - | - | - | - | - | - |
-| students.import | استيراد سجل الطلاب | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| students.promote | ترفيع الطلاب | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| students.manage | إضافة سجلات الطلاب وتعديلها | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| students.delete | حذف سجل طالب أُضيف خطأً | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - | - |
-| records.delete_all | حذف طالب أو مادة أو برنامج أو قسم مع كل ما يرتبط به، والحذف الجماعي للطلاب | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| programs.delete | طلب حذف برنامج مع كل ما فيه (يقرّر مدير النظام) | all | - | - | - | - | - | - | dept | - | - | - | - | - | - | - | - | - |
-| deletions.approve_records | اعتماد طلب حذف طلاب أو مادة أو برنامج (يحذفها مع كل ما يرتبط بها) | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| enrollment.approve | اعتماد طلبات التسجيل | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| enrollment.manage | التسجيل في المواد | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| students.change_status | تغيير حالة الطالب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| students.view | عرض سجلات الطلاب | all | all | all | - | - | - | all | dept | dept | prog | prog | - | - | - | - | - |
+| students.import | استيراد سجل الطلاب | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| students.promote | ترفيع الطلاب | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| students.manage | إضافة سجلات الطلاب وتعديلها | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| students.delete | حذف سجل طالب أُضيف خطأً | all | - | - | - | - | - | - | dept | - | prog | - | - | - | - | - | - |
+| records.delete_all | حذف طالب أو مادة أو برنامج أو قسم مع كل ما يرتبط به، والحذف الجماعي للطلاب | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| programs.delete | طلب حذف برنامج مع كل ما فيه (يقرّر مدير النظام) | all | - | - | - | - | - | - | dept | - | - | - | - | - | - | - | - |
+| deletions.approve_records | اعتماد طلب حذف طلاب أو مادة أو برنامج (يحذفها مع كل ما يرتبط بها) | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| enrollment.approve | اعتماد طلبات التسجيل | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| enrollment.manage | التسجيل في المواد | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| students.change_status | تغيير حالة الطالب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - |
 
 ## النتائج
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| results.upload_publish | رفع النتائج ونشرها | all | all | - | - | all | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| results.delete_batch | حذف دفعة نتائج | all | - | - | - | all | - | - | dept | - | prog | - | - | - | - | - | - | - |
-| results.view | عرض النتائج | all | all | all | - | all | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| results.request_change | طلب تعديل نتيجة | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - | - | - |
-| results.approve_change | الموافقة على تعديل النتائج | all | all | - | - | - | all | - | - | - | - | - | - | - | - | - | - | - |
-| results.settings.manage | إعدادات عرض النتائج | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - | - | - |
-| results.settings.view | الاطلاع على إعدادات النتائج | all | all | all | - | all | - | - | - | - | - | - | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| results.upload_publish | رفع النتائج ونشرها | all | all | - | - | all | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| results.delete_batch | حذف دفعة نتائج | all | - | - | - | all | - | - | dept | - | prog | - | - | - | - | - | - |
+| results.view | عرض النتائج | all | all | all | - | all | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| results.request_change | طلب تعديل نتيجة | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - | - |
+| results.approve_change | الموافقة على تعديل النتائج | all | all | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
+| results.settings.manage | إعدادات عرض النتائج | all | all | - | - | all | - | - | - | - | - | - | - | - | - | - | - |
+| results.settings.view | الاطلاع على إعدادات النتائج | all | all | all | - | all | - | - | - | - | - | - | - | - | - | - | - |
 
 ## شؤون الطلاب
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| regulations.publish | نشر اللوائح | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
-| cases.manage | إدارة حالات الطلاب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
-| cases.view | عرض الحالات | all | all | all | - | - | all | all | dept | dept | prog | prog | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| regulations.publish | نشر اللوائح | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - |
+| cases.manage | إدارة حالات الطلاب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - |
+| cases.view | عرض الحالات | all | all | all | - | - | all | all | dept | dept | prog | prog | - | - | - | - | - |
 
 ## القبول
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| admissions.manage | إدارة القبول: الدورات والقوالب والقرار | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| admissions.review | مراجعة طلبات التقديم | all | all | all | dept | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| admissions.view | عرض طلبات التقديم | all | all | all | dept | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| admissions.manage | إدارة القبول: الدورات والقوالب والقرار | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| admissions.review | مراجعة طلبات التقديم | all | all | all | dept | - | - | - | - | - | - | - | - | - | - | - | - |
+| admissions.view | عرض طلبات التقديم | all | all | all | dept | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
 
 ## التقارير والموارد البشرية
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| reports.department | تقارير القسم | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| reports.faculty_kpi | مؤشرات الأساتذة | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | all | - | - |
-| reports.admissions | تقارير القبول | all | all | all | dept | - | - | - | dept | dept | prog | prog | - | - | - | - | - | - |
-| reports.student_affairs | تقارير شؤون الطلاب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
-| hr.manage | الموارد البشرية | all | all | - | - | - | all | - | - | - | - | - | - | - | - | all | - | - |
-| hr.notify_faculty | تنبيه الأساتذة | all | all | - | - | - | all | - | - | - | - | - | - | - | - | all | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| reports.department | تقارير القسم | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | - | - |
+| reports.faculty_kpi | مؤشرات الأساتذة | all | all | - | - | - | all | - | dept | dept | prog | prog | - | - | - | all | - |
+| reports.admissions | تقارير القبول | all | all | all | dept | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
+| reports.student_affairs | تقارير شؤون الطلاب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - |
+| hr.manage | الموارد البشرية | all | all | - | - | - | all | - | - | - | - | - | - | - | - | all | - |
+| hr.notify_faculty | تنبيه الأساتذة | all | all | - | - | - | all | - | - | - | - | - | - | - | - | all | - |
 
 ## الموقع
-| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB | EVT |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| site.content | محتوى الموقع | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all | - |
-| site.events | الفعاليات | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all | all |
-| site.staff | كوادر الموقع: الإضافة إلى الصفحة والتصنيف | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all | - |
-| site.news | الأخبار | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all | all |
-| staff_profiles.moderate | حجب صورة أو مؤهل من «الكوادر» | all | all | - | - | - | all | - | - | - | - | - | - | - | - | - | - | - |
+| key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| site.content | محتوى الموقع | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all |
+| site.events | الفعاليات | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all |
+| site.staff | كوادر الموقع: الإضافة إلى الصفحة والتصنيف | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all |
+| site.news | الأخبار | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - | all |
+| staff_profiles.moderate | حجب صورة أو مؤهل من «الكوادر» | all | all | - | - | - | all | - | - | - | - | - | - | - | - | - | - |
 
 ## ملاحظات للمدقّق
 - الأعمدة PROF / TA / STD فارغة عمدًا في هذه النسخة: المصفوفة لا تغطّيهم بعد. لا تفترض لهم
@@ -145,10 +144,10 @@
     ينشئ حساب أستاذ أو معيد فقط (`rbac.CREATABLE_ACCOUNTS`). حساب الطالب لا يُنشأ هنا: يأتي من سجله.
     (عُدِّل في 2026-11-12: انظر أدناه.)
   - `roles.grant`: كلٌّ لما يعيّنه (docs/03 §6، `rbac.GRANTS`) — مسؤول المسجلين: مسجل القسم؛ أمين
-    الشؤون العلمية: مدير القسم ومشرفه والأستاذ والمعيد؛ مدير الموقع: مدير الفعاليات؛ مشرف النظام: كل
+    الشؤون العلمية: مدير القسم ومشرفه والأستاذ والمعيد؛ مشرف النظام: كل
     الأدوار عدا مدير النظام ومشرف النظام.
   - `deletions.approve`: لا يعتمد أحد طلبًا قدّمه (قرار 06-11).
-  - `site.news`: مدير الفعاليات للأخبار المرتبطة بفعالياته فقط.
+  - `site.news`: مدير الموقع (كان لمدير الفعاليات الأخبار المرتبطة بفعالياته؛ دُمج الدور في 2026-12-16).
   - `staff_profiles.moderate`: تحجب ولا تعدّل؛ صاحب الحساب وحده يقرر الظهور.
 - **«الموظف» في الظهور على الموقع** = من يحمل دورًا غير «طالب». المعيد الذي يدرس (معيد + طالب) موظف:
   يختار الظهور ويضيف مؤهلاته ويُصنَّف في «الكوادر». **واسمه يبقى من سجل الطالب** (قاعدة الاسم أعلاه
@@ -244,3 +243,11 @@
 - **مفتاحان في إعدادات النظام** (صف `system.settings` كما هو): «الفصل الدراسي إلزامي عند إنشاء الحساب» (الافتراضي
   مفعّل) و«الطالب يبدّل فصله من حسابه» (الافتراضي معطّل؛ مرة واحدة في الفصل الدراسي ويُبلَّغ القسم).
   التفاصيل: docs/03 §2 و§3.10، docs/05 §8.1.
+
+## قرار المالك 2026-12-16: دمج «مدير الفعاليات» في «مدير الموقع»
+
+- **حُذف دور «مدير الفعاليات» (EVT).** مدير الموقع كان يملك كل ما يملكه (`site.events` و`site.news`
+  بـ `all`)، فالشخص الذي يدير الموقع يدير فعالياته وأخباره بدور واحد.
+- **من كان يحمل الدور صار مدير موقع** (ترحيل `accounts/0015`)؛ ومن حمل الدورين بقي له تعيين واحد. في
+  الإنتاج لم يكن أحد يحمله يوم الدمج.
+- **`roles.grant` لمدير الموقع صار `-`:** كان يعيّن مدير الفعاليات وحده.

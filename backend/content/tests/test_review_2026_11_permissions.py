@@ -12,7 +12,7 @@ from PIL import Image
 from academic.models import DepartmentMembership
 from accounts.rbac import Role as R
 from audit.models import AuditLog
-from content.models import Announcement, Event, MediaAsset, SiteSettings, Status
+from content.models import Announcement, MediaAsset, SiteSettings, Status
 
 
 def _published(author, *, scope="college", scope_id=None, audience="public", event=None):
@@ -33,25 +33,10 @@ def _url(a):
     return f"/api/v1/announcements/{a.public_id}"
 
 
-def test_the_events_manager_keeps_to_events_and_their_own(api, users):
-    em = api(users[R.EVENTS_MANAGER])
-    general = _published(users[R.SITE_MANAGER])
-    assert em.patch(_url(general), {"title": "x"}, format="json").status_code == 403
-    assert em.delete(_url(general)).status_code == 403
-    now = timezone.now()
-    event = Event.objects.create(
-        slug="open-day",
-        title="اليوم المفتوح",
-        description="<p>.</p>",
-        starts_at=now,
-        ends_at=now + timedelta(hours=2),
-        created_by=users[R.EVENTS_MANAGER],
-    )
-    about_event = _published(users[R.SITE_MANAGER], event=event)
-    assert em.delete(_url(about_event)).status_code == 202  # a request since 2026-11-05
-    own = _published(users[R.EVENTS_MANAGER])
-    assert em.delete(_url(own)).status_code == 202  # a request since 2026-11-05
-    # The site manager still removes any college announcement.
+def test_the_site_manager_removes_any_college_announcement(api, users):
+    """The events manager, who kept to events and its own, was folded into the site manager
+    (owner, 2026-12-16): the site manager removes any college announcement."""
+    general = _published(users[R.SYSTEM_ADMIN])
     assert api(users[R.SITE_MANAGER]).delete(_url(general)).status_code == 204
 
 
@@ -85,20 +70,17 @@ def _media(client):
 
 
 def test_the_media_library_is_the_site_teams(api, users):
-    sm, em = api(users[R.SITE_MANAGER]), api(users[R.EVENTS_MANAGER])
+    sm = api(users[R.SITE_MANAGER])
     logo = _media(sm)
     site = SiteSettings.load()
     site.logo = logo
     site.save()
     url = f"/api/v1/content/media/{logo.public_id}"
-    assert em.patch(url, {"alt_ar": "x"}, format="json").status_code == 403
-    assert em.delete(url).status_code == 403
+    # Outside the site team the library is closed (the events manager is gone: 2026-12-16).
+    assert api(users[R.TEACHER]).patch(url, {"alt_ar": "x"}, format="json").status_code == 403
     in_use = sm.delete(url)
     assert in_use.status_code == 409 and in_use.data["code"] == "in_use"
-    own = _media(em)
-    own_url = f"/api/v1/content/media/{own.public_id}"
-    assert em.patch(own_url, {"alt_ar": "صورة الفعالية"}, format="json").status_code == 200
-    assert em.delete(own_url).status_code == 204
+    assert sm.patch(url, {"alt_ar": "شعار الكلية"}, format="json").status_code == 200
 
 
 def test_the_head_registrar_reads_admission_inquiries_and_status_changes(

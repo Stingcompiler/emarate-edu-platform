@@ -39,7 +39,6 @@ const announcers = role(
   "teacher",
   "ta",
   "site_manager",
-  "events_manager",
 );
 const departmentPages = either(
   role(

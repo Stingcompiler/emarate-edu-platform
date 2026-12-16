@@ -3,13 +3,14 @@ import { expect, test } from "@playwright/test";
 import { PASSWORD, signIn } from "./helpers";
 
 // The administrator resets an account's password; the account must change the temporary one.
-// It ends with the demo password again, so the other specs still sign this account in.
+// It ends with the demo password again. The account is one no other spec signs in with (it was
+// the events manager's, folded into the site manager on 2026-12-16).
 test("an admin resets a password and the account must choose its own", async ({
   page,
   browser,
 }) => {
   await signIn(page, "admin@demo.ecst.test");
-  const found = await page.request.get("/api/v1/users?search=events@demo.ecst.test");
+  const found = await page.request.get("/api/v1/users?search=program.supervisor@demo.ecst.test");
   const target = (await found.json()).results[0] as { public_id: string; full_name_ar: string };
 
   await page.goto(`/system/users/${target.public_id}`);
@@ -24,7 +25,7 @@ test("an admin resets a password and the account must choose its own", async ({
   // The account's own browser: the old password is gone, the temporary one leads to the change page.
   const owner = await (await browser.newContext()).newPage();
   await owner.goto("/login");
-  await owner.getByLabel("رقم النظام أو البريد").fill("events@demo.ecst.test");
+  await owner.getByLabel("رقم النظام أو البريد").fill("program.supervisor@demo.ecst.test");
   await owner.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await owner.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(owner.getByText("غير صحيحة")).toBeVisible();
@@ -66,7 +67,7 @@ test("an admin deletes an account created by mistake", async ({ page, context })
 // The admin corrects a staff member's name from the user page, then restores it.
 test("an admin changes a staff member's name", async ({ page }) => {
   await signIn(page, "admin@demo.ecst.test");
-  const found = await page.request.get("/api/v1/users?search=events@demo.ecst.test");
+  const found = await page.request.get("/api/v1/users?search=program.supervisor@demo.ecst.test");
   const target = (await found.json()).results[0] as { public_id: string; full_name_ar: string };
 
   await page.goto(`/system/users/${target.public_id}`);

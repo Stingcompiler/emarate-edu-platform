@@ -51,7 +51,6 @@ class Role(models.TextChoices):
     STUDENT = "student", "طالب"
     HR = "hr", "الموارد البشرية"
     SITE_MANAGER = "site_manager", "مدير الموقع"
-    EVENTS_MANAGER = "events_manager", "مدير الفعاليات"
 
 
 # Roles that must be tied to a department (docs/03 §10).
@@ -225,9 +224,10 @@ CAPABILITIES: dict[str, frozenset[Role]] = {
     "hr.notify": frozenset({R.SYSTEM_ADMIN, R.ACADEMIC_AFFAIRS, R.HR}),
     # Website content (docs/03 §3.12–3.13)
     "content.manage": frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
-    "events.manage": frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.EVENTS_MANAGER}),
-    # News: the site team; the events manager only news linked to an event (docs/03 §3.13).
-    "news.manage": frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.EVENTS_MANAGER}),
+    # Events and news are the site manager's: the events manager role was folded into it
+    # (owner, 2026-12-16: one person runs the site and its events).
+    "events.manage": frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
+    "news.manage": frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
     # Hides a staff photo or qualification from the site's «الكوادر» (owner, 2026-10-30).
     "staff_profiles.moderate": frozenset({R.SYSTEM_ADMIN, R.ACADEMIC_AFFAIRS}),
     # Adds people to the site's «الكوادر» (never an account) and sorts them into groups on a
@@ -341,7 +341,6 @@ GRANTS: dict[Role, frozenset[Role]] = {
             R.TA,
         }
     ),
-    R.SITE_MANAGER: frozenset({R.EVENTS_MANAGER}),
 }
 
 # Staff accounts each role may create (docs/03 §7 "المستخدمون"). Academic affairs no longer
