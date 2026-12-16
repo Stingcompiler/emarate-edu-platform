@@ -74,7 +74,9 @@ jobs:
         database: [sqlite, postgres]
     services:
       postgres:
-        image: postgres:16
+        # The official image through AWS's public mirror: Docker Hub refuses the runners' anonymous
+        # pulls when they are many (429 on 2026-12-16 blocked every PR and main's deploy).
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: ecst
           POSTGRES_PASSWORD: ecst
