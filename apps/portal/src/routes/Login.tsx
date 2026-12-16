@@ -55,6 +55,7 @@ export function Login() {
 
   return (
     <AuthLayout
+      applicants
       title="تسجيل الدخول"
       subtitle="للطلاب برقم النظام، وللأساتذة والموظفين بالبريد الإلكتروني"
     >

@@ -395,6 +395,7 @@ export function Register() {
   if (step === "intro") {
     return (
       <AuthLayout
+        applicants
         title="إنشاء حساب طالب"
         subtitle="لطلاب الكلية المقيدين. اقرأ الخطوات قبل أن تبدأ."
       >
@@ -434,6 +435,7 @@ export function Register() {
     <AuthLayout
       title="إنشاء حساب طالب"
       aside={aside}
+      applicants
       subtitle={
         step === "details"
           ? "لطلاب الكلية المقيدين: أدخل بياناتك كما في سجل الكلية"
