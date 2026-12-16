@@ -1507,6 +1507,10 @@ msgstr "له نتيجة بالفعل؛ اطلب تعديلًا بدلًا من �
 msgid "Give a new score or status."
 msgstr "أدخل درجة أو حالة جديدة."
 
+#: results/services.py
+msgid "Enter the score: pass or fail follows from it."
+msgstr "أدخل الدرجة: النجاح أو الرسوب يتبعها."
+
 #: results/serializers.py:185
 msgid "This programme already has a scale; edit it instead."
 msgstr "لهذا البرنامج سلّم تقديرات بالفعل؛ عدّله بدل إضافة سلّم جديد."

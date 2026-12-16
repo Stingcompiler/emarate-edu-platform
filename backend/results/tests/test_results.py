@@ -10,7 +10,7 @@ from accounts.rbac import Role
 from audit.models import AuditLog
 from conftest import csv_upload
 from notifications.models import Notification
-from results.models import AcademicResult, GradingScale, TermResultRelease
+from results.models import AcademicResult, GradingScale, ResultCorrection, TermResultRelease
 
 URL = "/api/v1/result-imports"
 HEADER = "رقم النظام,رمز المقرر,الدرجة,التقدير,الحالة"
@@ -166,6 +166,48 @@ def test_corrections_need_academic_affairs(
     ]
     assert titles[0].startswith("عُدّلت نتيجة")
     assert api(affairs).post(decide, {"approve": False}).status_code == 409
+
+
+@pytest.mark.parametrize("status", ["pass", "fail"])
+def test_a_pass_or_fail_correction_needs_the_score(
+    api, officer, classroom, term, status, django_capture_on_commit_callbacks
+):
+    """L3-003 (owner, 2026-12-16): pass or fail follows from the score, so a status-only
+    correction to either would keep the old letter and points; it is refused on ``score``."""
+    _publish(
+        api, officer, term, "26-IT-0100,IT101,,,غائب", capture=django_capture_on_commit_callbacks
+    )
+    result = AcademicResult.objects.get()
+    url = f"/api/v1/results/{result.pk}/corrections"
+    refused = api(officer).post(url, {"status": status, "reason": "خطأ رصد"})
+    assert refused.status_code == 400, refused.data
+    assert "score" in refused.data["errors"]
+    assert not ResultCorrection.objects.exists()
+    # With the score it goes through, and the status follows from it.
+    given = api(officer).post(url, {"score": "75", "status": status, "reason": "خطأ رصد"})
+    assert given.status_code == 201, given.data
+    assert given.data["new"]["letter"] != "" and given.data["new"]["score"] == "75.00"
+
+
+@pytest.mark.parametrize("status", ["absent", "withdrawn", "incomplete"])
+def test_a_status_only_correction_still_clears_the_score(
+    api, officer, classroom, term, status, django_capture_on_commit_callbacks
+):
+    """L3-003: absent, withdrawn and incomplete need no score; the correction clears it."""
+    _publish(
+        api, officer, term, "26-IT-0100,IT101,77,,", capture=django_capture_on_commit_callbacks
+    )
+    result = AcademicResult.objects.get()
+    created = api(officer).post(
+        f"/api/v1/results/{result.pk}/corrections", {"status": status, "reason": "قرار"}
+    )
+    assert created.status_code == 201, created.data
+    assert created.data["new"] == {
+        "score": None,
+        "letter": "",
+        "grade_points": "0.00",
+        "status": status,
+    }
 
 
 def test_display_rules(

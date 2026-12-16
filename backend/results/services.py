@@ -172,6 +172,12 @@ def request_correction(
         raise PermissionDenied()
     if not reason.strip():
         raise ValidationError({"reason": [gettext("A reason is required.")]})
+    if score is None and status in ("pass", "fail"):
+        # L3-003 (owner, 2026-12-16): the letter and points come from the score; a status-only
+        # move to pass or fail would keep the old ones (absent -> pass at 0.00 points).
+        raise ValidationError(
+            {"score": [gettext("Enter the score: pass or fail follows from it.")]}
+        )
     new = _values(result)
     if score is not None:
         ranges = GradingScale.for_program(result.student_record.program_id)
