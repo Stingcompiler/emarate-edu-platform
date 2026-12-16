@@ -158,7 +158,7 @@ export function RegulationNew() {
             </Chip>
           ))}
         </div>
-        <label className="mt-3 flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 text-sm text-text-muted hover:border-primary">
+        <label className="mt-3 flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border bg-surface-alt px-4 text-sm text-text-muted hover:border-primary">
           <FileUp size={20} aria-hidden className="text-primary" />
           {file ? (
             <span className="font-semibold text-text">{file.name}</span>

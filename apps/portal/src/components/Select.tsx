@@ -491,7 +491,7 @@ function ChoicePopup({
     <>
       {searchable && (
         <div className={wide ? "p-2 pb-1" : "px-5 pb-3"}>
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-alt px-3 focus-within:border-primary lg:min-h-10">
+          <label className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface-alt px-3 focus-within:border-primary lg:min-h-10">
             <Search size={18} strokeWidth={1.75} aria-hidden className="text-text-muted" />
             <input
               ref={search}
@@ -595,7 +595,7 @@ function ChoicePopup({
           aria-label={title || undefined}
           onKeyDown={onKey}
           style={place}
-          className="motion-menu fixed flex flex-col overflow-hidden rounded-xl border border-border-soft glass-pop shadow-xl"
+          className="motion-menu fixed flex flex-col overflow-hidden rounded-md border border-border-soft glass-pop shadow-xl"
         >
           {body}
         </div>

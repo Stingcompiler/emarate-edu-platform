@@ -130,7 +130,7 @@ export function Events() {
                   <img src={next.cover_url} alt="" className="aspect-[3/1] w-full object-cover" />
                 )}
                 <span className="flex items-center gap-4 p-4">
-                  <span className="grid w-16 shrink-0 place-items-center rounded-xl bg-white/10 py-2">
+                  <span className="grid w-16 shrink-0 place-items-center rounded-md bg-white/10 py-2">
                     <span className="text-2xl font-bold leading-tight">
                       {day.format(new Date(next.starts_at))}
                     </span>

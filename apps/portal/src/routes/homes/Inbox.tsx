@@ -75,7 +75,7 @@ export function Inbox({
           className="flex items-center gap-4 px-4 py-3.5 hover:bg-surface-alt"
         >
           <span
-            className={`grid size-12 shrink-0 place-items-center rounded-xl bg-surface-alt text-2xl font-bold tabular-nums ${tone[i.tone ?? "warning"]}`}
+            className={`grid size-12 shrink-0 place-items-center rounded-md bg-surface-alt text-2xl font-bold tabular-nums ${tone[i.tone ?? "warning"]}`}
           >
             {num(i.n)}
           </span>

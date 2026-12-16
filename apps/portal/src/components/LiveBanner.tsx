@@ -28,7 +28,7 @@ export function LiveBanner({
         <span className="block truncate font-semibold">{title}</span>
         {meta && <span className="block truncate text-xs text-navy-100">{meta}</span>}
       </span>
-      <span className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-bold text-navy-700">
+      <span className="inline-flex min-h-11 items-center rounded-md bg-white px-4 text-sm font-bold text-navy-700">
         انضمام
       </span>
     </Link>

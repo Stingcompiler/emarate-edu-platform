@@ -38,7 +38,7 @@ export function OtpInput({
             <span
               key={i}
               aria-hidden="true"
-              className={`grid aspect-square max-w-14 flex-1 place-items-center rounded-xl border-2 bg-surface text-2xl font-semibold text-text transition-colors ${
+              className={`grid aspect-square max-w-14 flex-1 place-items-center rounded-md border-2 bg-surface text-2xl font-semibold text-text transition-colors ${
                 current || (focused && value.length === length && i === length - 1)
                   ? "border-primary"
                   : digit

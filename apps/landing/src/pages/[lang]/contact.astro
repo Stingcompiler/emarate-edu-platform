@@ -71,7 +71,7 @@ const answers = await related(lang, ["admissions", "fees", "programs", "calendar
             <a
               href={q.href}
               {...(q.external ? { rel: "noopener", target: "_blank" } : {})}
-              class="flex min-h-12 items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2 text-sm hover:border-primary"
+              class="flex min-h-12 items-center gap-3 rounded-md border border-border-soft bg-surface px-4 py-2 text-sm hover:border-primary"
             >
               <span class="font-semibold">{q.label}</span>
               <bdi dir="ltr" class="ms-auto text-text-muted sm:ms-0">

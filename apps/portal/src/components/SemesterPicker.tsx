@@ -57,7 +57,7 @@ export function SemesterPicker({
                     aria-checked={chosen}
                     aria-label={placeOf(n)}
                     onClick={() => onChange(n)}
-                    className={`min-h-11 rounded-xl border text-sm font-semibold outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus-ring)] ${
+                    className={`min-h-11 rounded-md border text-sm font-semibold outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus-ring)] ${
                       chosen
                         ? "border-primary bg-primary text-text-inverse"
                         : "border-border bg-surface text-text hover:border-primary"
@@ -74,7 +74,7 @@ export function SemesterPicker({
       {value !== null && (
         <p
           role="status"
-          className="mt-3 rounded-xl bg-success-soft px-3 py-2.5 text-sm font-semibold text-success-strong"
+          className="mt-3 rounded-md bg-success-soft px-3 py-2.5 text-sm font-semibold text-success-strong"
         >
           {placeOf(value)}
         </p>

@@ -50,7 +50,7 @@ const lead =
             type="search"
             data-search-input
             placeholder={lang === "ar" ? "ابحث باسم البرنامج أو رمزه" : "Search by name or code"}
-            class="block min-h-11 w-full rounded-xl border border-border bg-surface px-4 text-sm"
+            class="block min-h-11 w-full rounded-md border border-border bg-surface px-4 text-sm"
           />
         </label>
         <button
@@ -59,7 +59,7 @@ const lead =
           aria-expanded="false"
           aria-controls="program-filters"
           hidden
-          class="min-h-11 shrink-0 rounded-xl border border-border bg-surface px-4 text-sm font-semibold lg:hidden"
+          class="min-h-11 shrink-0 rounded-md border border-border bg-surface px-4 text-sm font-semibold lg:hidden"
         >
           {lang === "ar" ? "تصفية" : "Filter"}
           <span data-active-count class="ms-1 text-primary"></span>
@@ -90,7 +90,7 @@ const lead =
             {lang === "ar" ? "القسم" : "Department"}
             <select
               data-dept-select
-              class="mt-1 block min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm font-normal"
+              class="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal"
             >
               <option value="all">{lang === "ar" ? "كل الأقسام" : "All departments"}</option>
               {groups.map((g) => (

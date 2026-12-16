@@ -267,28 +267,28 @@ const lead = L(
       {accepting.length > 0 && (
         <a
           href={`${PORTAL}/apply`}
-          class="rounded-xl bg-accent px-5 py-3 font-semibold text-on-primary hover:bg-accent-hover"
+          class="rounded-md bg-accent px-5 py-3 font-semibold text-on-primary hover:bg-accent-hover"
         >
           {t(lang, "apply")} {arrow(lang)}
         </a>
       )}
       <a
         href={`${PORTAL}/track`}
-        class="rounded-xl border border-border px-5 py-3 font-semibold hover:bg-surface-alt"
+        class="rounded-md border border-border px-5 py-3 font-semibold hover:bg-surface-alt"
       >
         {t(lang, "track")}
       </a>
       {accepting.length > 0 && (
         <a
           href={`${PORTAL}/apply/guide`}
-          class="rounded-xl border border-border px-5 py-3 font-semibold hover:bg-surface-alt"
+          class="rounded-md border border-border px-5 py-3 font-semibold hover:bg-surface-alt"
         >
           {L("دليل تعبئة الاستمارة", "How to fill in the form")}
         </a>
       )}
       <a
         href={href(lang, "contact/")}
-        class="rounded-xl px-5 py-3 font-semibold text-primary hover:bg-surface-alt"
+        class="rounded-md px-5 py-3 font-semibold text-primary hover:bg-surface-alt"
       >
         {L("لديك سؤال؟ تواصل معنا", "Questions? Contact us")}
       </a>

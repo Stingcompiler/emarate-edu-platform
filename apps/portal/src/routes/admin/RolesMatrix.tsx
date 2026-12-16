@@ -167,7 +167,7 @@ export function Roles() {
           <Select
             value={role?.key ?? ""}
             onChange={(e) => setPicked(e.target.value)}
-            className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm font-semibold"
+            className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-semibold"
           >
             {roles.map((r) => (
               <option key={r.key} value={r.key}>

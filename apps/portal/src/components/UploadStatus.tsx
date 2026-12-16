@@ -35,7 +35,7 @@ export function UploadStatus({
   return (
     <div
       role={upload.state === "error" ? "alert" : "status"}
-      className={`rounded-xl border px-4 py-3 text-sm ${tone}`}
+      className={`rounded-md border px-4 py-3 text-sm ${tone}`}
     >
       <div className="flex items-center gap-3">
         <span className="shrink-0">

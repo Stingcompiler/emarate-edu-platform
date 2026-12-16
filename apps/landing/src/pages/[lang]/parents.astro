@@ -238,7 +238,7 @@ const title = guide
             href={whatsapp}
             rel="noopener"
             target="_blank"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-whatsapp px-4 text-sm font-semibold text-white hover:bg-whatsapp-hover"
+            class="inline-flex min-h-11 items-center gap-2 rounded-md bg-whatsapp px-4 text-sm font-semibold text-white hover:bg-whatsapp-hover"
           >
             <WhatsAppIcon size={18} />
             WhatsApp
@@ -247,14 +247,14 @@ const title = guide
         {s.phone && (
           <a
             href={`tel:${s.phone.replace(/\s/g, "")}`}
-            class="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold"
+            class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-semibold"
           >
             <bdi dir="ltr">{s.phone}</bdi>
           </a>
         )}
         <a
           href={href(lang, "contact/")}
-          class="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary"
+          class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-semibold text-primary"
         >
           {L("راسلنا", "Write to us")}
         </a>

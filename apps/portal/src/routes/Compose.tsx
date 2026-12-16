@@ -256,7 +256,7 @@ function AudiencePicker({
 function Preview({ title, body, urgent }: { title: string; body: string; urgent: boolean }) {
   return (
     <div className="rounded-2xl bg-navy-800 p-3">
-      <div className="flex gap-3 rounded-xl bg-surface/95 p-3 shadow-sm">
+      <div className="flex gap-3 rounded-md bg-surface/95 p-3 shadow-sm">
         <img
           src={LOGO_ICON}
           alt=""

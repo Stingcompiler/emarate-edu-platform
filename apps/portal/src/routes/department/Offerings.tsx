@@ -545,7 +545,7 @@ function EditOffering({
         e.preventDefault();
         save.mutate();
       }}
-      className="col-span-full grid gap-2 rounded-xl bg-surface-alt p-3 sm:grid-cols-[110px_minmax(0,1fr)_90px_190px_70px_auto]"
+      className="col-span-full grid gap-2 rounded-md bg-surface-alt p-3 sm:grid-cols-[110px_minmax(0,1fr)_90px_190px_70px_auto]"
     >
       <Labeled label="رمز المادة">
         <input

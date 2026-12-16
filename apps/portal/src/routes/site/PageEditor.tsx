@@ -197,7 +197,7 @@ export function PageEditor() {
             </Card>
             <SectionLabel>الكتل</SectionLabel>
             {blocks.some((b) => b.type === "image") && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 shadow-xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 shadow-xs">
                 <span className="text-sm font-semibold text-text">عرض الصور في الموقع</span>
                 <Segmented
                   label="عرض الصور في الموقع"
@@ -219,7 +219,7 @@ export function PageEditor() {
                   {i > 0 && (
                     <div className="-my-1.5 flex justify-center" data-saves-itself>
                       {insertAt === i ? (
-                        <span className="flex flex-wrap justify-center gap-1.5 rounded-xl bg-surface p-2 shadow-md">
+                        <span className="flex flex-wrap justify-center gap-1.5 rounded-md bg-surface p-2 shadow-md">
                           {TYPES.map((t) => (
                             <Chip key={t.key} onClick={() => insert(i, t.key)}>
                               {t.label}

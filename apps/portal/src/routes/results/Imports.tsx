@@ -141,7 +141,7 @@ export function ResultImports() {
                   </Select>
                 </label>
               )}
-              <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-4 text-center text-sm text-text-muted hover:border-primary">
+              <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border bg-surface-alt px-4 py-4 text-center text-sm text-text-muted hover:border-primary">
                 <FileUp size={22} aria-hidden className="text-primary" />
                 {file ? (
                   <span className="font-semibold text-text">{file.name}</span>

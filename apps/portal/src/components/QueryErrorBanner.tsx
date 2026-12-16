@@ -28,7 +28,7 @@ export function QueryErrorBanner() {
         <button
           type="button"
           onClick={retryFailed}
-          className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold hover:bg-white/10"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 font-semibold hover:bg-white/10"
         >
           <RotateCw size={16} aria-hidden />
           أعد المحاولة
@@ -38,7 +38,7 @@ export function QueryErrorBanner() {
         type="button"
         aria-label="إغلاق"
         onClick={queryErrors.clear}
-        className="grid size-11 place-items-center rounded-xl hover:bg-white/10"
+        className="grid size-11 place-items-center rounded-md hover:bg-white/10"
       >
         <X size={16} aria-hidden />
       </button>

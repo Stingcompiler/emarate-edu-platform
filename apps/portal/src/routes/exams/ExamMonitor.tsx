@@ -221,7 +221,7 @@ export function ExamMonitor() {
                 </Card>
               </div>
             ) : (
-              <p className="hidden rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted lg:block">
+              <p className="hidden rounded-md border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted lg:block">
                 اختر محاولة لتمديدها أو إعادة فتحها أو إلغائها.
               </p>
             )}
