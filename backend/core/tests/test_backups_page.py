@@ -399,3 +399,10 @@ def test_only_the_system_admin_uploads_a_backup(api, users, packed, restores):
 
     RoleAssignment.objects.create(user=other, role=Role.SYSTEM_ADMIN)
     assert _restore_file(api(other), mine).status_code == 404
+
+
+def test_a_file_password_has_at_least_ten_characters(api, make_user, copy):
+    """Review 2026-12-16 (BUSINESS_LOGIC.md): the limit itself, at its edge (PASSWORD_MIN)."""
+    client = api(make_user(Role.SYSTEM_ADMIN))
+    assert _ask(client, file_password="123456789").status_code == 400
+    assert _ask(client, file_password="1234567890").status_code == 200

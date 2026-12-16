@@ -397,3 +397,69 @@ def test_a_second_publish_from_a_stale_copy_is_refused(api, officer, classroom, 
     with pytest.raises(Conflict):
         services.set_published(meta, second, True)
     assert Notification.objects.filter(category="results").count() == 1
+
+
+def test_gpa_leaves_out_absent_withdrawn_and_incomplete(
+    api, officer, classroom, term, it_program, it_dept, django_capture_on_commit_callbacks
+):
+    """Review 2026-12-16 (BUSINESS_LOGIC.md, untested rule): only pass and fail count in the
+    GPA; an absent, withdrawn or incomplete course neither adds points nor hours."""
+    codes = []
+    for code in ("IT150", "IT151", "IT152"):
+        course = Course.objects.create(
+            department=it_dept, program=it_program, code=code, name_ar=code, credit_hours=2
+        )
+        offering = CourseOffering.objects.create(course=course, term=term)
+        Enrollment.objects.create(offering=offering, student_record=classroom.record)
+        codes.append(code)
+    _publish(
+        api,
+        officer,
+        term,
+        "26-IT-0100,IT101,95,,",
+        f"26-IT-0100,{codes[0]},,,absent",
+        f"26-IT-0100,{codes[1]},,,withdrawn",
+        f"26-IT-0100,{codes[2]},,,incomplete",
+        capture=django_capture_on_commit_callbacks,
+    )
+    view = api(classroom.student).get("/api/v1/me/results").data
+    assert len(view["terms"][0]["results"]) == 4
+    assert view["terms"][0]["gpa"] == "4.00"  # IT101 alone (A); 2.40 if absent counted as 0
+    assert view["cumulative_gpa"] == "4.00"
+
+
+def test_a_closed_history_shows_the_latest_term_only(
+    api, officer, classroom, term, it_course, django_capture_on_commit_callbacks
+):
+    """Review 2026-12-16 (BUSINESS_LOGIC.md, untested rule): with «history_open» off a student
+    sees only the latest term, and the cumulative GPA is then that term's (as it is today —
+    whether «cumulative» should still cover hidden terms is an open question, REVIEW_REPORT
+    L3-004)."""
+    from academic.models import AcademicYear
+
+    year = AcademicYear.objects.create(
+        name="2025/2026", starts_on=date(2025, 9, 1), ends_on=date(2026, 7, 31)
+    )
+    earlier = Term.objects.create(
+        academic_year=year,
+        order=2,
+        name_ar="الفصل الثاني",
+        starts_on=date(2026, 2, 1),
+        ends_on=date(2026, 6, 30),
+    )
+    old = CourseOffering.objects.create(course=it_course, term=earlier)
+    Enrollment.objects.create(offering=old, student_record=classroom.record)
+    capture = django_capture_on_commit_callbacks
+    _publish(api, officer, earlier, "26-IT-0100,IT101,65,,", capture=capture)  # C+ 2.50
+    _publish(api, officer, term, "26-IT-0100,IT101,95,,", capture=capture)  # A 4.00
+    view = api(classroom.student).get("/api/v1/me/results").data
+    assert len(view["terms"]) == 2 and view["cumulative_gpa"] == "3.25"
+    assert (
+        api(officer)
+        .patch("/api/v1/results/settings", {"history_open": False}, format="json")
+        .status_code
+        == 200
+    )
+    view = api(classroom.student).get("/api/v1/me/results").data
+    assert len(view["terms"]) == 1 and view["terms"][0]["gpa"] == "4.00"
+    assert view["cumulative_gpa"] == "4.00"
