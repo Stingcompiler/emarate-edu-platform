@@ -109,7 +109,7 @@ export function DepartmentPage() {
                   {d.is_active !== false && (
                     <a
                       {...siteLink(siteUrl(`/ar/departments/${d.code}/`))}
-                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="tap-44 inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       صفحته على موقع الكلية
                     </a>
@@ -117,7 +117,7 @@ export function DepartmentPage() {
                   {manageMembers && (
                     <Link
                       to={`/department?department=${d.id}`}
-                      className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
+                      className="tap-44 inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
                     >
                       لوحة القسم
                     </Link>
@@ -180,7 +180,7 @@ export function DepartmentPage() {
               {manageMembers && (
                 <Link
                   to={`/department/teachers?department=${d.id}`}
-                  className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-primary"
+                  className="tap-44 mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-primary"
                 >
                   إضافة عضو أو إزالته
                 </Link>

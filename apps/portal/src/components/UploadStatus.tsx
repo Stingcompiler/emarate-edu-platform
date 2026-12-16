@@ -87,7 +87,7 @@ export function UploadStatus({
             type="button"
             onClick={onDismiss}
             aria-label="إخفاء"
-            className="grid size-9 shrink-0 place-items-center rounded-md text-text-muted hover:bg-surface-alt"
+            className="tap-44 grid size-9 shrink-0 place-items-center rounded-md text-text-muted hover:bg-surface-alt"
           >
             <X size={16} aria-hidden />
           </button>

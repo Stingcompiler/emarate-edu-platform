@@ -78,7 +78,7 @@ export function PushPrompt() {
           type="button"
           aria-label="لاحقًا"
           onClick={later}
-          className="-me-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/50"
+          className="tap-44 -me-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/50"
         >
           <X size={16} aria-hidden />
         </button>

@@ -178,7 +178,7 @@ export function DepartmentStudents() {
               </Button>
               <button
                 type="button"
-                className="min-h-10 px-2 text-sm text-text-muted hover:text-text"
+                className="tap-44 min-h-10 px-2 text-sm text-text-muted hover:text-text"
                 onClick={() => setChosen(new Set())}
               >
                 إلغاء التحديد

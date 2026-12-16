@@ -232,7 +232,7 @@ export function PageEditor() {
                           type="button"
                           onClick={() => setInsertAt(i)}
                           aria-label={`إضافة كتلة قبل الكتلة ${i + 1}`}
-                          className="grid size-7 place-items-center rounded-full border border-dashed border-border bg-surface text-text-muted hover:border-primary hover:text-primary"
+                          className="tap-44 grid size-7 place-items-center rounded-full border border-dashed border-border bg-surface text-text-muted hover:border-primary hover:text-primary"
                         >
                           <Plus size={14} aria-hidden />
                         </button>

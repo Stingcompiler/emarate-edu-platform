@@ -105,7 +105,7 @@ export function StudentRecords() {
           {canAdd && (
             <Link
               to="/students/new"
-              className="inline-flex min-h-10 items-center gap-1 rounded-full bg-primary px-3 text-sm font-semibold text-on-primary"
+              className="tap-44 inline-flex min-h-10 items-center gap-1 rounded-full bg-primary px-3 text-sm font-semibold text-on-primary"
             >
               <Plus size={16} aria-hidden />
               طالب
@@ -193,7 +193,7 @@ export function StudentRecords() {
               </Button>
               <button
                 type="button"
-                className="min-h-10 px-2 text-sm text-text-muted hover:text-text"
+                className="tap-44 min-h-10 px-2 text-sm text-text-muted hover:text-text"
                 onClick={() => setPicked(new Set())}
               >
                 إلغاء التحديد
