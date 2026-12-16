@@ -119,8 +119,9 @@ fi
 
 # Not while a student is writing an exam (review 2026-12-16, L2-013): the migrations and the
 # workers' restart wait for the last attempt (the exam's own minute task submits it at its
-# deadline). Said once per commit; AUTODEPLOY_FORCE=1 goes ahead anyway. An installed release
-# that does not know the check yet (exit 2) does not hold the deploy.
+# deadline). Said once per commit; AUTODEPLOY_FORCE=1 goes ahead anyway. Running code that
+# does not know the check yet (exit 2) does not hold the deploy. Checked before the build, so an
+# exam that starts during the build (a few minutes) still sees the reload (no 502 since L2-013).
 if [ -z "$DRY_RUN" ] && [ -z "${AUTODEPLOY_FORCE:-}" ]; then
   writing=0
   sudo -u ecst bash -c 'set -a; . /opt/ecst/env; set +a; cd /opt/ecst/app/backend
