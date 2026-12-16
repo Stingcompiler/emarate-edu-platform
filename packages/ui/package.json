@@ -5,6 +5,7 @@
   "description": "Design tokens and shared UI for the portal and the public site (docs/06).",
   "exports": {
     "./tokens.css": "./src/tokens.css",
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./site-nav": "./src/site-nav.ts"
   }
 }

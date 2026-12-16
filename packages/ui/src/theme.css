@@ -16,6 +16,7 @@
  */
 @import "./tokens.css";
 @import "./motion.css";
+@import "./site-header.css";
 
 @theme static {
   /* Brand scales (§2.1) */
