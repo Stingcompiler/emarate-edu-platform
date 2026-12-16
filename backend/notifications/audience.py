@@ -37,17 +37,17 @@ def normalize(audience: dict) -> dict:
     clean: dict = {"type": kind}
     if kind in {"offering", "department", "program"}:
         ids = audience.get("ids")
-        if not ids or not all(isinstance(i, int) for i in ids):
+        if not ids or not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
             raise ValidationError({"audience": [gettext("ids: a non-empty list of numbers.")]})
         clean["ids"] = sorted(set(ids))
     if kind == "users":
         ids = audience.get("ids")
-        if not ids or not all(isinstance(i, str) for i in ids):
+        if not ids or not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
             raise ValidationError({"audience": [gettext("ids: a non-empty list of user ids.")]})
         clean["ids"] = sorted(set(ids))
     if kind in {"department", "college"}:
         members = audience.get("members", "students")
-        if members not in MEMBERS:
+        if not isinstance(members, str) or members not in MEMBERS:
             raise ValidationError(
                 {
                     "audience": [
@@ -59,7 +59,7 @@ def normalize(audience: dict) -> dict:
     if kind == "program" and audience.get("members", "students") != "students":
         # A programme's own staff — those linked to it, its head and supervisor (owner,
         # 2026-11-13). Left out, a programme means its students, as it always did.
-        if audience["members"] not in MEMBERS:
+        if not isinstance(audience["members"], str) or audience["members"] not in MEMBERS:
             raise ValidationError(
                 {
                     "audience": [
@@ -75,11 +75,24 @@ def normalize(audience: dict) -> dict:
         clean["level"] = level
     if kind == "role":
         roles = audience.get("roles") or []
-        if not roles or not set(roles) <= {r.value for r in Role}:
+        # Checked as a list of strings first: anything else was a 500 (review 2026-12-16 L1-005).
+        if (
+            not isinstance(roles, list)
+            or not all(isinstance(r, str) for r in roles)
+            or not roles
+            or not set(roles) <= {r.value for r in Role}
+        ):
             raise ValidationError({"audience": [gettext("roles: a non-empty list of roles.")]})
         clean["roles"] = sorted(set(roles))
-        if audience.get("departments"):
-            clean["departments"] = sorted(set(audience["departments"]))
+        departments = audience.get("departments")
+        if departments:
+            if not isinstance(departments, list) or not all(
+                isinstance(d, int) for d in departments
+            ):
+                raise ValidationError(
+                    {"audience": [gettext("departments: a list of department numbers.")]}
+                )
+            clean["departments"] = sorted(set(departments))
     return clean
 
 

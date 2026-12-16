@@ -1351,6 +1351,9 @@ msgstr "المستوى يجب أن يكون بين 1 و10."
 msgid "roles: a non-empty list of roles."
 msgstr "roles: قائمة أدوار غير فارغة."
 
+msgid "departments: a list of department numbers."
+msgstr "departments: قائمة أرقام أقسام."
+
 #: notifications/audience.py:167
 msgid "This audience is outside what you may notify."
 msgstr "هذا الجمهور خارج ما يحق لك إشعاره."
