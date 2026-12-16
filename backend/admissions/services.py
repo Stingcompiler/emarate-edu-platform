@@ -135,9 +135,9 @@ def _email(application: Application, subject: str, body: str) -> None:
             "تابع طلبك من صفحة «متابعة طلبي» في موقع الكلية."
         ),
     )
-    from notifications.tasks import deliver_outbox
+    from notifications.services import deliver_outbox_after_commit
 
-    transaction.on_commit(lambda: deliver_outbox.delay())
+    deliver_outbox_after_commit()
 
 
 # ─── Form templates ───────────────────────────────────────────────────────

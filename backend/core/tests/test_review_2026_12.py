@@ -1,0 +1,25 @@
+"""Automated review 2026-12-16 (docs/review/REVIEW_REPORT.md): one test per finding that the
+review fixed outside an app's own test file."""
+
+import pytest
+from rest_framework.test import APIClient
+
+
+def _broker_down(*args, **kwargs):
+    raise ConnectionError("broker unreachable")
+
+
+@pytest.mark.django_db
+def test_a_saved_change_is_not_a_500_when_the_broker_is_down(
+    monkeypatch, django_capture_on_commit_callbacks
+):
+    """L1-004: the visitor's code is saved in the outbox; a broker that refuses the «send now»
+    task must not answer 500 for work that is done (the beat sends it within 5 minutes)."""
+    from notifications import tasks
+    from notifications.models import Outbox
+
+    monkeypatch.setattr(tasks.deliver_outbox, "delay", _broker_down)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = APIClient().post("/api/public/visitor/otp", {"email": "v@example.test"})
+    assert response.status_code < 300, response.data
+    assert Outbox.objects.filter(to="v@example.test").exists()

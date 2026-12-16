@@ -128,6 +128,15 @@ def _schedule(notification: Notification) -> None:
     transaction.on_commit(lambda: fan_out.delay(notification.pk))
 
 
+def deliver_outbox_after_commit() -> None:
+    """Send the queued emails once the change is saved. ``robust``: a broker that is down or
+    slow must not turn a request whose work is already committed into a 500 the user would
+    retry (review 2026-12-16 L1-004); the beat runs deliver_outbox every 5 minutes anyway."""
+    from .tasks import deliver_outbox
+
+    transaction.on_commit(lambda: deliver_outbox.delay(), robust=True)
+
+
 def preferences_for(user_ids, category: str) -> dict[int, NotificationPreference]:
     return {
         p.user_id: p

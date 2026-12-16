@@ -41,9 +41,9 @@ def start(email: str) -> None:
             subject="رمز التحقق — كلية الإمارات",
             body=f"رمز التحقق لمتابعة طلباتك: {code}\n\nصالح لمدة {minutes} دقائق.",
         )
-        from notifications.tasks import deliver_outbox
+        from notifications.services import deliver_outbox_after_commit
 
-        transaction.on_commit(lambda: deliver_outbox.delay())
+        deliver_outbox_after_commit()
 
 
 def verify(
