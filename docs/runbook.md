@@ -85,8 +85,20 @@ scripts/deploy-vps.sh rollback backend   # أو portal | site | all
 - **متى ينشر:** حين يكون في `main` إيداع غير المنشور، ونجحت عليه وظائف CI الأربع (يسأل GitHub عن check runs). ما دامت تعمل ينتظر؛ وإن فشلت إحداها يتخطى الإيداع.
 - **كيف:**
   1. يبني كل شيء أولًا في مجلد مؤقت: أرشيفا الخادم والموقع، والبوابة ببيئة Python مؤقتة من الإيداع نفسه (لمخطط الـ API).
-  2. ثم يطلق `scripts/vps/release.sh` من ذلك الإيداع، وهي الخطوة نفسها في النشر اليدوي: الترحيلات وفحص الصحة وإعادة الإصدار السابق إن فشل الخادم.
-  3. ثم يحدّث نفسه.
+  2. ينتظر ما دام طالب يؤدي اختبارًا (`manage.py maintenance --exams-running`)، ويكتب ذلك في السجل مرة واحدة لكل إيداع. `AUTODEPLOY_FORCE=1` يتجاوز الانتظار.
+  3. ثم يطلق خطوة الإصدار **المثبّتة** `/opt/ecst/bin/release`، وهي الخطوة نفسها في النشر اليدوي:
+     - إن كانت هناك ترحيلات تنتظر، يأخذ نسخة احتياطية أولًا (`backup_database --wait`)، ولا يرحّل إن فشلت.
+     - ثم الترحيلات و`manage.py check`.
+     - ثم يعيد تحميل الـ API تدريجيًا (`systemctl reload`، أي HUP لـ gunicorn) بلا 502، ويعيد تشغيل العاملَين.
+     - ثم فحص الصحة، وإعادة الإصدار السابق إن فشل الخادم.
+- **لا يشغّل root سكربتًا من الإيداع المنشور** (مراجعة 2026-12-16، L2-006): الدمج يغيّر التطبيق فقط. أما `release.sh` و`autodeploy.sh` ووحدات systemd، فتُثبَّت عمدًا من حاسوب المشغّل:
+
+  ```bash
+  ECST_SSH=… scripts/deploy-vps.sh install-check   # ما الذي سيتغير (diff)
+  ECST_SSH=… scripts/deploy-vps.sh install         # تثبيت نسخ origin/main
+  ```
+
+  إن اختلفت نسخ الإيداع المنشور عن المثبّتة، كتب النشر التلقائي ذلك في سجله. ملفات الخادم كلها في المستودع: `scripts/vps/README.md`.
 - **مرة واحدة لكل إيداع:** النتيجة في `/opt/ecst/deployed/autodeploy` (`deployed` أو `failed <الخطوة>` أو `ci-failed`). الفشل يرسل تنبيهًا (`ecst-alert@`)، ولا يُعاد مع الإيداع نفسه: ادمج إصلاحًا، أو انشر يدويًا بعد الإصلاح.
 - **لا يتزاحمان:** النشر اليدوي والتلقائي يتناوبان على قفل واحد (`/run/ecst-release.lock`).
 - **حصة الخادم المشترك:** البناء بأولوية منخفضة وبحد نواتين (`CPUQuota=200%`).
@@ -100,7 +112,9 @@ sudo systemctl stop ecst-autodeploy.timer          # إيقاف مؤقت (start 
 sudo AUTODEPLOY_DRY_RUN=1 AUTODEPLOY_REF=<branch> /opt/ecst/bin/autodeploy   # هل يُبنى فرع؟ بلا نشر
 ```
 
-**التثبيت** (مرة واحدة، بصلاحية root): انسخ `scripts/vps/autodeploy.sh` إلى `/opt/ecst/bin/autodeploy`، ووحدتي `scripts/vps/systemd/` إلى `/etc/systemd/system/`، واكتب `/opt/ecst/autodeploy.env`، ثم `systemctl daemon-reload && systemctl enable --now ecst-autodeploy.timer`.
+**التثبيت** (مرة واحدة): اكتب `/opt/ecst/autodeploy.env` على الخادم، ثم من حاسوبك `scripts/deploy-vps.sh install`، ثم على الخادم `sudo systemctl enable --now ecst-autodeploy.timer`.
+
+**عاملان للمهام** (L2-003): `ecst-worker` للمهام القصيرة (إغلاق الاختبارات والإشعارات)، و`ecst-worker-heavy` (طابور `heavy`) للنسخ والاستعادة والحذف الجماعي ورفع الفيديو، واحدة في كل مرة. لكل مهمة حد زمني: 15 دقيقة، و4 ساعات للمهام الطويلة.
 
 ## 4. التحقق بعد النشر
 
