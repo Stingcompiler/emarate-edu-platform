@@ -377,6 +377,12 @@ class ReportSnapshotViewSet(
         user = request.user
         if not rbac.can(user, services.SNAPSHOT_CAPABILITY[kind]):
             raise PermissionDenied()
+        # A department that does not exist is the caller's mistake, not a 500 further down
+        # (review 2026-12-16 L1-006).
+        if v.get("department") is not None and not Department.objects.filter(
+            pk=v["department"]
+        ).exists():
+            raise ValidationError({"department": [gettext("Invalid department.")]})
         links: dict = {
             "params": {k: v[k] for k in ("term", "department", "cycle", "year") if k in v}
         }

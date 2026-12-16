@@ -43,3 +43,15 @@ def test_a_malformed_audience_is_a_400_not_a_500(api, make_user, audience):
     body = {"title": "t", "body": "b", "audience": audience}
     response = sender.post("/api/v1/notifications/sent/preview", body, format="json")
     assert response.status_code == 400, response.status_code
+
+
+@pytest.mark.parametrize("kind", ["department", "teachers", "admissions"])
+def test_a_saved_report_for_a_department_that_does_not_exist_is_a_400(api, make_user, term, kind):
+    """L1-006: the department is checked before the report is built."""
+    from accounts.rbac import Role
+
+    admin = api(make_user(Role.SYSTEM_ADMIN))
+    response = admin.post(
+        "/api/v1/report-snapshots", {"kind": kind, "department": 999999}, format="json"
+    )
+    assert response.status_code == 400, response.status_code
