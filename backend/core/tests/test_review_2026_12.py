@@ -124,3 +124,20 @@ def test_numbers_and_references_take_the_year_in_khartoum(it_program, monkeypatc
         assert issue_university_number(it_program) == "27-IT-0001"
     assert re.fullmatch(r"APP-2027-\d{6}", application_reference())
     assert re.fullmatch(r"INQ-27-[0-9A-F]{6}", inquiry_reference())
+
+
+def test_long_jobs_go_to_their_own_queue_with_their_own_time_limit(db, settings):
+    """Review 2026-12-16 (L2-003): the long jobs run on the heavy worker, the rest on the main
+    one; every task has a time limit, the long ones a longer one. A renamed task would leave
+    its route pointing at nothing, so every name must be a real task."""
+    from config.celery import app
+
+    app.loader.import_default_modules()
+    for name in settings.CELERY_HEAVY_TASKS:
+        assert name in app.tasks, name
+        assert app.amqp.router.route({}, name)["queue"].name == "heavy"
+        task = app.tasks[name]
+        assert task.soft_time_limit == 4 * 3600 and task.time_limit > task.soft_time_limit
+    light = app.tasks["exams.tasks.close_expired_attempts"]
+    assert app.amqp.router.route({}, light.name)["queue"].name == "celery"
+    assert app.conf.task_soft_time_limit == 15 * 60 and app.conf.task_time_limit == 20 * 60

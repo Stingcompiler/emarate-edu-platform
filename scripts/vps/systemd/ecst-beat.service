@@ -1,0 +1,21 @@
+[Unit]
+Description=ECST single-instance persistent task scheduler
+Requires=ecst-worker.service
+After=network.target redis-server.service ecst-worker.service
+PartOf=ecst-worker.service
+
+[Service]
+User=ecst
+Group=ecst
+WorkingDirectory=/opt/ecst/app/backend
+EnvironmentFile=/opt/ecst/env
+StateDirectory=ecst-beat
+StateDirectoryMode=0750
+RuntimeDirectory=ecst-beat
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/flock --nonblock --no-fork /var/lib/ecst-beat/scheduler.lock /opt/ecst/venv/bin/celery -A config beat --loglevel INFO --schedule /var/lib/ecst-beat/celerybeat-schedule --pidfile=/run/ecst-beat/beat.pid
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
