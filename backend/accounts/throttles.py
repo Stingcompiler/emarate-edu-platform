@@ -1,6 +1,6 @@
 import hashlib
 
-from rest_framework.throttling import SimpleRateThrottle
+from core.throttles import SimpleRateThrottle
 
 
 class _PerIPThrottle(SimpleRateThrottle):

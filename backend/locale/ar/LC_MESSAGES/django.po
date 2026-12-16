@@ -804,6 +804,10 @@ msgstr "الطلب يتعارض مع الحالة الحالية."
 msgid "Too many failed attempts. Try again later."
 msgstr "محاولات فاشلة كثيرة. أعد المحاولة لاحقًا."
 
+#: core/errors.py
+msgid "The service is busy; try again in a moment."
+msgstr "الخدمة مشغولة؛ حاول مرة أخرى بعد قليل."
+
 #: core/exceptions.py:18
 msgid "Invalid request"
 msgstr "طلب غير صالح"
@@ -831,6 +835,10 @@ msgstr "طلبات كثيرة"
 #: core/exceptions.py:24
 msgid "Server error"
 msgstr "خطأ في الخادم"
+
+#: core/exceptions.py
+msgid "Service unavailable"
+msgstr "الخدمة غير متاحة"
 
 #: core/exceptions.py:33
 msgid "Error"

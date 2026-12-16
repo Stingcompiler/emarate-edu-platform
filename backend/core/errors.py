@@ -23,3 +23,12 @@ class Invalid(ValidationError):
     def __init__(self, detail, code: str):
         super().__init__(detail, code=code)
         self.problem_code = code
+
+
+class ServiceBusy(APIException):
+    """503: a service the request needs (the throttles' cache) is unreachable for now."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = gettext_lazy("The service is busy; try again in a moment.")
+    default_code = "service_busy"
+    wait = 30  # seconds, sent as Retry-After
