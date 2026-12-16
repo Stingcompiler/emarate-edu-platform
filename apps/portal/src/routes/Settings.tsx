@@ -168,7 +168,7 @@ export function Settings() {
                   >
                     <span
                       aria-hidden
-                      className={`size-3 rounded-full border-2 ${row[c.key] ? "border-primary bg-primary" : "border-n300"}`}
+                      className={`size-3 rounded-full border-2 ${row[c.key] ? "border-primary bg-primary" : "border-control-off"}`}
                     />
                     {c.label}
                   </button>
@@ -231,7 +231,7 @@ function Dot({ on, label, onClick }: { on: boolean; label: string; onClick: () =
       className="inline-grid size-11 place-items-center"
     >
       <span
-        className={`size-5 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-n300 bg-transparent"}`}
+        className={`size-5 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-control-off bg-transparent"}`}
       />
     </button>
   );

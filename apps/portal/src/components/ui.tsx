@@ -583,7 +583,7 @@ export function Switch({
       className="inline-grid min-h-11 shrink-0 place-items-center disabled:opacity-60"
     >
       <span
-        className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? "bg-success" : "bg-n300"}`}
+        className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? "bg-success" : "bg-control-off"}`}
       >
         <span
           // Logical sides: in Arabic the switch mirrors, «on» moves toward the left.
