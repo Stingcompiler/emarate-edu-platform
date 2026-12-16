@@ -6,9 +6,5 @@
   "exports": {
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css"
-  },
-  "dependencies": {
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
-    "@fontsource/noto-kufi-arabic": "^5.3.0"
   }
 }
