@@ -63,6 +63,8 @@ class AuditLog(models.Model):
             models.Index(fields=["actor", "at"]),
             models.Index(fields=["department", "at"]),
             models.Index(fields=["program", "at"]),
+            # The log's own order: the newest page without sorting the whole table (L5-004).
+            models.Index(fields=["-at", "-id"], name="audit_newest_first"),
         ]
 
     def __str__(self) -> str:
