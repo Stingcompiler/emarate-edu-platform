@@ -1,0 +1,518 @@
+---
+/* The public site's header (redesign 2026-12-16). Attached to the top edge (owner, 2026-10-30)
+   and hidden while the page scrolls down (Base.astro's script). Large screens: the sections in
+   one segmented track (the current one raised, a highlight sliding to the one under the
+   pointer); a group opens a panel with an icon and a line on each page. Phones: a sheet the
+   height of the screen, the actions within the thumb's reach at its foot. Every menu is a
+   <details>: it all works without JS. */
+import { PORTAL } from "../lib/api";
+import { type Lang, href, t } from "../lib/i18n";
+import type { NavEntry } from "../lib/menus";
+import { ICONS, hintFor } from "../lib/nav-hints";
+
+interface Props {
+  lang: Lang;
+  path: string;
+  overHero: boolean;
+  header: NavEntry[];
+  applying: boolean;
+  logo: string;
+  siteName: string;
+  shortName: string;
+}
+const { lang, path, overHero, header, applying, logo, siteName, shortName } = Astro.props;
+const other: Lang = lang === "ar" ? "en" : "ar";
+const ext = (external: boolean) => (external ? { rel: "noopener", target: "_blank" } : {});
+const ar = lang === "ar";
+// The sheet's rows come in one after another (style --i).
+let row = 0;
+const themes = [
+  {
+    key: "light",
+    label: t(lang, "lightMode"),
+    short: t(lang, "lightModeShort"),
+    d: [
+      "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
+      "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41",
+    ],
+  },
+  {
+    key: "warm",
+    label: t(lang, "warmMode"),
+    short: t(lang, "warmModeShort"),
+    d: [
+      "M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0",
+    ],
+  },
+  {
+    key: "dark",
+    label: t(lang, "darkMode"),
+    short: t(lang, "darkModeShort"),
+    d: ["M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"],
+  },
+] as const;
+---
+
+<header
+  class:list={[
+    "motion-header site-header sticky top-0 z-20 border-b border-transparent glass-bar data-scrolled:border-border-soft",
+    overHero && "-mb-16",
+  ]}
+>
+  <div class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] lg:gap-6 lg:px-8">
+    <a
+      href={href(lang)}
+      class="flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-bold text-text lg:justify-self-start"
+    >
+      <img src={logo} alt="" width="36" height="36" class="size-9 rounded-full object-contain" />
+      {/* The full name needs the room of a wide screen: from 1024 the menu shares the bar
+          with it. The English name is twice as long: full only from 1536 (it overflowed the
+          bar at 1280). The column may shrink, so a name never pushes the page sideways. */}
+      <span class:list={["truncate sm:hidden lg:inline", ar ? "xl:hidden" : "2xl:hidden"]}>
+        {shortName}
+      </span>
+      <span class:list={["hidden truncate sm:inline lg:hidden", ar ? "xl:inline" : "2xl:inline"]}>
+        {siteName}
+      </span>
+    </a>
+
+    <nav
+      data-nav
+      class="nav-track seg-track relative hidden items-center gap-0.5 rounded-[calc(var(--radius-md)+4px)] bg-surface-alt p-1 lg:flex"
+      aria-label={ar ? "الرئيسية" : "Main"}
+    >
+      <span data-nav-glow class="nav-glow" aria-hidden="true"></span>
+      {header.map((e) =>
+        e.children.length ? (
+          <details data-menu class="relative">
+            <summary
+              data-nav-item
+              data-current={e.active ? "" : undefined}
+              class="nav-item flex h-9 cursor-pointer list-none items-center gap-1 rounded-md px-3 text-sm font-semibold whitespace-nowrap"
+            >
+              {e.label}
+              <svg
+                class="motion-chevron opacity-60"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div
+              data-panel
+              class:list={[
+                "nav-panel motion-drop absolute start-0 top-full z-30 mt-3 grid gap-0.5 rounded-lg border border-border-soft bg-surface p-2 shadow-lg",
+                e.children.length > 3 ? "w-[34rem] grid-cols-2" : "w-80",
+              ]}
+            >
+              {e.children.map((c) => {
+                const { icon, hint } = hintFor(lang, c.href, c.external);
+                return (
+                  <a
+                    href={c.href}
+                    {...ext(c.external)}
+                    aria-current={c.active ? "page" : undefined}
+                    class="group/item flex items-start gap-3 rounded-md p-2.5 hover:bg-surface-alt focus-visible:bg-surface-alt aria-[current=page]:bg-primary-soft"
+                  >
+                    <span class="grid size-9 shrink-0 place-items-center rounded-md bg-surface-alt text-primary group-aria-[current=page]/item:bg-surface">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        class:list={[icon === "external" && "rtl:-scale-x-100"]}
+                      >
+                        {ICONS[icon].map((d) => (
+                          <path d={d} />
+                        ))}
+                      </svg>
+                    </span>
+                    <span class="min-w-0 pt-0.5">
+                      <span class="block text-sm font-semibold text-text group-aria-[current=page]/item:text-primary-700">
+                        {c.label}
+                      </span>
+                      {hint && (
+                        <span class="mt-0.5 block text-xs leading-5 text-text-muted">{hint}</span>
+                      )}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </details>
+        ) : (
+          <a
+            data-nav-item
+            href={e.href}
+            {...ext(e.external)}
+            aria-current={e.active ? "page" : undefined}
+            class="nav-item flex h-9 items-center rounded-md px-3 text-sm font-semibold whitespace-nowrap"
+          >
+            {e.label}
+          </a>
+        ),
+      )}
+    </nav>
+
+    <div class="ms-auto flex items-center gap-1 sm:gap-1.5 lg:ms-0 lg:justify-self-end">
+      {/* The theme button opens the three modes to choose from (owner, 2026-10-30). */}
+      <details data-menu class="relative hidden sm:block">
+        <summary
+          class="grid size-10 cursor-pointer list-none place-items-center rounded-md text-text-muted hover:bg-surface-alt hover:text-text"
+          aria-label={ar ? "المظهر" : "Appearance"}
+        >
+          {themes.map((m) => (
+            <span class={`theme-when-${m.key}`}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                {m.d.map((d) => (
+                  <path d={d} />
+                ))}
+              </svg>
+            </span>
+          ))}
+        </summary>
+        <div class="motion-drop absolute end-0 top-full z-30 mt-3 w-48 rounded-lg border border-border-soft bg-surface p-1.5 shadow-lg">
+          {themes.map((m) => (
+            <button
+              type="button"
+              data-set-theme={m.key}
+              class="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm text-text hover:bg-surface-alt aria-pressed:bg-primary-soft aria-pressed:font-bold aria-pressed:text-primary-700"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                {m.d.map((d) => (
+                  <path d={d} />
+                ))}
+              </svg>
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </details>
+      {/* The other language: its code beside a globe; the full name is its accessible name
+          (it contains the code, so speech users can say what they see). */}
+      <a
+        href={href(other, path)}
+        hreflang={other}
+        lang={other}
+        aria-label={t(lang, "other")}
+        class="hidden h-10 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold text-text-muted hover:bg-surface-alt hover:text-text sm:inline-flex"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
+        </svg>
+        {ar ? "EN" : "ع"}
+      </a>
+      <a
+        href={`${PORTAL}/login`}
+        class:list={[
+          "inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-3 text-xs font-semibold text-text hover:bg-surface-alt sm:text-sm",
+          !applying && "bg-surface-alt",
+        ]}
+      >
+        {
+          // The sign-in link stays on phones even while admissions are open (review U02),
+          // shortened to fit beside «Apply».
+          applying ? (
+            <>
+              <span class="sm:hidden">{t(lang, "portalShort")}</span>
+              <span class="hidden sm:inline">{t(lang, "portal")}</span>
+            </>
+          ) : (
+            t(lang, "portal")
+          )
+        }
+      </a>
+      {applying && (
+        <a
+          href={`${PORTAL}/apply`}
+          class="group/apply inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3.5 text-xs font-bold text-on-primary shadow-sm hover:bg-accent-hover sm:text-sm"
+        >
+          {t(lang, "apply")}
+          <svg
+            class="hidden transition-transform group-hover/apply:-translate-x-0.5 sm:block ltr:rotate-180 ltr:group-hover/apply:translate-x-0.5"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </a>
+      )}
+
+      <details data-menu data-sheet class="lg:hidden">
+        <summary
+          class="grid size-11 cursor-pointer list-none place-items-center rounded-md hover:bg-surface-alt"
+          aria-label={ar ? "القائمة" : "Menu"}
+        >
+          <svg
+            class="motion-burger"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16" />
+            <path d="M4 12h16" />
+            <path d="M4 17h16" />
+          </svg>
+        </summary>
+        {/* h-[…] not bottom-0: the header's glass (backdrop-filter) is the containing block of
+            anything fixed inside it, so «bottom» would be the header's own bottom edge. */}
+        <div class="site-sheet motion-drop fixed inset-x-0 top-16 flex h-[calc(100dvh-4rem)] flex-col border-t border-border-soft bg-surface">
+          <div class="flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
+            <div class="mx-auto max-w-2xl">
+              {header.map((e) =>
+                e.children.length ? (
+                  // Groups are folded on phones (review U05): every group title shows at
+                  // once, the one holding the current page is open.
+                  <details
+                    class="sheet-row group border-b border-border-soft"
+                    style={`--i:${row++}`}
+                    open={e.children.some((c) => c.active)}
+                  >
+                    <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-lg font-bold text-text">
+                      {e.label}
+                      <span class="grid size-8 place-items-center rounded-full bg-surface-alt text-text-muted transition-transform group-open:rotate-180">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </span>
+                    </summary>
+                    <div class="grid gap-1 pb-3 sm:grid-cols-2">
+                      {e.children.map((c) => {
+                        const { icon } = hintFor(lang, c.href, c.external);
+                        return (
+                          <a
+                            href={c.href}
+                            {...ext(c.external)}
+                            aria-current={c.active ? "page" : undefined}
+                            class="flex min-h-12 items-center gap-3 rounded-md px-2 text-[15px] font-semibold text-text hover:bg-surface-alt aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-700"
+                          >
+                            <span class="grid size-8 shrink-0 place-items-center rounded-md bg-surface-alt text-primary">
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                                class:list={[icon === "external" && "rtl:-scale-x-100"]}
+                              >
+                                {ICONS[icon].map((d) => (
+                                  <path d={d} />
+                                ))}
+                              </svg>
+                            </span>
+                            {c.label}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ) : (
+                  <a
+                    href={e.href}
+                    {...ext(e.external)}
+                    aria-current={e.active ? "page" : undefined}
+                    style={`--i:${row++}`}
+                    class="sheet-row flex min-h-14 items-center justify-between gap-3 border-b border-border-soft text-lg font-bold text-text aria-[current=page]:text-primary-700"
+                  >
+                    {e.label}
+                    <svg
+                      class="text-text-muted ltr:rotate-180"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </a>
+                ),
+              )}
+              <div class="sheet-row flex flex-wrap items-center gap-2 pt-5" style={`--i:${row++}`}>
+                <a
+                  href={href(other, path)}
+                  hreflang={other}
+                  lang={other}
+                  class="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-alt px-3 text-sm font-semibold text-text"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
+                  </svg>
+                  {t(lang, "other")}
+                </a>
+                {/* The three modes as one segmented control (the phone has no theme button). */}
+                <div
+                  role="group"
+                  aria-label={ar ? "المظهر" : "Appearance"}
+                  class="seg-track ms-auto flex rounded-[calc(var(--radius-md)+4px)] bg-surface-alt p-1"
+                >
+                  {themes.map((m) => (
+                    <button
+                      type="button"
+                      data-set-theme={m.key}
+                      class="min-h-11 min-w-11 rounded-md px-3 text-xs font-semibold text-text-muted aria-pressed:bg-surface aria-pressed:text-text aria-pressed:shadow-soft"
+                    >
+                      {m.short}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* The actions at the foot, where the thumb is. */}
+          <div class="border-t border-border-soft bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div class="mx-auto grid max-w-2xl grid-cols-2 gap-2">
+              <a
+                href={`${PORTAL}/apply`}
+                class="flex min-h-12 items-center justify-center rounded-md bg-accent px-3 text-sm font-bold text-on-primary hover:bg-accent-hover"
+              >
+                {t(lang, "apply")}
+              </a>
+              <a
+                href={`${PORTAL}/track`}
+                class="flex min-h-12 items-center justify-center rounded-md border border-border px-3 text-sm font-semibold text-text"
+              >
+                {t(lang, "track")}
+              </a>
+              <a
+                href={`${PORTAL}/login`}
+                class="col-span-2 flex min-h-12 items-center justify-center rounded-md border border-border px-3 text-sm font-semibold text-text"
+              >
+                {t(lang, "portalFull")}
+              </a>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script>
+  // A highlight slides to the section under the pointer or the keyboard focus, so the eye
+  // follows one shape across the track (none under «reduce motion»: it moves at once).
+  for (const nav of document.querySelectorAll<HTMLElement>("[data-nav]")) {
+    const glow = nav.querySelector<HTMLElement>("[data-nav-glow]");
+    if (!glow) continue;
+    nav.classList.add("js-glow");
+    const to = (item: Element | null | undefined) => {
+      if (!(item instanceof HTMLElement)) return glow.removeAttribute("data-on");
+      const box = item.getBoundingClientRect();
+      const left = box.left - nav.getBoundingClientRect().left;
+      // From nothing it appears in place; from another section it slides.
+      const jump = !glow.hasAttribute("data-on");
+      if (jump) glow.setAttribute("data-jump", "");
+      glow.style.setProperty("--x", `${left}px`);
+      glow.style.setProperty("--w", `${box.width}px`);
+      glow.setAttribute("data-on", "");
+      if (jump) {
+        void glow.offsetWidth; // the new place is taken without a transition
+        glow.removeAttribute("data-jump");
+      }
+    };
+    const item = (e: Event) => (e.target as Element).closest("[data-nav-item]");
+    nav.addEventListener("pointerover", (e) => to(item(e)));
+    nav.addEventListener("pointerleave", () => to(null));
+    nav.addEventListener(
+      "focusin",
+      (e) => (e.target as Element).matches(":focus-visible") && to(item(e)),
+    );
+    nav.addEventListener("focusout", () => to(null));
+  }
+  // A panel stays on screen: near an edge it moves in rather than spill over it.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-nav] details")) {
+    menu.addEventListener("toggle", () => {
+      const panel = menu.querySelector<HTMLElement>("[data-panel]");
+      if (!panel || !menu.open) return;
+      panel.style.removeProperty("--shift");
+      const box = panel.getBoundingClientRect();
+      const room = 12;
+      const shift =
+        box.left < room
+          ? room - box.left
+          : box.right > innerWidth - room
+            ? innerWidth - room - box.right
+            : 0;
+      panel.style.setProperty("--shift", `${shift}px`);
+    });
+  }
+</script>
