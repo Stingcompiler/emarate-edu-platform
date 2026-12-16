@@ -54,7 +54,7 @@ export function FormDialog({
           event.stopPropagation();
           if (!busy) onSubmit();
         }}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <h2 id={id} className="text-base font-bold text-text">
           {title}

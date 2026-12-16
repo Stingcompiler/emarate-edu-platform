@@ -64,7 +64,7 @@ export function SemesterDialog({
         aria-labelledby={title}
         noValidate
         onSubmit={submit}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <div className="px-5">
           <h2 id={title} className="text-lg font-bold text-text">

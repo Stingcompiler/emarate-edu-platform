@@ -205,7 +205,7 @@ export function Segmented<T extends string>({
       {thumb && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0.5 rounded-md bg-surface shadow-xs"
+          className="absolute inset-y-0.5 rounded-md bg-surface shadow-sm"
           style={{
             left: thumb.left,
             width: thumb.width,

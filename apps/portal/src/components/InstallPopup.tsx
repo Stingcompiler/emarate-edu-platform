@@ -48,7 +48,7 @@ function Panel({ ios, onClose }: { ios: boolean; onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={title}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <img
           src={logo}

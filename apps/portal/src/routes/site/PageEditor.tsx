@@ -197,7 +197,7 @@ export function PageEditor() {
             </Card>
             <SectionLabel>الكتل</SectionLabel>
             {blocks.some((b) => b.type === "image") && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 shadow-xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 shadow-sm">
                 <span className="text-sm font-semibold text-text">عرض الصور في الموقع</span>
                 <Segmented
                   label="عرض الصور في الموقع"

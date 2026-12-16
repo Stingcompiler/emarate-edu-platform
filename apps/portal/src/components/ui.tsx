@@ -587,7 +587,7 @@ export function Switch({
       >
         <span
           // Logical sides: in Arabic the switch mirrors, «on» moves toward the left.
-          className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${checked ? "start-[22px]" : "start-0.5"}`}
+          className={`absolute top-0.5 size-6 rounded-full bg-white shadow-sm transition-all ${checked ? "start-[22px]" : "start-0.5"}`}
         />
       </span>
     </button>
