@@ -185,3 +185,22 @@ def test_a_stopped_programme_still_takes_a_student_added_by_hand(api, make_user,
         format="json",
     )
     assert added.status_code == 201, added.data
+
+
+def test_records_filter_by_whether_the_account_is_made(
+    api, manager, it_program, make_student, make_user
+):
+    """Owner, 2026-12-16: the list tells who activated their account and who did not."""
+    joined = make_student(it_program, "26-IT-0101", "سارة")
+    make_student(it_program, "26-IT-0102", "عمر")
+    joined.user = make_user(Role.STUDENT)
+    joined.save(update_fields=["user"])
+
+    def numbers(flag):
+        response = api(manager).get(URL, {"has_account": flag})
+        assert response.status_code == 200, response.data
+        return [r["university_number"] for r in response.data["results"]]
+
+    assert numbers("true") == ["26-IT-0101"]
+    assert numbers("false") == ["26-IT-0102"]
+    assert sorted(numbers("")) == ["26-IT-0101", "26-IT-0102"]
