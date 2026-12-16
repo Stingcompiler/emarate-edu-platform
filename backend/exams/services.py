@@ -424,7 +424,10 @@ def close_expired() -> int:
     """Beat, every minute: submit attempts past deadline + grace; close ended exams."""
     now = timezone.now()
     count = 0
-    for attempt in ExamAttempt.objects.filter(status=A.IN_PROGRESS).select_related("exam"):
+    # Only attempts already past their deadline are read (the deadline_at index; review
+    # 2026-12-16 L2-004): grace is never negative, so none past deadline + grace is left out.
+    overdue = ExamAttempt.objects.filter(status=A.IN_PROGRESS, deadline_at__lt=now)
+    for attempt in overdue.select_related("exam"):
         if now > attempt.deadline_at + timedelta(seconds=attempt.exam.grace_seconds):
             try:
                 count += _auto_submit(attempt, now)
