@@ -62,7 +62,7 @@ case "$part" in backend|all)
   sudo -u ecst env UV_PROJECT_ENVIRONMENT=/opt/ecst/venv UV_CACHE_DIR=/var/tmp/ecst-uv-cache \
     UV_PYTHON_INSTALL_DIR=/opt/ecst/.uv-python UV_PYTHON_DOWNLOADS=never \
     "$UV" sync --frozen --no-dev --extra prod --project /opt/ecst/app/backend -q
-  systemctl restart ecst-api ecst-worker;; esac
+  systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy);; esac
 case "$part" in portal|all) back portal portal;; esac
 case "$part" in site|all) back src site; systemctl start ecst-site-build.service;; esac
 R
