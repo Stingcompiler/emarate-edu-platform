@@ -593,3 +593,31 @@ def test_a_grade_from_a_stale_copy_never_revives_an_invalidated_attempt(api, cla
     row = ExamAttempt.objects.get(pk=attempt.pk)
     assert row.status == "invalidated" and row.passed is False
     assert StudentAnswer.objects.get(pk=stale.pk).marks_awarded is None
+
+
+def test_after_close_waits_for_a_student_still_writing(
+    api, classroom, exam, make_user, make_student, it_program
+):
+    """Review 2026-12-16 L1-001: «after close» opens when the window ends — unless the teacher
+    gave someone extra time, who could otherwise read the answer key from a classmate."""
+    from academic.models import Enrollment
+
+    Exam.objects.filter(pk=exam.pk).update(result_visibility="after_close")
+    other = make_user(Role.STUDENT)
+    record = make_student(it_program, "26-IT-0101", name="سارة علي", user=other)
+    Enrollment.objects.create(offering=classroom.offering, student_record=record)
+    done = api(classroom.student).post(f"{URL}/{exam.public_id}/start").data
+    api(classroom.student).post(f"{ATT}/{done['public_id']}/submit")
+    late = api(other).post(f"{URL}/{exam.public_id}/start").data
+    assert (
+        api(classroom.teacher)
+        .post(f"{ATT}/{late['public_id']}/extend", {"minutes": 60})
+        .status_code
+        == 200
+    )
+    # The window has ended for everyone but the student with extra time.
+    Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(minutes=1))
+    result = f"{ATT}/{done['public_id']}/result"
+    assert api(classroom.student).get(result).status_code == 404
+    api(other).post(f"{ATT}/{late['public_id']}/submit")
+    assert api(classroom.student).get(result).status_code == 200

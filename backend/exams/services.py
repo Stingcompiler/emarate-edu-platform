@@ -556,7 +556,15 @@ def result_visible(attempt: ExamAttempt) -> bool:
     if exam.result_visibility == Exam.Visibility.IMMEDIATE:
         return True
     if exam.result_visibility == Exam.Visibility.AFTER_CLOSE:
-        return exam.status == Exam.Status.CLOSED or timezone.now() >= exam.closes_at
+        now = timezone.now()
+        if not (exam.status == Exam.Status.CLOSED or now >= exam.closes_at):
+            return False
+        # Not while a student given extra time (extend, reopen) can still write: they could be
+        # handed the answer key (review 2026-12-16, L1-001). One past deadline + grace can no
+        # longer write and does not hold the others back.
+        return not exam.attempts.filter(
+            status=A.IN_PROGRESS, deadline_at__gte=now - timedelta(seconds=exam.grace_seconds)
+        ).exists()
     return exam.results_released
 
 
