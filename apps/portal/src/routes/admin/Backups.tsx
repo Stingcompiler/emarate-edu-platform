@@ -139,7 +139,6 @@ export function Backups() {
             </span>
           </p>
           <Button
-            className="min-h-11 px-4"
             disabled={running}
             onClick={async () => {
               if (
@@ -199,7 +198,7 @@ export function Backups() {
                 ارفع ملف النسخة الذي نزّلته من هناك (<bdi dir="ltr">.ecstbak</bdi>) واكتب كلمة سره.
               </span>
             </p>
-            <Button variant="secondary" className="min-h-11 px-4" onClick={() => setFromFile(true)}>
+            <Button variant="secondary" onClick={() => setFromFile(true)}>
               استعادة من ملف
             </Button>
           </div>
@@ -225,7 +224,6 @@ export function Backups() {
                   {mayDownload && (
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
                       aria-label={`تنزيل نسخة ${fmtDateTime(copy.at)}`}
                       onClick={() => setDownloading(copy)}
                     >
@@ -236,7 +234,6 @@ export function Backups() {
                   {mayRestore && !running && (
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
                       aria-label={`استعادة نسخة ${fmtDateTime(copy.at)}`}
                       onClick={() => setRestoring(copy)}
                     >

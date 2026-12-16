@@ -54,7 +54,7 @@ export function Announcements() {
       titleAction={
         author ? (
           <Link to="/announcements/new">
-            <Button className="min-h-9 px-3">
+            <Button size="sm">
               <Plus size={16} aria-hidden />
               إعلان
             </Button>
@@ -157,8 +157,9 @@ function AnnouncementCard({ item }: { item: Item }) {
               <StatusBadge status="pending" label="طلب الحذف بانتظار الموافقة" />
             ) : (
               <Button
+                size="sm"
                 variant="ghost"
-                className="min-h-10 px-2 text-sm text-danger-strong"
+                className="text-danger-strong"
                 disabled={remove.isPending}
                 onClick={async () => {
                   if (

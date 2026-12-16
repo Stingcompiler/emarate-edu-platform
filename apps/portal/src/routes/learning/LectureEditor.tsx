@@ -348,16 +348,16 @@ function Resources({
       {error ? <Notice>{problemMessage(error)}</Notice> : null}
       <div className="flex flex-wrap gap-2">
         <Button
+          size="sm"
           variant="secondary"
-          className="min-h-9 px-3"
           disabled={upload?.state === "uploading"}
           onClick={() => videoInput.current?.click()}
         >
           + فيديو
         </Button>
         <Button
+          size="sm"
           variant="secondary"
-          className="min-h-9 px-3"
           disabled={upload?.state === "uploading"}
           onClick={() => fileInput.current?.click()}
         >
@@ -394,8 +394,9 @@ function Resources({
           className="block min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
         />
         <Button
+          size="sm"
           variant="secondary"
-          className="min-h-9 w-full"
+          className="w-full"
           disabled={!link.url.startsWith("https://") || !link.title.trim()}
           onClick={() =>
             run(async () => {

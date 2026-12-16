@@ -200,7 +200,7 @@ export function AdminUser() {
               <>
                 <Button
                   variant="secondary"
-                  className="min-h-11 w-full"
+                  className="w-full"
                   disabled={reset.isPending}
                   onClick={async () =>
                     (await confirm({
@@ -224,7 +224,7 @@ export function AdminUser() {
                       </bdi>
                       <Button
                         variant="secondary"
-                        className="min-h-11 shrink-0"
+                        className="shrink-0"
                         onClick={() => void copyTemporary()}
                         aria-label="نسخ كلمة المرور المؤقتة"
                       >
@@ -235,7 +235,7 @@ export function AdminUser() {
                       لا تظهر هذه الكلمة مرة أخرى ولا تُحفظ في أي سجل. أعطِها له مباشرة أو بقناة
                       آمنة؛ سيُطلب منه اختيار كلمة مرور خاصة عند أول دخول.
                     </p>
-                    <Button variant="ghost" className="min-h-11" onClick={() => setTemporary(null)}>
+                    <Button variant="ghost" onClick={() => setTemporary(null)}>
                       تم، أخفِ الكلمة
                     </Button>
                   </Card>
@@ -246,7 +246,7 @@ export function AdminUser() {
             {can(me.data, "users.delete") && (
               <Button
                 variant="secondary"
-                className="min-h-11 w-full text-danger-strong"
+                className="w-full text-danger-strong"
                 disabled={remove.isPending}
                 onClick={async () =>
                   (await confirm({
@@ -560,7 +560,7 @@ function ProfileCard({ user, onSaved }: { user: Schemas["User"]; onSaved: () => 
           <div className="px-4 py-3">
             <Button
               type="submit"
-              className="min-h-11 w-full"
+              className="w-full"
               disabled={save.isPending || nameMissing || !Object.keys(changes).length}
               why={
                 nameMissing

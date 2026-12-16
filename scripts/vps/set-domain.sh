@@ -140,7 +140,7 @@ systemctl reload caddy
 say "3/5 Caddy serves $NEW and portal.$NEW; the old addresses redirect"
 
 # ─── 4. Restart, rebuild the site, rebuild the portal ───────────────────────────────────
-systemctl restart ecst-api ecst-worker
+systemctl restart ecst-api ecst-worker $(systemctl cat ecst-worker-heavy.service >/dev/null 2>&1 && echo ecst-worker-heavy)
 # The site's build reads the API at its new address: wait for its certificate first (a build
 # that cannot reach the API fails and keeps the old site).
 for _ in $(seq 1 36); do

@@ -718,7 +718,6 @@ export function FormBuilder() {
                     </label>
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
                       disabled={!adding[si]}
                       why={adding[si] ? undefined : "اختر النوع أولًا"}
                       onClick={() => {

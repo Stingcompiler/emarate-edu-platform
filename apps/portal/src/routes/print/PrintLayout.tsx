@@ -32,10 +32,10 @@ export function PrintLayout({
         {"@page { size: A4; margin: 14mm } @media print { html, body { background: #fff } }"}
       </style>
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center gap-2 px-4 print:hidden">
-        <Button variant="secondary" className="min-h-9 px-3" onClick={() => navigate(-1)}>
+        <Button size="sm" variant="secondary" onClick={() => navigate(-1)}>
           رجوع
         </Button>
-        <Button className="ms-auto min-h-9 px-3" onClick={() => window.print()}>
+        <Button size="sm" className="ms-auto" onClick={() => window.print()}>
           <Printer size={16} aria-hidden /> طباعة / حفظ PDF
         </Button>
       </div>

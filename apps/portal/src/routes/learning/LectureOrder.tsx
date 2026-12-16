@@ -126,14 +126,10 @@ export function LectureOrder({
         </div>
       )}
       <div className="mt-2 flex flex-wrap justify-end gap-2 p-1">
-        <Button variant="secondary" className="min-h-10 px-4" onClick={onDone}>
+        <Button size="sm" variant="secondary" onClick={onDone}>
           إلغاء
         </Button>
-        <Button
-          className="min-h-10 px-4"
-          disabled={!changed || save.isPending}
-          onClick={() => save.mutate()}
-        >
+        <Button size="sm" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? "جارٍ الحفظ…" : "حفظ الترتيب"}
         </Button>
       </div>

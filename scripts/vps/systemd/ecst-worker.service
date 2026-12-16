@@ -1,0 +1,17 @@
+[Unit]
+Description=ECST platform background jobs (Celery worker + beat)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=ecst
+Group=ecst
+WorkingDirectory=/opt/ecst/app/backend
+EnvironmentFile=/opt/ecst/env
+ExecStart=/opt/ecst/venv/bin/celery -A config worker --beat --concurrency 2 --loglevel INFO --schedule /opt/ecst/celerybeat-schedule
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

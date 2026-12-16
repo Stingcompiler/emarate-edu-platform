@@ -289,8 +289,9 @@ export function LeadCard({
           </span>
           {canAppoint && (
             <Button
+              size="sm"
               variant="ghost"
-              className="min-h-10 shrink-0 px-3 text-sm text-danger-strong"
+              className="shrink-0 text-danger-strong"
               disabled={revoke.isPending}
               onClick={async () =>
                 (await confirm({
@@ -345,15 +346,16 @@ export function LeadCard({
               <p className="text-xs text-text-muted">لا حساب موظف بهذا الاسم.</p>
             )}
             <Button
+              size="sm"
               variant="secondary"
-              className="min-h-10 w-full"
+              className="w-full"
               onClick={() => setPicking(false)}
             >
               إلغاء
             </Button>
           </div>
         ) : (
-          <Button variant="secondary" className="min-h-10 w-full" onClick={() => setPicking(true)}>
+          <Button size="sm" variant="secondary" className="w-full" onClick={() => setPicking(true)}>
             {holders.length ? `تعيين ${label} آخر` : `تعيين ${label}`}
           </Button>
         ))}

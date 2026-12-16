@@ -1,0 +1,5 @@
+#!/bin/bash
+# Reads the HTTP request from the socket, answers 202, and asks for a rebuild.
+while IFS= read -r -t 5 line; do [ "${line%$'\r'}" = "" ] && break; done
+printf 'HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'
+touch /opt/ecst/rebuild.flag

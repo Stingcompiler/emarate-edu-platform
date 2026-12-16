@@ -134,7 +134,7 @@ export function RegulationDetail() {
             {r.requires_acknowledgement && r.acknowledged === false && (
               <Card
                 data-dock
-                className="sticky bottom-24 space-y-3 p-4 shadow-md lg:static lg:shadow-xs"
+                className="sticky bottom-24 space-y-3 p-4 shadow-md lg:static lg:shadow-sm"
               >
                 <label className="flex items-center gap-3 text-sm text-text">
                   <input

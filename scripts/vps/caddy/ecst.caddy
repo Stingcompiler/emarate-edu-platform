@@ -1,0 +1,86 @@
+# A copy of /etc/caddy/ecst.caddy on the server (review 2026-12-16, L2-012), for reference and
+# to rebuild a server. NOT installed by scripts/vps/install-server-files.sh: the server's
+# Caddyfile is shared with other sites, so a change here is applied by hand and checked with
+# `caddy validate --config /etc/caddy/Caddyfile` before `systemctl reload caddy`.
+# {$REBUILD_SECRET_PATH} stands for the secret path the CMS calls (it is never in the
+# repository; the server's file holds the real one).
+#
+# كلية الإمارات للعلوم والتقنية (ECST) — /opt/ecst: API ecst-api على 127.0.0.1:8100، الموقع والبوابة ملفات ثابتة
+# Security headers for the static site and portal pages ("?" = only when the API has not set its own).
+(ecst_security_headers) {
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+}
+
+eust.edu.sd {
+	encode zstd gzip
+	import ecst_security_headers
+	# The CMS asks for a rebuild here (a secret path); anything else under /__rebuild is a 404.
+	handle /__rebuild/{$REBUILD_SECRET_PATH} {
+		reverse_proxy 127.0.0.1:8101
+	}
+	handle /__rebuild/* {
+		respond 404
+	}
+	handle /media/public/* {
+		root * /opt/ecst
+		file_server
+	}
+	handle {
+		root * /opt/ecst/site
+		header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+		# Pages are revalidated on every visit, so a deploy shows at once (owner, 2026-10-02).
+		@sitepages not path /_astro/* /media/* /favicon.svg /robots.txt
+		header @sitepages Cache-Control "no-cache"
+		try_files {path} {path}/index.html {path}.html
+		file_server
+	}
+	handle_errors 404 {
+		root * /opt/ecst/site
+		rewrite * /404.html
+		file_server
+	}
+}
+
+portal.eust.edu.sd {
+	encode zstd gzip
+	import ecst_security_headers
+	@backend path /api/* /static/*
+	# Django admin is not used (no staff accounts); reach it over SSH if ever needed.
+	handle /admin* {
+		respond 404
+	}
+	handle @backend {
+		reverse_proxy 127.0.0.1:8100
+	}
+	handle /media/public/* {
+		root * /opt/ecst
+		file_server
+	}
+	handle {
+		root * /opt/ecst/portal
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header /sw.js Cache-Control "no-cache"
+		@portalpages not path /assets/* /icons/* /favicon.svg /manifest.webmanifest
+		header @portalpages Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# The old addresses and www lead to the same page on eust.edu.sd (scripts/vps/set-domain.sh).
+www.eust.edu.sd {
+	redir https://eust.edu.sd{uri} permanent
+}
+ecst.stingdev.pro {
+	redir https://eust.edu.sd{uri} permanent
+}
+portal.ecst.stingdev.pro {
+	redir https://portal.eust.edu.sd{uri} permanent
+}

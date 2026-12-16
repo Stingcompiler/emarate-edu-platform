@@ -1,0 +1,5 @@
+[Unit]
+Description=OVH ecst workloads
+[Slice]
+CPUAccounting=yes
+CPUWeight=400

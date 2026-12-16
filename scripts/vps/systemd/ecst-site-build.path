@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild the ECST public site when the CMS asks
+
+[Path]
+PathChanged=/opt/ecst/rebuild.flag
+Unit=ecst-site-build.service
+
+[Install]
+WantedBy=multi-user.target

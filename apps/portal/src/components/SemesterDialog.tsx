@@ -64,7 +64,7 @@ export function SemesterDialog({
         aria-labelledby={title}
         noValidate
         onSubmit={submit}
-        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-xl lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-lg lg:rounded-2xl lg:pb-5"
       >
         <div className="px-5">
           <h2 id={title} className="text-lg font-bold text-text">
@@ -92,13 +92,13 @@ export function SemesterDialog({
           {save.isError && <Notice>{problemMessage(save.error)}</Notice>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {mode === "change" ? (
-              <Button variant="secondary" className="min-h-11 px-5" onClick={close}>
+              <Button variant="secondary" className="px-5" onClick={close}>
                 إلغاء
               </Button>
             ) : (
               <Button
                 variant="secondary"
-                className="min-h-11 px-5"
+                className="px-5"
                 onClick={async () => {
                   await signOut();
                   window.location.assign("/login");
@@ -107,7 +107,7 @@ export function SemesterDialog({
                 تسجيل الخروج
               </Button>
             )}
-            <Button type="submit" className="min-h-11 px-5" aria-busy={save.isPending}>
+            <Button type="submit" className="px-5" aria-busy={save.isPending}>
               {mode === "first" ? "حفظ فصلي" : "تبديل الفصل"}
             </Button>
           </div>

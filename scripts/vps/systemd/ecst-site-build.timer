@@ -1,0 +1,10 @@
+[Unit]
+Description=Safety rebuild of the ECST public site every 6 hours
+
+[Timer]
+OnCalendar=00/6:20
+Persistent=true
+Unit=ecst-site-build.service
+
+[Install]
+WantedBy=timers.target
