@@ -5,6 +5,17 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
+- **Owner decisions done and deployed (2026-12-16/17, «excute your recomendations» and what followed)**: main is at 5cbe1e5, deployed at 2026-12-17 00:06; health 200 (`/api/public/health`), and api, worker, worker-heavy and beat are active.
+  - Owner decisions in FIX_REPORT §4:
+    - #365: server ops (heavy queue and worker, backup before migrate, graceful reload, exam-wait, installed release).
+    - #366: academic rules (L1-009, L3-003, L3-004).
+    - #367: Redis-down resilience and the grading queue (L2-001, L5-003).
+    - #368: UI polish (L4-002/005/006/010).
+  - Left for the owner: L3-005, L3-007, the rest of L4-004, L4-009, and the §5 proposals. Branch protection was not enabled: it is a repository setting and would block self-merge.
+  - **#369**: one header everywhere. `packages/ui/src/site-header.css` and `site-nav.ts` are shared by the site's `SiteHeader.astro` and the portal's `VisitorNav.tsx`. The sign-in page was redesigned after the owner's METC reference: `AuthLayout` has a blue band, a card on a lighter panel, a ridge line, and `ApplicantsWay`.
+  - **#370**: a browser tab opens light, not the device's dark; the installed app still opens warm, and «النظام» stays a choice in Settings.
+  - **#372**: CI pulls `public.ecr.aws/docker/library/postgres:16`, because Docker Hub answered 429 and blocked every PR plus main's deploy on 2026-12-16.
+  - **Open: #371** (`feat/signin-no-navbar`, CI green). The `AuthLayout` screens lose the header and get one «العودة إلى موقع الكلية» at the top, plus the new prop `applicants`. The owner's plan says to deploy after he has seen the screenshots (sent); **waiting for his yes before merging.**
 - **Autonomous review, fix and delivery (owner's pasted prompt, 2026-12-16)**: branch `review/auto-2026-12-16`. All the documents are in `docs/review/`:
   - `STATUS.md` is the resume file: phases and baseline.
   - `BUSINESS_LOGIC.md`, `REVIEW_REPORT.md` (57 findings in 6 levels), `SYSTEM_DESIGN.md`, `DESIGN_SYSTEM.md`.
