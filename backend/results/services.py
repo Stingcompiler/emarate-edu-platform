@@ -44,28 +44,43 @@ def require_batch_scope(user, batch: ResultImportBatch, capability: str = "resul
         raise PermissionDenied(gettext("Outside your results scope."))
 
 
+def _locked(batch: ResultImportBatch, allowed, message: str, code: str) -> ResultImportBatch:
+    """The batch row, locked, in one of ``allowed``: a double click or two people at once see
+    the second request refused instead of publishing (and notifying) twice, or a commit racing a
+    delete (review 2026-12-16 L1-003; the students import does the same, R18). Call inside a
+    transaction."""
+    locked = ResultImportBatch.objects.select_for_update().filter(pk=batch.pk).first()
+    if locked is None or locked.status not in allowed:
+        raise Conflict(message, code=code)
+    return locked
+
+
 def commit(meta: RequestMeta, batch: ResultImportBatch) -> ResultImportBatch:
     require_batch_scope(meta.actor, batch)
+    closed = gettext("This batch was already committed or rejected.")
     if batch.status not in (B.VALIDATED, B.HAS_ERRORS):
-        raise Conflict(
-            gettext("This batch was already committed or rejected."), code="batch_closed"
-        )
-    rows = batch.rows.filter(action=ResultImportRow.Action.CREATE).select_related("offering")
-    results = [
-        AcademicResult(
-            student_record_id=row.student_record_id,
-            offering_id=row.offering_id,
-            term_id=batch.term_id,
-            score=Decimal(row.normalized["score"]) if row.normalized["score"] is not None else None,
-            letter=row.normalized["letter"],
-            grade_points=Decimal(row.normalized["grade_points"]),
-            status=row.normalized["status"],
-            import_batch=batch,
-        )
-        for row in rows
-    ]
+        raise Conflict(closed, code="batch_closed")
     try:
         with transaction.atomic():
+            batch = _locked(batch, (B.VALIDATED, B.HAS_ERRORS), closed, "batch_closed")
+            rows = batch.rows.filter(action=ResultImportRow.Action.CREATE).select_related(
+                "offering"
+            )
+            results = [
+                AcademicResult(
+                    student_record_id=row.student_record_id,
+                    offering_id=row.offering_id,
+                    term_id=batch.term_id,
+                    score=Decimal(row.normalized["score"])
+                    if row.normalized["score"] is not None
+                    else None,
+                    letter=row.normalized["letter"],
+                    grade_points=Decimal(row.normalized["grade_points"]),
+                    status=row.normalized["status"],
+                    import_batch=batch,
+                )
+                for row in rows
+            ]
             AcademicResult.objects.bulk_create(results, batch_size=1000)
             batch.status = B.COMMITTED
             batch.committed_at = timezone.now()
@@ -87,13 +102,12 @@ def set_published(
 ) -> ResultImportBatch:
     require_batch_scope(meta.actor, batch)
     allowed = (B.COMMITTED, B.UNPUBLISHED) if published else (B.PUBLISHED,)
+    message = gettext("Commit the batch first.") if published else gettext("Not published.")
     if batch.status not in allowed:
-        raise Conflict(
-            gettext("Commit the batch first.") if published else gettext("Not published."),
-            code="bad_state",
-        )
+        raise Conflict(message, code="bad_state")
     now = timezone.now()
     with transaction.atomic():
+        batch = _locked(batch, allowed, message, "bad_state")
         results = AcademicResult.objects.filter(import_batch=batch)
         if published:
             results.update(is_published=True, published_at=now, published_by=meta.actor)
@@ -130,11 +144,11 @@ def set_published(
 def reject(meta: RequestMeta, batch: ResultImportBatch) -> None:
     """Only an uncommitted batch can be removed (docs/03 §3.4), and not by a supervisor."""
     require_batch_scope(meta.actor, batch, "results.delete")
+    message = gettext("A committed batch cannot be deleted; unpublish it instead.")
     if batch.status not in (B.VALIDATED, B.HAS_ERRORS):
-        raise Conflict(
-            gettext("A committed batch cannot be deleted; unpublish it instead."), code="committed"
-        )
+        raise Conflict(message, code="committed")
     with transaction.atomic():
+        batch = _locked(batch, (B.VALIDATED, B.HAS_ERRORS), message, "committed")
         record(meta, "results.import_delete", batch, old=batch.summary, department_id=_dept(batch))
         batch.delete()
 

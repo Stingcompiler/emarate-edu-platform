@@ -375,3 +375,25 @@ def test_only_one_default_grading_scale(api, make_user, it_program):
     # The database refuses a second default too, whatever writes it.
     with pytest.raises(IntegrityError), transaction.atomic():
         GradingScale.objects.create(program=None, ranges=[])
+
+
+def test_a_second_publish_from_a_stale_copy_is_refused(api, officer, classroom, term):
+    """Review 2026-12-16 L1-003: two publish requests at once (a double click) read the batch
+    before either saved; the second must be refused, not publish and notify everyone again."""
+    from audit.services import RequestMeta
+    from core.errors import Conflict
+    from notifications.models import Notification
+    from results import services
+    from results.models import ResultImportBatch
+
+    batch = _upload(api(officer), term, "26-IT-0100,IT101,91,,").data["public_id"]
+    first, second = (ResultImportBatch.objects.get(public_id=batch) for _ in range(2))
+    meta = RequestMeta(actor=officer)
+    services.commit(meta, first)
+    with pytest.raises(Conflict):
+        services.commit(meta, second)  # read before the commit was saved
+    first, second = (ResultImportBatch.objects.get(public_id=batch) for _ in range(2))
+    services.set_published(meta, first, True)
+    with pytest.raises(Conflict):
+        services.set_published(meta, second, True)
+    assert Notification.objects.filter(category="results").count() == 1
