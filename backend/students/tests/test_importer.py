@@ -286,3 +286,28 @@ def test_the_portals_word_for_the_number_is_a_header(api, head, it_program):
     assert _upload(api(head), file).data["summary"]["create"] == 1
     old = _upload(api(head), _csv("الرقم" + " الجامعي,الاسم,البرنامج", "202600002,سارة,BIT"))
     assert old.status_code == 400 and "رقم النظام" in old.data["errors"]["file"][0]
+
+
+def test_a_real_error_in_a_commit_is_not_called_already_committed(
+    api, head, it_program, monkeypatch
+):
+    """Review 2026-12-16 L3-001: only a closed batch answers 409 «batch_closed»; any other
+    error inside the commit surfaces as the error it is (and rolls back)."""
+    from students import importer
+
+    file = _csv("university_number,full_name_ar,program_code,level", "26-IT-0009,منى,BIT,1")
+    batch = _upload(api(head), file).data["public_id"]
+    assert api(head).post(f"{URL}/{batch}/commit").status_code == 200
+    again = api(head).post(f"{URL}/{batch}/commit")
+    assert (again.status_code, again.data["code"]) == (409, "batch_closed")
+
+    def broken():
+        raise ValueError("a bug, not a closed batch")
+
+    other = _upload(
+        api(head), _csv("university_number,full_name_ar,program_code,level", "26-IT-0010,هند,BIT,1")
+    ).data["public_id"]
+    monkeypatch.setattr(importer, "current_semester", broken)
+    with pytest.raises(ValueError, match="a bug"):
+        api(head).post(f"{URL}/{other}/commit")
+    assert not StudentRecord.objects.filter(university_number="26-IT-0010").exists()

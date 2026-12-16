@@ -497,6 +497,12 @@ def reject(meta: RequestMeta, batch: StudentImportBatch) -> StudentImportBatch:
     return batch
 
 
+class BatchClosed(ValueError):
+    """The batch was committed or rejected already (409 «batch_closed»). Its own class, so a
+    real error inside a commit is not reported as «already committed» (review 2026-12-16
+    L3-001)."""
+
+
 def _locked_open(batch: StudentImportBatch) -> StudentImportBatch:
     """The batch row, locked and read again (review 2026-10-25 R18): commit and reject decide on
     the state they hold the lock on, never on the copy a page loaded earlier."""
@@ -505,5 +511,5 @@ def _locked_open(batch: StudentImportBatch) -> StudentImportBatch:
         StudentImportBatch.Status.VALIDATED,
         StudentImportBatch.Status.HAS_ERRORS,
     ):
-        raise ValueError(gettext("This batch was already committed or rejected."))
+        raise BatchClosed(gettext("This batch was already committed or rejected."))
     return batch
