@@ -14,6 +14,7 @@ from django.utils.translation import gettext
 
 from academic.models import CourseOffering, Enrollment
 from audit.services import RequestMeta, record
+from core.text import clean_number
 from students.importer import ImportFileError, column_label, read_table
 from students.models import StudentRecord
 
@@ -55,6 +56,10 @@ STATUSES = {
 NO_SCORE = {"absent", "withdrawn", "incomplete"}
 
 
+def _number(value) -> str:
+    return clean_number(_norm(value)).upper()
+
+
 def _norm(value) -> str:
     return " ".join(str(value if value is not None else "").split())
 
@@ -80,7 +85,9 @@ def _offering(cache, code: str, section: str, student):
 
 def _normalize(raw: dict, term, scope, cache) -> tuple[dict, list[str], tuple]:
     errors: list[str] = []
-    number = _norm(raw.get("university_number")).upper()  # as the students import (R78, R90)
+    # Cleaned as the students import and the registration clean it (R78, R90; review
+    # 2026-12-16 L1-002: Arabic digits, invisible marks copied from a PDF, stray spaces).
+    number = _number(raw.get("university_number"))
     code = _norm(raw.get("course_code")).upper()
     section = _norm(raw.get("section")) or "A"
     for field in REQUIRED:
@@ -161,7 +168,7 @@ def validate_file(meta: RequestMeta, *, term, department, scope, name, uploaded,
     programme's (its department is then the programme's)."""
     table_rows, columns = read_table(name, uploaded.read(), HEADERS, REQUIRED)
     uploaded.seek(0)
-    numbers = {_norm(r.get("university_number")).upper() for r in table_rows}
+    numbers = {_number(r.get("university_number")) for r in table_rows}
     offerings = CourseOffering.objects.filter(term=term).select_related("course")
     if program is not None:
         offerings = offerings.filter(course__program=program)
