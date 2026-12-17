@@ -407,7 +407,7 @@ function BottomTabs({ items }: { items: NavItem[] }) {
           />
           <nav
             ref={sheet}
-            className="motion-sheet absolute inset-x-0 bottom-0 flex max-h-[80dvh] flex-col rounded-t-3xl bg-surface pt-3 shadow-lg"
+            className="motion-sheet absolute inset-x-0 bottom-0 flex max-h-[80dvh] flex-col rounded-t-lg bg-surface pt-3 shadow-lg"
           >
             <div className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-border" aria-hidden />
             {/* Admin roles have many destinations: the list scrolls inside the sheet. */}

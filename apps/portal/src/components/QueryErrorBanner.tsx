@@ -21,7 +21,7 @@ export function QueryErrorBanner() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-text px-4 py-3 text-sm text-bg shadow-lg lg:inset-x-auto lg:bottom-6 lg:end-6"
+      className="fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg bg-text px-4 py-3 text-sm text-bg shadow-lg lg:inset-x-auto lg:bottom-6 lg:end-6"
     >
       <p className="min-w-0 flex-1">{text}</p>
       {retry && (

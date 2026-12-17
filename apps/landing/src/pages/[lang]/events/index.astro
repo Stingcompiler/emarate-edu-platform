@@ -61,7 +61,7 @@ const more = await related(lang, ["calendar", "news", "announcements"]);
     )}
     <Fragment slot="aside">
       {upcoming.length > 0 && (
-        <div class="rounded-2xl bg-bg-subtle p-4">
+        <div class="rounded-lg bg-bg-subtle p-4">
           <p class="font-display text-3xl font-bold text-primary">{num(lang, upcoming.length)}</p>
           <p class="text-sm text-text-muted">{word(lang, upcoming.length, N.upcomingEvent)}</p>
         </div>

@@ -45,7 +45,8 @@ export function MaintenanceGate({
       className="fixed inset-0 z-[90] grid place-items-center bg-bg p-6 text-center"
     >
       <div className="max-w-sm">
-        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
+        {/* ui-allow: the maintenance screen's one illustration, not a status mark */}
+        <span className="mx-auto grid size-14 place-items-center rounded-md bg-primary-soft text-primary">
           <Wrench size={26} aria-hidden />
         </span>
         <h1 id="maintenance-title" className="mt-4 text-lg font-bold text-text">

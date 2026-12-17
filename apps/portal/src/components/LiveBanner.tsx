@@ -16,7 +16,7 @@ export function LiveBanner({
   return (
     <Link
       to={to}
-      className="flex items-center gap-3 rounded-2xl bg-header p-4 text-white shadow-sm hover:opacity-95"
+      className="flex items-center gap-3 rounded-lg bg-header p-4 text-white shadow-sm hover:opacity-95"
     >
       <span className="relative grid size-3 shrink-0 place-items-center" aria-hidden>
         {/* ui-allow: the live indicator, the only moving dot on a page */}

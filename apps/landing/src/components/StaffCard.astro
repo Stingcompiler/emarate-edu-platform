@@ -26,10 +26,7 @@ const Tag = page ? "a" : "div";
   data-reveal
   style={`--i:${index}`}
   href={page ? href(lang, `staff/${page.id}/`) : undefined}
-  class:list={[
-    "flex h-full flex-col rounded-2xl border border-border-soft bg-surface p-4",
-    page && "motion-lift",
-  ]}
+  class:list={["flex h-full flex-col card-soft p-4", page && "motion-lift"]}
 >
   <span class="flex items-center gap-3">
     {m.photo ? (

@@ -66,7 +66,7 @@ const facts: [string, string][] = [
       {more.length > 0 && (
         <nav
           aria-label={lang === "ar" ? "المزيد عن الكلية" : "More about the college"}
-          class="rounded-2xl border border-border-soft bg-surface p-2"
+          class="card-soft p-2"
         >
           {more.map((p) => (
             <a
@@ -82,7 +82,7 @@ const facts: [string, string][] = [
         </nav>
       )}
       {depts.some((d) => d.manager) && (
-        <div class="rounded-2xl border border-border-soft bg-surface p-4">
+        <div class="card-soft p-4">
           <h2 class="font-bold">{lang === "ar" ? "القيادة الأكاديمية" : "Academic leadership"}</h2>
           <ul class="mt-3 space-y-2 text-sm">
             {depts

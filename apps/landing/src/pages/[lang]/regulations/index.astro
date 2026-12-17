@@ -45,7 +45,7 @@ const more = await related(lang, ["guide", "calendar", "affairs", "contact"]);
           {items
             .filter((r) => r.category === key)
             .map((r) => (
-              <li class="rounded-2xl border border-border-soft bg-surface p-4">
+              <li class="card-soft p-4">
                 <b class="block text-text">{r.title}</b>
                 <span class="text-xs text-text-muted">
                   {L("الإصدار", "Version")} {r.version}

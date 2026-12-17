@@ -176,7 +176,7 @@ export function AdminSettings() {
           data-dock
           role="region"
           aria-label="تغييرات غير محفوظة"
-          className="sticky bottom-24 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-text px-4 py-3 text-bg shadow-lg lg:bottom-6"
+          className="sticky bottom-24 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-text px-4 py-3 text-bg shadow-lg lg:bottom-6"
         >
           <p className="min-w-0 flex-1 text-sm font-semibold">
             {changes === 1 ? "تغيير واحد غير محفوظ" : `${count(changes, N.change)} غير محفوظة`}

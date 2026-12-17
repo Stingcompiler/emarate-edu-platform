@@ -192,7 +192,7 @@ export function Roles() {
                         type="button"
                         onClick={() => setPicked(r.key)}
                         aria-pressed={role?.key === r.key}
-                        className={`mx-auto block w-16 rounded px-1 py-1 text-center text-[11px] leading-snug hover:text-text ${role?.key === r.key ? "bg-primary-soft font-bold text-primary-700" : ""}`}
+                        className={`mx-auto block w-16 rounded-md px-1 py-1 text-center text-[11px] leading-snug hover:text-text ${role?.key === r.key ? "bg-primary-soft font-bold text-primary-700" : ""}`}
                       >
                         {r.label}
                       </button>
@@ -228,7 +228,7 @@ export function Roles() {
                           >
                             {has ? (
                               <span
-                                className={`inline-grid min-w-6 place-items-center rounded px-1 py-0.5 font-bold ${r.department_scoped ? "bg-info-soft text-info-strong" : "bg-success-soft text-success-strong"}`}
+                                className={`inline-grid min-w-6 place-items-center rounded-sm px-1 py-0.5 font-bold ${r.department_scoped ? "bg-info-soft text-info-strong" : "bg-success-soft text-success-strong"}`}
                               >
                                 {r.department_scoped ? "قسمه" : "✓"}
                               </span>

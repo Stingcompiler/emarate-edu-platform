@@ -248,7 +248,7 @@ const answers = await related(lang, ["admissions", "fees", "programs", "calendar
         id="contact-done"
         tabindex="-1"
         role="status"
-        class="hidden rounded-2xl bg-success-soft p-5 text-success-strong"
+        class="hidden rounded-lg bg-success-soft p-5 text-success-strong"
       >
         <p class="flex items-center gap-3 font-bold">
           {/* Draws itself when the box appears (motion.css .motion-check). */}
@@ -289,7 +289,7 @@ const answers = await related(lang, ["admissions", "fees", "programs", "calendar
       </div>
     </form>
     <aside class="space-y-3 text-sm lg:sticky lg:top-24 lg:h-fit">
-      <div class="rounded-2xl border border-border-soft bg-surface p-4 leading-6">
+      <div class="card-soft p-4 leading-6">
         <b class="block">{L("سبق أن راسلتنا؟", "Already wrote to us?")}</b>
         {/* Works for everyone, also those who wrote with a phone only (the portal's
             «تابع طلبك» needs an email). The API shows the status only — no names. */}
@@ -324,7 +324,7 @@ const answers = await related(lang, ["admissions", "fees", "programs", "calendar
         links={answers}
       />
       {s.address && (
-        <div class="rounded-2xl bg-bg-subtle p-4">
+        <div class="rounded-lg bg-bg-subtle p-4">
           <span class="text-text-muted">{L("العنوان", "Address")}</span>
           <b class="block">{s.address}</b>
           {/* A link, not an embedded map: light, private, and no coordinates to invent. */}

@@ -724,8 +724,8 @@ export function ListStatus({
   if (loading) {
     return (
       <div className="space-y-2 px-4 py-4" role="status" aria-label="جارٍ التحميل">
-        <Skeleton className="h-3.5 w-2/3 rounded" />
-        <Skeleton className="h-3 w-1/2 rounded" />
+        <Skeleton className="h-3.5 w-2/3 rounded-sm" />
+        <Skeleton className="h-3 w-1/2 rounded-sm" />
       </div>
     );
   }

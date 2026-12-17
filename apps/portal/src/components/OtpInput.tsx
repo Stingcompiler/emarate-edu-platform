@@ -46,7 +46,7 @@ export function OtpInput({
                     : "border-border-soft"
               }`}
             >
-              {digit ?? (current && <span className="otp-caret h-7 w-0.5 rounded bg-primary" />)}
+              {digit ?? (current && <span className="otp-caret h-7 w-0.5 rounded-sm bg-primary" />)}
             </span>
           );
         })}

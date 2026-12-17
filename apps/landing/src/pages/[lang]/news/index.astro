@@ -32,7 +32,7 @@ const upcoming = evs
           {items.map((n) => (
             <a
               href={href(lang, `news/${n.slug}/`)}
-              class="motion-lift block overflow-hidden rounded-2xl border border-border-soft bg-surface"
+              class="motion-lift block overflow-hidden card-soft"
             >
               {n.cover_url && (
                 <img
@@ -66,7 +66,7 @@ const upcoming = evs
             <li>
               <a
                 href={href(lang, `events/${e.slug}/`)}
-                class="flex gap-3 rounded-2xl border border-border-soft bg-surface p-3 hover:shadow-sm"
+                class="flex gap-3 card-soft p-3 hover:bg-surface-alt"
               >
                 <!-- ui-allow: date block -->
                 <span class="grid w-14 shrink-0 place-items-center rounded-md bg-primary-soft py-1.5 text-center text-primary-700">
@@ -108,7 +108,7 @@ const upcoming = evs
               <li>
                 <a
                   href={href(lang, `announcements/${a.public_id}/`)}
-                  class="block rounded-2xl border border-border-soft bg-surface p-4 hover:shadow-sm"
+                  class="block card-soft p-4 hover:bg-surface-alt"
                 >
                   <b class="block text-sm">{a.title}</b>
                   {a.publish_at && (

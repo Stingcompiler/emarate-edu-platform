@@ -36,7 +36,7 @@ const text = (html: string) =>
     crumbs={[[t(lang, "announcements"), "announcements/"]]}
   />
   <WithAside>
-    <ul class="divide-y divide-border-soft rounded-2xl border border-border-soft bg-surface">
+    <ul class="divide-y divide-border-soft card-soft">
       {items.map((a) => (
         <li>
           <a
@@ -65,7 +65,7 @@ const text = (html: string) =>
       )}
     </ul>
     <Fragment slot="aside">
-      <div class="rounded-2xl bg-bg-subtle p-4 text-sm leading-6">
+      <div class="rounded-lg bg-bg-subtle p-4 text-sm leading-6">
         <b class="block">{lang === "ar" ? "طالب في الكلية؟" : "A student here?"}</b>
         <p class="mt-1 text-text-muted">
           {lang === "ar"

@@ -142,7 +142,7 @@ export function Bars({
           <div key={i} className="flex flex-1 flex-col items-center gap-1">
             {!dense && <span className="text-[11px] text-text-muted">{num(v)}</span>}
             <div
-              className={`motion-bar w-full rounded-t ${i === values.length - 1 ? "bg-primary" : "bg-primary-soft"}`}
+              className={`motion-bar w-full rounded-t-sm ${i === values.length - 1 ? "bg-primary" : "bg-primary-soft"}`}
               style={{ height: `${Math.max(4, (v / max) * 96)}px`, ["--i" as string]: i }}
             />
             {labels && (

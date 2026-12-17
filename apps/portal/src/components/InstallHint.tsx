@@ -28,7 +28,7 @@ export function InstallHint() {
   };
   return (
     <div
-      className="mb-4 flex items-center gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-700 lg:hidden"
+      className="mb-4 flex items-center gap-3 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-700 lg:hidden"
       role="note"
     >
       <Download size={18} aria-hidden />

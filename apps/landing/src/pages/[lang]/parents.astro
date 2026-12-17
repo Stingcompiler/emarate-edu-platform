@@ -203,7 +203,7 @@ const title = guide
     )}
     <ul class="grid gap-3 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
       {answers.map((x) => (
-        <li class="flex flex-col rounded-2xl border border-border-soft bg-surface p-5">
+        <li class="flex flex-col card-soft p-5">
           <h2 class="text-lg font-bold">{x.q}</h2>
           <p class="mt-2 flex-1 text-sm leading-7 text-text-muted">{x.a}</p>
           {x.links.length > 0 && (
@@ -220,7 +220,7 @@ const title = guide
     </ul>
     <section
       aria-labelledby="ask"
-      class="mt-8 rounded-2xl bg-bg-subtle p-5 sm:flex sm:items-center sm:justify-between sm:gap-6"
+      class="mt-8 rounded-lg bg-bg-subtle p-5 sm:flex sm:items-center sm:justify-between sm:gap-6"
     >
       <div>
         <h2 id="ask" class="text-lg font-bold">

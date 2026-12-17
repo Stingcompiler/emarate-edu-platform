@@ -136,7 +136,7 @@ const lead = L(
         class="grid grid-cols-3 gap-2 text-center"
         aria-label={L("مواعيد التقديم", "Application window")}
       >
-        <li class="rounded-2xl bg-bg-subtle p-4">
+        <li class="rounded-lg bg-bg-subtle p-4">
           <p class="text-xs text-text-muted">{L("فتح التقديم", "Opens")}</p>
           <p class="mt-1 font-bold">
             {fmtDate(lang, cycle.opens_at, { day: "numeric", month: "long" })}
@@ -144,7 +144,7 @@ const lead = L(
         </li>
         <li
           class:list={[
-            "rounded-2xl p-4",
+            "rounded-lg p-4",
             accepting.length ? "bg-success-soft text-success-strong" : "bg-bg-subtle",
           ]}
         >
@@ -155,13 +155,13 @@ const lead = L(
               : L("مغلق", "Closed")}
           </p>
         </li>
-        <li class="rounded-2xl bg-bg-subtle p-4">
+        <li class="rounded-lg bg-bg-subtle p-4">
           <p class="text-xs text-text-muted">{L("إغلاق التقديم", "Closes")}</p>
           <p class="mt-1 font-bold">{fmtDate(lang, closes!, { day: "numeric", month: "long" })}</p>
         </li>
       </ol>
     ) : (
-      <p class="rounded-2xl bg-bg-subtle p-4 text-sm">
+      <p class="rounded-lg bg-bg-subtle p-4 text-sm">
         {L(
           "لا توجد دورة قبول مفتوحة حاليًا. تُعلن الدورة القادمة هنا وفي الأخبار.",
           "No admission cycle is open right now. The next one will be announced here and in the news.",
@@ -184,11 +184,7 @@ const lead = L(
       </div>
       <ol class="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {steps.map(([head, body], i) => (
-          <li
-            data-reveal
-            style={`--i: ${i + 1}`}
-            class="flex gap-3 rounded-2xl border border-border-soft bg-surface p-4"
-          >
+          <li data-reveal style={`--i: ${i + 1}`} class="flex gap-3 card-soft p-4">
             <span class="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-on-primary">
               {num(lang, i + 1)}
             </span>
@@ -208,7 +204,7 @@ const lead = L(
           <span class="text-base font-normal text-text-muted">· {num(lang, accepting.length)}</span>
         </h2>
         {accepting.length ? (
-          <ul class="mt-4 divide-y divide-border-soft rounded-2xl border border-border-soft bg-surface">
+          <ul class="mt-4 divide-y divide-border-soft card-soft">
             {accepting.map((p) => (
               <li>
                 <a
@@ -243,7 +239,7 @@ const lead = L(
           <h2 class="font-display text-2xl font-bold">
             {L("المستندات العامة", "General documents")}
           </h2>
-          <ul class="mt-4 space-y-2 rounded-2xl border border-border-soft bg-surface p-4 text-sm">
+          <ul class="mt-4 space-y-2 card-soft p-4 text-sm">
             {general.map((d) => (
               <li class="flex items-center justify-between gap-3">
                 {d.label}

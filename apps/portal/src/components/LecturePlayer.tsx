@@ -44,7 +44,7 @@ type Source =
 export function LecturePlayer({ title, source }: { title: string; source: Source }) {
   if (!source)
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-surface px-4 py-4 text-sm text-text-muted">
+      <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-surface px-4 py-4 text-sm text-text-muted">
         <VideoOff size={20} aria-hidden className="shrink-0" />
         لا تسجيل مرئي لهذه المحاضرة — محتواها في الموارد أدناه.
       </div>
@@ -55,7 +55,7 @@ export function LecturePlayer({ title, source }: { title: string; source: Source
 
 function Stage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-navy-900 text-white shadow-sm">
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-navy-900 text-white shadow-sm">
       {children}
     </div>
   );

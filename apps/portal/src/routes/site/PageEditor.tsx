@@ -381,7 +381,7 @@ export function PageEditor() {
             {/* Above the phone's tab bar while editing; in the flow on large screens. */}
             <div
               data-dock
-              className="sticky bottom-24 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-2xl glass-pop p-2 shadow-md lg:static lg:bg-transparent lg:backdrop-filter-none lg:p-0 lg:shadow-none"
+              className="sticky bottom-24 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-lg glass-pop p-2 shadow-md lg:static lg:bg-transparent lg:backdrop-filter-none lg:p-0 lg:shadow-none"
             >
               <StatusBadge status={state.tone} label={state.label} />
               {published ? (

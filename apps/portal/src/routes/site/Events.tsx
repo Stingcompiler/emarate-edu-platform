@@ -124,7 +124,7 @@ export function Events() {
             {tab === "upcoming" && next && (
               <Link
                 to={`/events/${next.public_id}`}
-                className="mb-3 block overflow-hidden rounded-2xl bg-primary-500 text-white shadow-sm hover:opacity-95"
+                className="mb-3 block overflow-hidden rounded-lg bg-primary-500 text-white shadow-sm hover:opacity-95"
               >
                 {next.cover_url && (
                   <img src={next.cover_url} alt="" className="aspect-[3/1] w-full object-cover" />

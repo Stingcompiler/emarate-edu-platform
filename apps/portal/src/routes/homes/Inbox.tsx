@@ -97,10 +97,10 @@ export function Inbox({
         <div className="space-y-3 px-4 py-4" role="status" aria-label="جارٍ التحميل">
           {(shown.length ? [0] : [0, 1, 2]).map((i) => (
             <div key={i} className="flex items-center gap-4">
-              <Skeleton className="h-8 w-12 rounded" />
+              <Skeleton className="h-8 w-12 rounded-sm" />
               <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-2/3 rounded" />
-                <Skeleton className="h-3 w-1/2 rounded" />
+                <Skeleton className="h-3.5 w-2/3 rounded-sm" />
+                <Skeleton className="h-3 w-1/2 rounded-sm" />
               </div>
             </div>
           ))}

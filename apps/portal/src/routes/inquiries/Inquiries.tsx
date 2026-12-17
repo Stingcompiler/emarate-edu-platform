@@ -351,7 +351,7 @@ function Bubble({
 }) {
   return (
     <div
-      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${visitor ? "me-auto bg-surface-alt text-text" : "ms-auto bg-primary-soft text-text"}`}
+      className={`max-w-[85%] rounded-md px-4 py-2.5 text-sm ${visitor ? "me-auto bg-surface-alt text-text" : "ms-auto bg-primary-soft text-text"}`}
     >
       <p className="whitespace-pre-line leading-relaxed" dir="auto">
         {text}

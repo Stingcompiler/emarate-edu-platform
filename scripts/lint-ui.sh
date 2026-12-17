@@ -44,6 +44,11 @@ scan "continuous ambient animation on static content" 'animate-(pulse|ping|bounc
 # Shadows come from the tinted scale only: shadow-sm/md/lg (review 2026-12-16, L4-005).
 scan "untinted shadow (use shadow-sm, shadow-md or shadow-lg)" \
   'class(Name)?=[^>]*[`" :]shadow(-xs|-xl|-2xl)?[`" ]'
+# Corners come from the scale only: rounded-sm/md/lg (and full). Cards and dialogs are lg,
+# fields, buttons and what sits inside a card md, badges sm (docs/06 §5; owner 2026-12-17, L4-004).
+# Tailwind's xl/2xl/3xl anywhere; a bare «rounded» (4px) where it is a class, not a word in prose.
+scan "corner off the scale (use rounded-sm, rounded-md or rounded-lg)" \
+  '[`"'"'"' :]rounded(-[setblr]{1,2})?-(xl|2xl|3xl)\b|[`"]rounded(-[setblr]{1,2})?[`" ]|class(Name)?=[^>]*[`" :]rounded(-[setblr]{1,2})?[`" ]'
 
 # A button disabled by what is not filled in must say why (design review B2): counted per file
 # against scripts/lint-ui-disabled-baseline.txt, so no file gains a new one.
