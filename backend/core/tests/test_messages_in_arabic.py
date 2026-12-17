@@ -100,7 +100,7 @@ def test_the_exam_builder_warns_in_arabic(classroom):
     assert exams.problems(exam) == [
         "أضف سؤالًا واحدًا على الأقل.",
         "درجة النجاح أعلى من مجموع الدرجات.",
-        "مدة المحاولة أطول من فترة الامتحان.",
+        "مدة المحاولة أطول من فترة الاختبار.",
     ]
     Question.objects.create(exam=exam, type="true_false", text="س", marks=1, config={})
     assert "السؤال 1: حدّد الإجابة الصحيحة." in exams.problems(exam)

@@ -12,7 +12,7 @@ afterEach(() => {
   signOut.mockClear();
 });
 
-it("«خروج» ends the session and lands on the sign-in page (owner 2026-10-29: for every role)", async () => {
+it("«تسجيل الخروج» ends the session and lands on the sign-in page (owner 2026-10-29: for every role)", async () => {
   render(
     <MemoryRouter initialEntries={["/"]}>
       <Routes>
@@ -21,7 +21,7 @@ it("«خروج» ends the session and lands on the sign-in page (owner 2026-10-2
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "خروج" }));
+  fireEvent.click(screen.getByRole("button", { name: "تسجيل الخروج" }));
   await waitFor(() => expect(screen.getByText("صفحة الدخول")).toBeTruthy());
   expect(signOut).toHaveBeenCalledTimes(1);
 });

@@ -806,7 +806,7 @@ msgstr "محاولات فاشلة كثيرة. أعد المحاولة لاحقً
 
 #: core/errors.py
 msgid "The service is busy; try again in a moment."
-msgstr "الخدمة مشغولة؛ حاول مرة أخرى بعد قليل."
+msgstr "الخدمة مشغولة؛ أعد المحاولة بعد قليل."
 
 #: core/exceptions.py:18
 msgid "Invalid request"
@@ -952,7 +952,7 @@ msgstr "درجة النجاح أعلى من مجموع الدرجات."
 
 #: exams/services.py:142
 msgid "The attempt is longer than the window."
-msgstr "مدة المحاولة أطول من فترة الامتحان."
+msgstr "مدة المحاولة أطول من فترة الاختبار."
 
 #: exams/services.py:171
 msgid "Only a published exam can be closed."
@@ -1469,11 +1469,11 @@ msgstr "رقم النظام: لا يوجد طالب بهذا الرقم"
 #: results/importer.py:75
 #, python-format
 msgid "course_code: no offering %(code)s-%(section)s in this term"
-msgstr "رمز المقرر: لا توجد شعبة %(code)s-%(section)s في هذا الفصل"
+msgstr "رمز المادة: لا توجد شعبة %(code)s-%(section)s في هذا الفصل"
 
 #: results/importer.py:83
 msgid "course_code: outside your department"
-msgstr "رمز المقرر: خارج قسمك"
+msgstr "رمز المادة: خارج قسمك"
 
 #: results/importer.py:85
 msgid "university_number: not enrolled in this course"
@@ -1691,7 +1691,7 @@ msgstr "الفصل الدراسي"
 
 #: students/importer.py:45
 msgid "Course code"
-msgstr "رمز المقرر"
+msgstr "رمز المادة"
 
 #: students/importer.py:169
 msgid "The file is larger than 5 MB."

@@ -30,6 +30,6 @@ it("says success, or the reason with a retry", () => {
     />,
   );
   expect(screen.getByRole("alert").textContent).toContain("الملف أكبر من 10 MB.");
-  fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
+  fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
   expect(retry).toHaveBeenCalled();
 });

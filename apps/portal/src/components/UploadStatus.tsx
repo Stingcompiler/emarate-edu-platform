@@ -11,7 +11,7 @@ export type Upload =
 /**
  * One file's upload, as file managers show it (Google Drive, Dropbox): the name, the bytes
  * sent out of the size with a bar and a percentage while it goes up; then a clear result —
- * a green tick «تم الرفع», or the reason in red with «أعد المحاولة». Announced to screen
+ * a green tick «تم الرفع», or the reason in red with «إعادة المحاولة». Announced to screen
  * readers (role=status / alert).
  */
 export function UploadStatus({
@@ -79,7 +79,7 @@ export function UploadStatus({
             className="tap-44 inline-flex shrink-0 items-center gap-1 rounded-md px-2 font-semibold text-primary hover:bg-surface-alt"
           >
             <RotateCcw size={16} aria-hidden />
-            أعد المحاولة
+            إعادة المحاولة
           </button>
         )}
         {upload.state !== "uploading" && onDismiss && (
