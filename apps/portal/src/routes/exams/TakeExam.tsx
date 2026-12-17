@@ -94,7 +94,7 @@ export function TakeExam() {
           <div className="flex justify-center gap-2">
             {status !== 404 && status !== 403 && (
               <Button className="px-5" onClick={() => void query.refetch()}>
-                أعد المحاولة
+                إعادة المحاولة
               </Button>
             )}
             <Button variant="secondary" className="px-5" onClick={() => navigate("/exams")}>

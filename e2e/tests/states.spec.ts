@@ -24,6 +24,6 @@ test.describe("student today: loading and failed sources", () => {
     await page.route("**/api/v1/exams**", (route) => route.fulfill({ status: 500, body: "{}" }));
     await page.goto("/");
     await expect(page.getByText("لا شيء مجدول اليوم وغدًا.")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "أعد المحاولة" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "إعادة المحاولة" }).first()).toBeVisible();
   });
 });

@@ -213,8 +213,8 @@ class ResultViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
             [
                 "رقم النظام",
                 "الاسم",
-                "رمز المقرر",
-                "المقرر",
+                "رمز المادة",
+                "المادة",
                 "الدرجة",
                 "التقدير",
                 "النقاط",

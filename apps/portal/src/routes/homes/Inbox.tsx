@@ -117,7 +117,7 @@ export function Inbox({
               onClick={onRetry}
               className="tap-44 shrink-0 font-semibold text-primary hover:underline"
             >
-              أعد المحاولة
+              إعادة المحاولة
             </button>
           )}
         </p>

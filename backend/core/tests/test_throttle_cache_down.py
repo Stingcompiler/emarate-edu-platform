@@ -74,7 +74,7 @@ def test_sign_in_is_closed_when_the_cache_is_down(cache_down, make_user):
         "/api/v1/auth/login", {"identifier": "s@ecst.test", "password": PASSWORD}
     )
     body = _busy(response)
-    assert body["detail"] == "الخدمة مشغولة؛ حاول مرة أخرى بعد قليل."
+    assert body["detail"] == "الخدمة مشغولة؛ أعد المحاولة بعد قليل."
     english = APIClient().post(
         "/api/v1/auth/login",
         {"identifier": "s@ecst.test", "password": PASSWORD},

@@ -21,7 +21,7 @@ it("says a source failed, and retries it, instead of the empty message", () => {
   show(<Inbox items={[]} failed onRetry={retry} />);
   expect(screen.queryByText("لا شيء بانتظارك.")).toBeNull();
   expect(screen.getByRole("alert").textContent).toContain("تعذّر تحميل");
-  fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
+  fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
   expect(retry).toHaveBeenCalledOnce();
 });
 

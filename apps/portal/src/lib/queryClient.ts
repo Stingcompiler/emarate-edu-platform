@@ -64,7 +64,7 @@ export const queryClient: QueryClient = new QueryClient({
   },
 });
 
-/** Refetch whatever failed (the banner's «أعد المحاولة»). */
+/** Refetch whatever failed (the banner's «إعادة المحاولة»). */
 export function retryFailed() {
   queryErrors.clear();
   void queryClient.refetchQueries({ predicate: (q) => q.state.status === "error" });

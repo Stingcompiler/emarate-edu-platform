@@ -738,7 +738,7 @@ function PushCard() {
       setState(state === "on" ? await disablePush() : await enablePush());
     } catch {
       // Silent failures left users thinking push was on (owner, 2026-10-01).
-      setProblem("تعذّر تغيير الإشعارات على هذا الجهاز الآن. حاول مرة أخرى.");
+      setProblem("تعذّر تغيير الإشعارات على هذا الجهاز الآن. أعد المحاولة.");
     } finally {
       setBusy(false);
     }

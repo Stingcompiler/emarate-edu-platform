@@ -28,10 +28,10 @@ export function QueryErrorBanner() {
         <button
           type="button"
           onClick={retryFailed}
-          className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 font-semibold hover:bg-white/10"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 font-semibold hover:bg-white/10"
         >
           <RotateCw size={16} aria-hidden />
-          أعد المحاولة
+          إعادة المحاولة
         </button>
       )}
       <button

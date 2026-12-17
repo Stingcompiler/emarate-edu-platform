@@ -27,7 +27,7 @@ type Summary = { rows?: number; create?: number; error?: number; committed?: num
 /** The importer's column keys, as the file's own Arabic headers name them. */
 const COLUMNS: Record<string, string> = {
   university_number: "رقم النظام",
-  course_code: "رمز المقرر",
+  course_code: "رمز المادة",
   section: "الشعبة",
   score: "الدرجة",
   letter: "التقدير",
@@ -235,7 +235,7 @@ export function ResultImportDetail() {
                     <div className="hidden grid-cols-[48px_140px_110px_70px_70px_minmax(0,1fr)] gap-3 bg-surface-alt px-4 py-2 text-xs text-text-muted lg:grid">
                       <span>#</span>
                       <span>رقم النظام</span>
-                      <span>المقرر</span>
+                      <span>المادة</span>
                       <span>الدرجة</span>
                       <span>التقدير</span>
                       <span>الحالة</span>

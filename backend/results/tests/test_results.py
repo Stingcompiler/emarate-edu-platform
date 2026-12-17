@@ -280,9 +280,19 @@ def test_teachers_see_their_courses_and_export(
     assert export.status_code == 200
     body = export.content.decode("utf-8")
     assert body.startswith("﻿") and "26-IT-0100" in body
+    assert body.splitlines()[0].lstrip("﻿").startswith("رقم النظام,الاسم,رمز المادة,المادة")
     assert (
         api(classroom.student).get("/api/v1/results/export", {"term": term.pk}).status_code == 403
     )
+
+
+def test_a_file_may_say_the_course_either_way(api, officer, classroom, term):
+    """The interface says «رمز المادة» (L4-009); files with the old «رمز المقرر» still import."""
+    for header in ("رقم النظام,رمز المادة,الدرجة", "رقم النظام,رمز المقرر,الدرجة"):
+        body = {"file": csv_upload("results.csv", header, "26-IT-0100,IT101,91"), "term": term.pk}
+        response = api(officer).post(URL, body, format="multipart")
+        assert response.status_code == 201, response.data
+        assert response.data["summary"]["error"] == 0, header
 
 
 def test_delete_needs_an_uncommitted_batch_and_release_is_audited(api, officer, classroom, term):

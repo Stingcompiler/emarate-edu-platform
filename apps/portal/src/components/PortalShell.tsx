@@ -130,10 +130,10 @@ export function PortalShell(props: Props) {
               await signOut();
               navigate("/login", { replace: true });
             }}
-            className="flex h-10 items-center gap-2 rounded-full px-3 text-sm text-text-muted hover:bg-surface-alt hover:text-text"
+            className="flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm text-text-muted hover:bg-surface-alt hover:text-text"
           >
             <LogOut size={18} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
-            خروج
+            تسجيل الخروج
           </button>
         </>
       }

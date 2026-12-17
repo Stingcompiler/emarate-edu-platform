@@ -58,7 +58,7 @@ export function PushPrompt() {
       else if (next === "denied")
         setProblem("رفضت الإذن. يمكنك تفعيله لاحقًا من إعدادات المتصفح لهذا الموقع.");
     } catch {
-      setProblem("تعذّر التفعيل الآن. حاول مرة أخرى، أو من «الإعدادات».");
+      setProblem("تعذّر التفعيل الآن. أعد المحاولة، أو فعّلها من «الإعدادات».");
     } finally {
       setBusy(false);
     }

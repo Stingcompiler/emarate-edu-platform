@@ -80,7 +80,7 @@ export function MyResults() {
           </EmptyState>
           <div className="flex justify-center pb-6">
             <Button variant="secondary" onClick={() => void results.refetch()}>
-              أعد المحاولة
+              إعادة المحاولة
             </Button>
           </div>
         </Card>
@@ -230,7 +230,7 @@ function TermRows({ term, show }: { term: Term; show: Record<string, boolean> })
   return (
     <section className="mt-5">
       <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 className="text-xs font-semibold text-text-muted">المقررات</h2>
+        <h2 className="text-xs font-semibold text-text-muted">المواد</h2>
         {term.published_at && (
           <span className="text-xs text-text-muted">
             نُشرت {date.format(new Date(term.published_at))}

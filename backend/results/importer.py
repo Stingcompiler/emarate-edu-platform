@@ -27,6 +27,9 @@ HEADERS = {
     "system number": "university_number",
     "course_code": "course_code",
     "course": "course_code",
+    # The interface says «المادة» (L4-009); files made with the old word still import.
+    "رمز المادة": "course_code",
+    "المادة": "course_code",
     "رمز المقرر": "course_code",
     "المقرر": "course_code",
     "section": "section",
