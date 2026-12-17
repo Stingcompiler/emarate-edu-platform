@@ -177,10 +177,16 @@ def read_rows(name: str, content: bytes) -> list[dict[str, str]]:
 
 
 def read_table(
-    name: str, content: bytes, headers: dict[str, str], required: tuple[str, ...]
+    name: str,
+    content: bytes,
+    headers: dict[str, str],
+    required: tuple[str, ...],
+    fallbacks: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """Read the first sheet (xlsx) or a UTF-8 CSV into dicts keyed by field name.
 
+    ``fallbacks`` {field: other}: a column read as ``other`` stands for ``field`` only when the
+    file has no ``field`` column (a results file with the course's name but not its code).
     Returns the rows and the detected field columns. Blank lines are skipped.
     """
     if len(content) > MAX_BYTES:
@@ -198,6 +204,9 @@ def read_table(
     if not table:
         raise ImportFileError(gettext("The file is empty."))
     header = [headers.get(str(h).strip().lower(), headers.get(str(h).strip())) for h in table[0]]
+    for field, other in (fallbacks or {}).items():
+        if field not in header:
+            header = [field if h == other else h for h in header]
     missing = [f for f in required if f not in header]
     if missing:
         raise ImportFileError(

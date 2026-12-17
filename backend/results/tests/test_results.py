@@ -295,6 +295,55 @@ def test_a_file_may_say_the_course_either_way(api, officer, classroom, term):
         assert response.data["summary"]["error"] == 0, header
 
 
+def test_an_exported_file_imports_back(
+    api, officer, classroom, term, django_capture_on_commit_callbacks
+):
+    """The export carries the course's code and its name side by side: the name is not read as
+    the code (it overwrote it, so an exported file could not come back), and the section
+    travels with it."""
+    _publish(
+        api, officer, term, "26-IT-0100,IT101,91,,", capture=django_capture_on_commit_callbacks
+    )
+    exported = api(officer).get("/api/v1/results/export", {"term": term.pk}).content
+    assert (
+        exported.decode("utf-8")
+        .splitlines()[0]
+        .lstrip("\ufeff")
+        .startswith("رقم النظام,الاسم,رمز المادة,المادة,الشعبة,الدرجة")
+    )
+
+    def upload():
+        body = {"file": csv_upload("results.csv", exported.decode("utf-8-sig")), "term": term.pk}
+        response = api(officer).post(URL, body, format="multipart")
+        assert response.status_code == 201, response.data
+        return response.data
+
+    # Already there: the one complaint is that, not an unknown course.
+    again = upload()
+    assert again["summary"]["error"] == 1
+    errors = [
+        e
+        for row in api(officer).get(f"{URL}/{again['public_id']}/rows").data["results"]
+        for e in row["errors"]
+    ]
+    assert errors == ["له نتيجة بالفعل؛ اطلب تعديلًا بدلًا من ذلك"], errors
+    # Gone (say, another copy of the portal): it imports as it was exported.
+    AcademicResult.objects.all().delete()
+    fresh = upload()
+    assert fresh["summary"] == {**fresh["summary"], "create": 1, "error": 0}
+
+
+def test_a_file_with_only_the_course_column_still_gives_the_code(api, officer, classroom, term):
+    """«المادة» alone (no «رمز المادة» beside it) holds the code, as files did before."""
+    body = {
+        "file": csv_upload("results.csv", "رقم النظام,المادة,الدرجة", "26-IT-0100,IT101,91"),
+        "term": term.pk,
+    }
+    response = api(officer).post(URL, body, format="multipart")
+    assert response.status_code == 201, response.data
+    assert response.data["summary"]["error"] == 0
+
+
 def test_delete_needs_an_uncommitted_batch_and_release_is_audited(api, officer, classroom, term):
     batch = _upload(api(officer), term, "26-IT-0100,IT101,91,,").data["public_id"]
     assert api(officer).delete(f"{URL}/{batch}").status_code == 204

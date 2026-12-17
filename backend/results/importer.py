@@ -29,9 +29,13 @@ HEADERS = {
     "course": "course_code",
     # The interface says «المادة» (L4-009); files made with the old word still import.
     "رمز المادة": "course_code",
-    "المادة": "course_code",
     "رمز المقرر": "course_code",
-    "المقرر": "course_code",
+    # The course's name. The portal's own export carries it next to the code, so it is not
+    # the code (it overwrote it, and an exported file could not come back); a file with only
+    # this column still gives the code in it (FALLBACKS).
+    "المادة": "course_name",
+    "المقرر": "course_name",
+    "course_name": "course_name",
     "section": "section",
     "الشعبة": "section",
     "score": "score",
@@ -44,6 +48,7 @@ HEADERS = {
     "الحالة": "status",
 }
 REQUIRED = ("university_number", "course_code")
+FALLBACKS = {"course_code": "course_name"}
 STATUSES = {
     "pass": "pass",
     "ناجح": "pass",
@@ -169,7 +174,7 @@ def _by_code(offerings) -> dict[tuple[str, str], list]:
 def validate_file(meta: RequestMeta, *, term, department, scope, name, uploaded, program=None):
     """``scope``: where the uploader holds results.manage. ``program``: the file is this
     programme's (its department is then the programme's)."""
-    table_rows, columns = read_table(name, uploaded.read(), HEADERS, REQUIRED)
+    table_rows, columns = read_table(name, uploaded.read(), HEADERS, REQUIRED, FALLBACKS)
     uploaded.seek(0)
     numbers = {_number(r.get("university_number")) for r in table_rows}
     offerings = CourseOffering.objects.filter(term=term).select_related("course")
