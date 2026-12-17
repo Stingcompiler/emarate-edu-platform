@@ -15,7 +15,21 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
   - **#369**: one header everywhere. `packages/ui/src/site-header.css` and `site-nav.ts` are shared by the site's `SiteHeader.astro` and the portal's `VisitorNav.tsx`. The sign-in page was redesigned after the owner's METC reference: `AuthLayout` has a blue band, a card on a lighter panel, a ridge line, and `ApplicantsWay`.
   - **#370**: a browser tab opens light, not the device's dark; the installed app still opens warm, and «النظام» stays a choice in Settings.
   - **#372**: CI pulls `public.ecr.aws/docker/library/postgres:16`, because Docker Hub answered 429 and blocked every PR plus main's deploy on 2026-12-16.
-  - **Open: #371** (`feat/signin-no-navbar`, CI green). The `AuthLayout` screens lose the header and get one «العودة إلى موقع الكلية» at the top, plus the new prop `applicants`. The owner's plan says to deploy after he has seen the screenshots (sent); **waiting for his yes before merging.**
+  - **#371** (owner said yes, merged and deployed 2026-12-17 00:36): the `AuthLayout` screens have no header and one «العودة إلى موقع الكلية» at the top, plus the new prop `applicants`. Checked live at 390 and 1280.
+  - **Owner's answers on the last four decisions (2026-12-17, «1,NO,2,N0,3-YES,4-YES")**:
+    - **L3-005 no:** fill-in-the-blank matching stays as it is.
+    - **L3-007 no:** capacity is shown, not enforced. Recorded in #374.
+    - **L4-004 yes (#375):**
+      - `rounded-2xl`/`3xl` became `rounded-lg` on cards and dialogs, `rounded-md` inside them.
+      - Bare `rounded` became `sm` or `md`.
+      - The site's cards now use `card-soft`.
+      - `lint-ui.sh` now bans xl/2xl/3xl and bare `rounded`.
+    - **L4-009 yes (#376):**
+      - The glossary is in docs/06 §8.1: «المادة» in the interface; «المقرر» only on the printed transcript; «تسجيل الخروج»; «إعادة المحاولة».
+      - The results importer accepts both column names.
+    - **Not changed:** «الدخول» vs «تسجيل الدخول» on links is a mix, so it is the owner's call if he wants it.
+  - **Known, not fixed:** a results file exported by the portal can't be re-imported. The importer reads the course-name column as the code; this predates #376 and is offered as a separate task.
+  - **For the METC project:** the plan is in `Claude outputs/metc-one-term-plan.md` (not in git); the owner applies it there himself.
 - **Autonomous review, fix and delivery (owner's pasted prompt, 2026-12-16)**: branch `review/auto-2026-12-16`. All the documents are in `docs/review/`:
   - `STATUS.md` is the resume file: phases and baseline.
   - `BUSINESS_LOGIC.md`, `REVIEW_REPORT.md` (57 findings in 6 levels), `SYSTEM_DESIGN.md`, `DESIGN_SYSTEM.md`.
