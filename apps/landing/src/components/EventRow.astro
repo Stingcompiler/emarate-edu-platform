@@ -12,10 +12,7 @@ const { lang, event: e, past = false } = Astro.props;
 ---
 
 <li>
-  <a
-    href={href(lang, `events/${e.slug}/`)}
-    class="flex gap-3 rounded-2xl border border-border-soft bg-surface p-3 hover:shadow-sm"
-  >
+  <a href={href(lang, `events/${e.slug}/`)} class="flex gap-3 card-soft p-3 hover:bg-surface-alt">
     <!-- ui-allow: the date block holds the date itself -->
     <span class="grid w-14 shrink-0 place-items-center rounded-md bg-primary-soft py-1.5 text-center text-primary-700">
       <b class="block text-xl">{fmtDate(lang, e.starts_at, { day: "numeric" })}</b>

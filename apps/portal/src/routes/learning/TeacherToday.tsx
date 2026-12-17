@@ -212,7 +212,7 @@ export function TeacherToday() {
               <Link
                 key={a.label}
                 to={a.to}
-                className="rounded-2xl bg-surface p-3 shadow-sm hover:bg-surface-alt"
+                className="rounded-lg bg-surface p-3 shadow-sm hover:bg-surface-alt"
               >
                 <a.icon size={20} className="mx-auto text-primary" aria-hidden />
                 <span className="mt-1 block font-semibold">{a.label}</span>

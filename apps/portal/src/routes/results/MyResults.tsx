@@ -127,7 +127,7 @@ export function MyResults() {
           <aside className="hidden space-y-4 lg:block">
             {data?.cumulative_gpa && (
               // Board DesktopStudentResults: the cumulative GPA as the page's headline figure.
-              <div className="rounded-2xl bg-header p-5 text-center text-white">
+              <div className="rounded-lg bg-header p-5 text-center text-white">
                 <p className="text-xs text-navy-200">المعدل التراكمي</p>
                 <p className="mt-1 text-5xl font-bold">{data.cumulative_gpa}</p>
                 <p className="mt-2 text-xs text-navy-200">

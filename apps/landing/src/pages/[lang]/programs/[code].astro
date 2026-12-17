@@ -215,7 +215,7 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
       </p>
     )}
     {open && (
-      <div class="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-success-soft p-4 text-sm text-success-strong">
+      <div class="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-success-soft p-4 text-sm text-success-strong">
         <span class="font-semibold">
           {lang === "ar"
             ? `التقديم مفتوح حتى ${fmtDate(lang, p.intake!.closes_at)}`
@@ -241,10 +241,7 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:px-8">
     {/* The applicant's essentials: first on the phone, a sticky side card on large screens. */}
     <aside class="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 print:static">
-      <section
-        aria-labelledby="facts"
-        class="rounded-2xl border border-border-soft bg-surface p-4 shadow-sm lg:p-5"
-      >
+      <section aria-labelledby="facts" class="card-soft p-4 lg:p-5">
         <h2 id="facts" class="text-lg font-bold">
           {L("أساسيات المتقدم", "At a glance")}
         </h2>
@@ -371,7 +368,7 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
       <a
         href={`${PORTAL}/track`}
         data-no-print
-        class="mt-3 block rounded-2xl bg-bg-subtle p-4 text-sm font-semibold text-primary"
+        class="mt-3 block rounded-lg bg-bg-subtle p-4 text-sm font-semibold text-primary"
       >
         {t(lang, "track")} {arrow(lang)}
       </a>
@@ -425,13 +422,13 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
           </h2>
           <div class="mt-4 grid gap-3 sm:grid-cols-2 sm:[&>div:last-child:nth-child(odd)]:col-span-2">
             {p.requirements_ar && (
-              <div class="rounded-2xl border border-border-soft bg-surface p-4 text-sm leading-6">
+              <div class="card-soft p-4 text-sm leading-6">
                 <h3 class="mb-2 font-bold">{L("شروط القبول", "Requirements")}</h3>
                 {p.requirements_ar}
               </div>
             )}
             {p.required_documents.length > 0 && (
-              <div class="rounded-2xl border border-border-soft bg-surface p-4">
+              <div class="card-soft p-4">
                 <h3 class="font-bold">{t(lang, "documents")}</h3>
                 <ol class="mt-3 space-y-2 text-sm">
                   {p.required_documents.map((doc, i) => (
@@ -460,7 +457,7 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
           {p.plan.map((level) => {
             const hours = level.courses.reduce((sum, c) => sum + (c.credit_hours || 0), 0);
             return (
-              <li class="break-inside-avoid rounded-2xl border border-border-soft bg-surface p-4">
+              <li class="break-inside-avoid card-soft p-4">
                 <p class="flex items-baseline justify-between gap-3 text-sm font-bold text-primary">
                   <span>
                     {t(lang, "level")} {num(lang, level.level)}

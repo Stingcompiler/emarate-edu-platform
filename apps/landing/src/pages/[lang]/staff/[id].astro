@@ -43,18 +43,18 @@ const links = (m.links ?? []).filter((l) => l.url.startsWith("https://"));
           width="280"
           height="280"
           decoding="async"
-          class="aspect-square w-40 max-w-[280px] rounded-3xl bg-surface-alt object-cover lg:w-full"
+          class="aspect-square w-40 max-w-[280px] rounded-lg bg-surface-alt object-cover lg:w-full"
         />
       ) : (
         // ui-allow: initials avatar
         <span
           aria-hidden="true"
-          class="grid aspect-square w-40 max-w-[280px] place-items-center rounded-3xl bg-primary-soft text-5xl font-bold text-primary-700 lg:w-full lg:text-6xl"
+          class="grid aspect-square w-40 max-w-[280px] place-items-center rounded-lg bg-primary-soft text-5xl font-bold text-primary-700 lg:w-full lg:text-6xl"
         >
           {initialOf(name)}
         </span>
       )}
-      <div class="rounded-2xl border border-border-soft bg-surface p-4 text-sm">
+      <div class="card-soft p-4 text-sm">
         <p class="text-xs text-text-muted">{t(lang, "departments")}</p>
         <ul class="mt-1 space-y-1">
           {m.departments.map((d) => (
@@ -70,7 +70,7 @@ const links = (m.links ?? []).filter((l) => l.url.startsWith("https://"));
         </ul>
       </div>
       {links.length > 0 && (
-        <div class="rounded-2xl border border-border-soft bg-surface p-4 text-sm">
+        <div class="card-soft p-4 text-sm">
           <p class="text-xs text-text-muted">{t(lang, "staffLinks")}</p>
           <ul class="mt-1">
             {links.map((l) => (
@@ -98,7 +98,7 @@ const links = (m.links ?? []).filter((l) => l.url.startsWith("https://"));
         {degrees.length ? (
           <ol class="mt-4 space-y-3">
             {degrees.map((q) => (
-              <li class="rounded-2xl border border-border-soft bg-surface p-4">
+              <li class="card-soft p-4">
                 <b class="block text-text">
                   {lang === "ar" ? q.degree_ar : (DEGREE_EN[q.degree] ?? q.degree_ar)}{" "}
                   {lang === "ar" ? "في" : "in"} {q.field}

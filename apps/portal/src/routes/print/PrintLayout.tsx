@@ -121,7 +121,7 @@ export function PrintStats({ items }: { items: [ReactNode, string][] }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
       {items.map(([v, l]) => (
-        <div key={l} className="rounded border border-n200 p-2">
+        <div key={l} className="rounded-sm border border-n200 p-2">
           <p className="text-lg font-bold">{v}</p>
           <p className="text-[11px] text-n600">{l}</p>
         </div>

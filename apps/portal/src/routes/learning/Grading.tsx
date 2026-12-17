@@ -82,7 +82,7 @@ export function Grading() {
       {oldest && (
         <Link
           to={`/submissions/${oldest.public_id}`}
-          className="mt-4 flex items-center gap-3 rounded-2xl bg-header p-4 text-white shadow-sm hover:opacity-95"
+          className="mt-4 flex items-center gap-3 rounded-lg bg-header p-4 text-white shadow-sm hover:opacity-95"
         >
           <span className="min-w-0 flex-1">
             <b className="block">تصحيح متسلسل — ابدأ من الأقدم</b>

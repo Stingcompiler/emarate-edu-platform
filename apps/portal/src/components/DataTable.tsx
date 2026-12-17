@@ -110,7 +110,7 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => onSort(nextSort(sort, c.sort!))}
-                        className={`inline-flex items-center gap-1 rounded hover:text-text ${active ? "text-text" : ""}`}
+                        className={`inline-flex items-center gap-1 rounded-md hover:text-text ${active ? "text-text" : ""}`}
                       >
                         {c.header}
                         {active ? (

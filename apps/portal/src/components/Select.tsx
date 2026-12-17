@@ -613,7 +613,7 @@ function ChoicePopup({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         onKeyDown={onKey}
-        className="motion-sheet relative flex max-h-[85dvh] w-full flex-col rounded-t-3xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg"
+        className="motion-sheet relative flex max-h-[85dvh] w-full flex-col rounded-t-lg bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg"
       >
         <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-border" />
         <div className="flex items-center gap-2 px-5 pt-3 pb-2">

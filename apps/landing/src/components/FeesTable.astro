@@ -32,7 +32,7 @@ const anyUsd = priced.some((p) => p.fee_usd);
         {/* Phone: a card per programme; from sm up a table. */}
         <ul class="mt-2 space-y-2 sm:hidden">
           {g.rows.map((p) => (
-            <li class="rounded-2xl border border-border-soft bg-surface p-4 text-sm">
+            <li class="card-soft p-4 text-sm">
               <a href={href(lang, `programs/${p.code}/`)} class="font-semibold text-primary">
                 {pick(lang, p.name_ar, p.name_en)}
               </a>
@@ -61,7 +61,7 @@ const anyUsd = priced.some((p) => p.fee_usd);
             </li>
           ))}
         </ul>
-        <div class="mt-2 hidden overflow-hidden rounded-2xl border border-border-soft sm:block">
+        <div class="mt-2 hidden overflow-hidden rounded-lg border border-border-soft sm:block">
           <table class="w-full text-sm">
             <thead class="bg-surface-alt text-xs text-text-muted">
               <tr>

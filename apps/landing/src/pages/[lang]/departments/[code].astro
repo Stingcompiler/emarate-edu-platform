@@ -103,7 +103,7 @@ const others = [
   <WithAside>
     <div>
       {open.length > 0 && (
-        <div class="mb-8 flex flex-wrap items-center gap-3 rounded-2xl bg-success-soft p-4 text-sm text-success-strong">
+        <div class="mb-8 flex flex-wrap items-center gap-3 rounded-lg bg-success-soft p-4 text-sm text-success-strong">
           <span class="font-semibold">
             {L(
               `${count(lang, open.length, N.program)} في القسم تقبل الآن حتى ${fmtDate(lang, closes!)}`,
@@ -120,7 +120,7 @@ const others = [
       )}
       <h2 class="font-display text-2xl font-bold">{t(lang, "programs")}</h2>
       {d.programs.length > 0 ? (
-        <ul class="mt-4 divide-y divide-border-soft overflow-hidden rounded-2xl border border-border-soft bg-surface">
+        <ul class="mt-4 divide-y divide-border-soft overflow-hidden card-soft">
           {d.programs.map((p) => (
             <ProgramRow lang={lang} program={p} />
           ))}
@@ -137,11 +137,7 @@ const others = [
           </h2>
           <ul class="mt-4 grid gap-3 sm:grid-cols-2">
             {faculty.map((m, i) => (
-              <li
-                data-reveal
-                style={`--i:${i}`}
-                class="rounded-2xl border border-border-soft bg-surface p-4"
-              >
+              <li data-reveal style={`--i:${i}`} class="card-soft p-4">
                 <div class="flex items-center gap-3">
                   {m.photo ? (
                     <img
@@ -212,7 +208,7 @@ const others = [
           </h2>
           <ul class="mt-4 space-y-3">
             {news.map((n) => (
-              <li class="rounded-2xl border border-border-soft bg-surface p-4">
+              <li class="card-soft p-4">
                 {n.publish_at && (
                   <p class="text-xs text-text-muted">{fmtDate(lang, n.publish_at)}</p>
                 )}
@@ -227,7 +223,7 @@ const others = [
       )}
       <a
         href={href(lang, "contact/")}
-        class="mt-8 flex items-center justify-between gap-3 rounded-2xl bg-bg-subtle p-4 text-sm font-semibold text-primary"
+        class="mt-8 flex items-center justify-between gap-3 rounded-lg bg-bg-subtle p-4 text-sm font-semibold text-primary"
       >
         {L(`لديك سؤال عن قسم ${name}؟ تواصل معنا`, `A question about ${name}? Contact us`)}
         <span aria-hidden="true">{arrow(lang)}</span>

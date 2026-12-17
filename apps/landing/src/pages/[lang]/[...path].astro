@@ -101,7 +101,7 @@ const more = await related(
           )}
           <ul class="mt-4 grid gap-3 sm:grid-cols-2">
             {heads.map((d) => (
-              <li class="rounded-2xl border border-border-soft bg-surface p-4">
+              <li class="card-soft p-4">
                 <b class="block">{d.manager}</b>
                 <a
                   href={href(lang, `departments/${d.code}/`)}

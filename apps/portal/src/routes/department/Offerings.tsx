@@ -581,7 +581,7 @@ function EditOffering({
           max={12}
           value={f.credit_hours}
           onChange={(e) => setF({ ...f, credit_hours: Number(e.target.value) })}
-          className="w-12 rounded border border-border bg-surface px-1 py-1"
+          className="w-12 rounded-md border border-border bg-surface px-1 py-1"
         />
       </label>
       <PlanSemesterPick
@@ -722,7 +722,7 @@ function NewOffering({
             max={12}
             value={f.credit_hours}
             onChange={(e) => setF({ ...f, credit_hours: Number(e.target.value) })}
-            className="w-12 rounded border border-border px-1 py-1"
+            className="w-12 rounded-md border border-border px-1 py-1"
           />
         </label>
         <PlanSemesterPick
@@ -778,7 +778,7 @@ function PlanSemesterPick({
           const picked = fromPlanSemester(Number(e.target.value));
           onChange(picked.level, picked.semester);
         }}
-        className="min-h-10 min-w-0 flex-1 rounded border border-border bg-surface px-1 py-1 text-text"
+        className="min-h-10 min-w-0 flex-1 rounded-md border border-border bg-surface px-1 py-1 text-text"
       >
         {planSemesters(levels).map((x) => (
           <option key={x.n} value={x.n}>

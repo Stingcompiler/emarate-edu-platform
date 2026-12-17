@@ -257,8 +257,8 @@ function ListSkeleton() {
         <div key={i} className="flex gap-3 px-4 py-4" aria-hidden>
           <Skeleton className="size-10 rounded-full" />
           <div className="flex-1 space-y-2">
-            <Skeleton className="h-3.5 w-2/3 rounded" />
-            <Skeleton className="h-3 w-1/2 rounded" />
+            <Skeleton className="h-3.5 w-2/3 rounded-sm" />
+            <Skeleton className="h-3 w-1/2 rounded-sm" />
           </div>
         </div>
       ))}

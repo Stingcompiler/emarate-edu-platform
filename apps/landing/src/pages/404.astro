@@ -40,10 +40,7 @@ import { API, PORTAL } from "../lib/api";
           ["دخول المنصة", "للطلاب وأعضاء هيئة التدريس", `${PORTAL}/login`],
         ].map(([title, hint, to]) => (
           <li>
-            <a
-              href={to}
-              class="block h-full rounded-2xl border border-border-soft bg-surface p-5 hover:shadow-sm"
-            >
+            <a href={to} class="block h-full card-soft p-5 hover:bg-surface-alt">
               <b class="block text-text">{title}</b>
               <span class="mt-1 block text-sm text-text-muted">{hint}</span>
             </a>

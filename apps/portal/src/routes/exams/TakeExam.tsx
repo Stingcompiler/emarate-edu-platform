@@ -576,7 +576,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
           />
           <div
             ref={sheetPanel}
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 rounded-t-lg bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="mb-3 flex items-center justify-between">
               <p className="font-semibold text-text">الأسئلة</p>
@@ -613,7 +613,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
           <div className="absolute inset-0 bg-black/40" />
           <div
             ref={confirmPanel}
-            className="relative w-full rounded-t-3xl bg-surface p-5 sm:max-w-md sm:rounded-2xl"
+            className="relative w-full rounded-t-lg bg-surface p-5 sm:max-w-md sm:rounded-lg"
           >
             <p id="confirm-title" className="text-lg font-bold text-text">
               تسليم الاختبار؟

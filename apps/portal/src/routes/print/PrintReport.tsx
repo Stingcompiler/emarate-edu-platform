@@ -37,7 +37,7 @@ export function PrintReport() {
     </>
   );
   const notes = s.notes ? (
-    <p className="rounded bg-n50 p-3 leading-6">
+    <p className="rounded-sm bg-n50 p-3 leading-6">
       <b>ملاحظات: </b>
       {s.notes}
     </p>

@@ -129,7 +129,7 @@ export function StudentImports() {
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border p-8 text-sm text-text-muted hover:bg-surface-alt"
+            className="flex w-full flex-col items-center gap-2 rounded-md border-2 border-dashed border-border p-8 text-sm text-text-muted hover:bg-surface-alt"
             disabled={upload.isPending}
           >
             <FileUp size={28} aria-hidden />

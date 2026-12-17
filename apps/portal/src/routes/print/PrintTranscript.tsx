@@ -61,7 +61,7 @@ export function PrintTranscript() {
           {num(d.level)} · {d.status}
         </p>
       </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-1 rounded bg-n50 p-3">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-sm bg-n50 p-3">
         <p>
           المعدل التراكمي{" "}
           <b className="text-lg" dir="ltr">
@@ -117,7 +117,7 @@ export function PrintMyResults() {
       footer="نسخة للاطلاع — السجل الرسمي يصدر من مسؤول النتائج."
     >
       {d.cumulative_gpa && (
-        <p className="rounded bg-n50 p-3">
+        <p className="rounded-sm bg-n50 p-3">
           المعدل التراكمي{" "}
           <b dir="ltr" className="text-lg">
             {d.cumulative_gpa}

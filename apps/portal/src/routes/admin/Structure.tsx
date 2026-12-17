@@ -769,7 +769,7 @@ function HoursInput({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className={`w-16 rounded border px-1 py-1 text-sm max-lg:min-h-10 ${save.isError ? "border-danger" : "border-border"}`}
+        className={`w-16 rounded-md border px-1 py-1 text-sm max-lg:min-h-10 ${save.isError ? "border-danger" : "border-border"}`}
       />
       {/* It saves on leaving the field: say so (review 2026-09-29 PR 7, «تأكيد حفظ الساعات»). */}
       <span role="status" className="w-10 text-[11px]">

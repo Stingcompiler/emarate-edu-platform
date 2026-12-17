@@ -50,7 +50,7 @@ export function Install() {
               alt=""
               width={72}
               height={72}
-              className="mx-auto rounded-2xl shadow-md lg:mx-0"
+              className="mx-auto rounded-md shadow-md lg:mx-0"
             />
             <h2 className="mt-4 text-xl font-bold text-text">ثبّت بوابة الكلية على هاتفك</h2>
             <p className="mt-1 text-sm text-text-muted">

@@ -103,7 +103,7 @@ function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby={body ? "confirm-body" : undefined}
-        className="motion-sheet relative w-full max-w-md rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg lg:rounded-2xl lg:pb-5"
+        className="motion-sheet relative w-full max-w-md rounded-t-lg bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg lg:rounded-lg lg:pb-5"
       >
         <h2 id="confirm-title" className="text-base font-bold text-text">
           {title}

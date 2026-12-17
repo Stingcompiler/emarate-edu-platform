@@ -67,7 +67,7 @@ export function NextStepCard({
   action: { label: string; to: string };
 }) {
   return (
-    <section aria-label={eyebrow} className="rounded-2xl bg-primary-500 p-5 text-white shadow-sm">
+    <section aria-label={eyebrow} className="rounded-lg bg-primary-500 p-5 text-white shadow-sm">
       <p className="flex items-center justify-between gap-3 text-sm text-primary-100">
         {eyebrow}
         {tag && (
@@ -109,7 +109,7 @@ export function AckBanner({
   return (
     <Link
       to={to}
-      className="flex items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 hover:opacity-95"
+      className="flex items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 hover:opacity-95"
     >
       <span className="min-w-0">
         <b className="block text-sm text-text">{title}</b>

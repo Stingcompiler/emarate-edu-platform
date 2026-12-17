@@ -259,7 +259,7 @@ export function AssignmentEditor() {
                         max={10}
                         value={f.max_files}
                         onChange={(e) => set("max_files", Number(e.target.value))}
-                        className="w-16 rounded border border-border px-2 py-1"
+                        className="w-16 rounded-md border border-border px-2 py-1"
                       />
                       ملفات
                     </label>
@@ -271,7 +271,7 @@ export function AssignmentEditor() {
                         max={100}
                         value={f.max_file_size_mb}
                         onChange={(e) => set("max_file_size_mb", Number(e.target.value))}
-                        className="w-16 rounded border border-border px-2 py-1"
+                        className="w-16 rounded-md border border-border px-2 py-1"
                       />
                       <bdi>MB</bdi>
                     </label>
@@ -365,7 +365,7 @@ export function AssignmentEditor() {
                     max={100}
                     value={f.penalty}
                     onChange={(e) => set("penalty", Number(e.target.value))}
-                    className="w-16 rounded border border-border px-2 py-1"
+                    className="w-16 rounded-md border border-border px-2 py-1"
                   />
                   ٪
                 </label>

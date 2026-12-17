@@ -157,7 +157,7 @@ function StudentView({ a }: { a: A }) {
       <div className="space-y-4">
         {closed ? (
           // Closed: no zero countdown and no talk of resubmitting (review 2026-09-29).
-          <div className="rounded-2xl bg-surface-alt p-4 text-sm">
+          <div className="rounded-lg bg-surface-alt p-4 text-sm">
             <p className="font-semibold text-text">أُغلق التسليم</p>
             <p className="mt-1 text-text-muted">
               كان الموعد {absolute(a.due_at)}
@@ -165,7 +165,7 @@ function StudentView({ a }: { a: A }) {
             </p>
           </div>
         ) : (
-          <div className="flex items-center gap-4 rounded-2xl bg-header p-4 text-white shadow-sm">
+          <div className="flex items-center gap-4 rounded-lg bg-header p-4 text-white shadow-sm">
             {!openEnded && (
               <>
                 <div className="text-center">

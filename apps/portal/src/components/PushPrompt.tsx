@@ -64,10 +64,7 @@ export function PushPrompt() {
     }
   };
   return (
-    <div
-      className="mb-4 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-700"
-      role="note"
-    >
+    <div className="mb-4 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-700" role="note">
       <div className="flex items-start gap-3">
         <BellRing size={18} aria-hidden className="mt-0.5 shrink-0" />
         <p className="flex-1">

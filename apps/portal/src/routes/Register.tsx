@@ -402,7 +402,7 @@ export function Register() {
         <div className="space-y-4">
           <section
             aria-labelledby="register-steps"
-            className="rounded-2xl border-2 border-primary bg-primary-soft/40 p-5"
+            className="rounded-md border-2 border-primary bg-primary-soft/40 p-5"
           >
             <h2 id="register-steps" className="text-lg font-bold text-text">
               خطوات إنشاء حسابك

@@ -63,7 +63,7 @@ const blocks: { title: string; current: boolean; rows: Row[] }[] = [
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:px-8">
     <div class="space-y-4">
       {blocks.map((b) => (
-        <section class="rounded-2xl border border-border-soft bg-surface">
+        <section class="card-soft">
           <h2 class="flex items-center gap-2 border-b border-border-soft px-4 py-3 font-bold">
             {b.title}
             {b.current && (
@@ -97,13 +97,13 @@ const blocks: { title: string; current: boolean; rows: Row[] }[] = [
         </section>
       ))}
       {!blocks.length && (
-        <p class="rounded-2xl border border-border-soft bg-surface px-4 py-6 text-sm text-text-muted">
+        <p class="card-soft px-4 py-6 text-sm text-text-muted">
           {L("يُنشر التقويم قريبًا.", "Coming soon.")}
         </p>
       )}
     </div>
     {/* A card like the list beside it, each event with its date tile (it was loose links). */}
-    <aside class="self-start rounded-2xl border border-border-soft bg-surface p-5">
+    <aside class="self-start card-soft p-5">
       <h2 class="text-lg font-bold">{L("الفعاليات القادمة", "Upcoming events")}</h2>
       <ul class="mt-3 divide-y divide-border-soft">
         {upcoming.slice(0, 5).map((e) => (

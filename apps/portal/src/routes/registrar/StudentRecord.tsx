@@ -194,7 +194,7 @@ export function StudentRecord() {
             {can(me.data, "results.view") && (
               <Link
                 to={`/print/transcript/${encodeURIComponent(s.university_number)}`}
-                className="block rounded-2xl bg-surface p-4 text-sm font-semibold text-primary shadow-sm hover:bg-surface-alt"
+                className="block rounded-lg bg-surface p-4 text-sm font-semibold text-primary shadow-sm hover:bg-surface-alt"
               >
                 السجل الأكاديمي (طباعة / PDF)
               </Link>

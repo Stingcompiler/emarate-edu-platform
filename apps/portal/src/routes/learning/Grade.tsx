@@ -338,8 +338,8 @@ export function Grade() {
                 )}
               </div>
               <p className="hidden text-center text-xs text-text-muted lg:block">
-                <kbd className="rounded border border-border-soft px-1">J</kbd> التالي ·{" "}
-                <kbd className="rounded border border-border-soft px-1">K</kbd> السابق
+                <kbd className="rounded-sm border border-border-soft px-1">J</kbd> التالي ·{" "}
+                <kbd className="rounded-sm border border-border-soft px-1">K</kbd> السابق
               </p>
             </Card>
           </aside>
