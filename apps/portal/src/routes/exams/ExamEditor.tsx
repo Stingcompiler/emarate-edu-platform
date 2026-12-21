@@ -20,6 +20,9 @@ import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { type QType, TYPE_LABEL } from "../../lib/exam";
 import { count, N } from "../../lib/format";
+import { useMe } from "../../lib/auth";
+import { useCourse } from "../../lib/learning";
+import { can } from "../../lib/nav";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
 
@@ -41,6 +44,7 @@ export function ExamEditor() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const creating = !id;
+  const me = useMe();
   const courses = useQuery({
     // Courses taught plus, for a department manager/supervisor, the department's courses.
     queryKey: ["me", "courses", "managed"],
@@ -126,7 +130,7 @@ export function ExamEditor() {
         ? await api.POST("/api/v1/exams", { body })
         : await api.PATCH("/api/v1/exams/{public_id}", {
             params: { path: { public_id: id! } },
-            body,
+            body: (settable ? body : { title: form.title }) as never,
           });
       if (!res.data) throw res.error;
       return res.data;
@@ -148,7 +152,15 @@ export function ExamEditor() {
   });
 
   const e = exam.data;
+  const course = useCourse(e?.offering);
   const editable = creating || e?.status === "draft" || e?.status === "published";
+  // Publishing is the teacher's or the department's; once published, so are the settings, and
+  // the course's TA keeps the name only (docs/03 §3.9). The server refuses the rest.
+  const assists =
+    !creating &&
+    !can(me.data, "learning.manage") &&
+    course.data?.my_role === "ta";
+  const settable = editable && !(assists && e?.status === "published");
   const total = (questions.data ?? []).reduce((sum, q) => sum + Number(q.marks ?? 0), 0);
 
   return (
@@ -192,14 +204,14 @@ export function ExamEditor() {
                 type="datetime-local"
                 value={form.opens_at}
                 onChange={(ev) => set({ opens_at: ev.target.value })}
-                disabled={!editable}
+                disabled={!settable}
               />
               <Field
                 label="يُغلق"
                 type="datetime-local"
                 value={form.closes_at}
                 onChange={(ev) => set({ closes_at: ev.target.value })}
-                disabled={!editable}
+                disabled={!settable}
               />
               <Field
                 label="مدة المحاولة (دقيقة)"
@@ -207,14 +219,14 @@ export function ExamEditor() {
                 min={1}
                 value={form.duration_minutes}
                 onChange={(ev) => set({ duration_minutes: Number(ev.target.value) })}
-                disabled={!editable}
+                disabled={!settable}
               />
               <Field
                 label="درجة النجاح"
                 inputMode="decimal"
                 value={form.pass_marks}
                 onChange={(ev) => set({ pass_marks: ev.target.value })}
-                disabled={!editable}
+                disabled={!settable}
                 hint={creating ? undefined : `المجموع ${total.toLocaleString("ar-u-nu-latn")}`}
               />
               <Field
@@ -223,7 +235,7 @@ export function ExamEditor() {
                 min={1}
                 value={form.max_attempts}
                 onChange={(ev) => set({ max_attempts: Number(ev.target.value) })}
-                disabled={!editable}
+                disabled={!settable}
               />
             </Card>
             <Card className="mt-3 divide-y divide-border-soft">
@@ -245,7 +257,7 @@ export function ExamEditor() {
                     className="size-5 accent-[var(--color-primary)]"
                     checked={form[key]}
                     onChange={(ev) => set({ [key]: ev.target.checked })}
-                    disabled={!editable}
+                    disabled={!settable}
                   />
                 </label>
               ))}
@@ -259,12 +271,18 @@ export function ExamEditor() {
                 <Chip
                   key={key}
                   active={form.result_visibility === key}
+                  disabled={!settable}
                   onClick={() => set({ result_visibility: key })}
                 >
                   {label}
                 </Chip>
               ))}
             </div>
+            {editable && !settable && (
+              <p className="mt-3 text-sm text-text-muted">
+                نُشر الاختبار؛ يغيّر إعداداته أستاذ المادة أو القسم، ولك تعديل اسمه.
+              </p>
+            )}
             {save.isError && (
               <div className="mt-3">
                 <Notice>{problemMessage(save.error)}</Notice>
@@ -336,7 +354,10 @@ export function ExamEditor() {
                   <Notice>{problemMessage(publish.error)}</Notice>
                 </div>
               )}
-              {e.status === "draft" && (
+              {e.status === "draft" && assists && (
+                <p className="mt-4 text-sm text-text-muted">ينشره أستاذ المادة أو القسم.</p>
+              )}
+              {e.status === "draft" && !assists && (
                 <Button
                   className="mt-4 w-full"
                   onClick={() => publish.mutate()}

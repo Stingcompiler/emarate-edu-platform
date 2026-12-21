@@ -17,7 +17,7 @@ from django.db.models import Q, QuerySet
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from academic.models import CourseOffering, DepartmentMembership, OfferingInstructor
+from academic.models import CourseOffering, DepartmentMembership
 from accounts import rbac
 from accounts.rbac import DEPARTMENT_SCOPED_ROLES, Role
 from organization.models import Department, Program
@@ -199,9 +199,9 @@ def is_allowed(sender, audience: dict) -> bool:
         return True
     # Teachers (and TAs with permission): students of the courses they teach.
     if kind == "offering":
-        teaching = OfferingInstructor.objects.filter(
-            user=sender, offering_id__in=audience["ids"]
-        ).select_related("offering")
+        teaching = (
+            rbac.teaching(sender).filter(offering_id__in=audience["ids"]).select_related("offering")
+        )
         allowed = {
             t.offering_id
             for t in teaching
@@ -372,9 +372,11 @@ def options(sender) -> list[dict]:
                     {"type": "offering", "ids": [offering.pk]},
                     keep_empty=False,
                 )
-    teaching = OfferingInstructor.objects.filter(
-        user=sender, offering__term__is_current=True
-    ).select_related("offering__course")
+    teaching = (
+        rbac.teaching(sender)
+        .filter(offering__term__is_current=True)
+        .select_related("offering__course")
+    )
     listed = {tuple(o["audience"].get("ids", [])) for o in found if o["group"] == "course"}
     for row in teaching:
         offering = row.offering

@@ -1,13 +1,15 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -220,6 +222,30 @@ class TemplateViewSet(_Audited):
         return Response(self.get_serializer(draft).data, status=status.HTTP_201_CREATED)
 
 
+class ApplicationSearch(SearchFilter):
+    """Name and reference for everyone; e-mail and phone only among the applications the user
+    reviews. Matching a hidden contact would give it away digit by digit (docs/03 §3.6)."""
+
+    CONTACT = ("email", "phone_e164")
+
+    def get_search_fields(self, view, request):
+        return [f for f in view.search_fields if f not in self.CONTACT]
+
+    def filter_queryset(self, request, queryset, view):
+        found = super().filter_queryset(request, queryset, view)
+        if not self.get_search_terms(request):
+            return found
+        reviewed = rbac.scope_for(request.user, "admissions.review").filter(
+            queryset, "intake__program__department", "intake__program"
+        )
+        everywhere = SearchFilter()
+        everywhere.get_search_fields = lambda view, request: view.search_fields
+        return queryset.filter(
+            Q(pk__in=found.values("pk"))
+            | Q(pk__in=everywhere.filter_queryset(request, reviewed, view).values("pk"))
+        )
+
+
 @extend_schema(tags=["admissions"])
 class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = StaffApplicationSerializer
@@ -233,7 +259,10 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "assigned_registrar__public_id": ["exact"],
         "assigned_registrar": ["isnull"],
     }
+    filter_backends = [DjangoFilterBackend, ApplicationSearch, OrderingFilter]
     search_fields = ["reference_no", "full_name", "email", "phone_e164"]
+    # Named: the default is every field of the response, the hidden contact included.
+    ordering_fields = ["reference_no", "full_name", "submitted_at"]
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):

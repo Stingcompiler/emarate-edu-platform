@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from django.db.models import Q
 
-from academic.models import Enrollment, OfferingInstructor
+from academic.models import Enrollment
 from accounts import rbac
 from students.models import StudentRecord
 
@@ -55,11 +55,7 @@ def for_offering(user, offering) -> OfferingAccess:
     view = rbac.can(user, "learning.view", department_id, program_id)
     manage = rbac.can(user, "learning.manage", department_id, program_id)
     delete = rbac.can(user, "learning.delete", department_id, program_id)
-    teaching = (
-        OfferingInstructor.objects.filter(offering=offering, user=user)
-        .values_list("role", flat=True)
-        .first()
-    )
+    teaching = rbac.teaching(user).filter(offering=offering).values_list("role", flat=True).first()
     enrolled = Enrollment.objects.filter(
         offering=offering,
         student_record__user=user,
@@ -87,7 +83,7 @@ def staff_offerings_q(user, field: str = "offering") -> Q:
     if scope.everything:
         # Not Q(): an empty Q vanishes when OR-ed with another condition.
         return Q(**{f"{field}__isnull": False})
-    teaching = OfferingInstructor.objects.filter(user=user).values("offering_id")
+    teaching = rbac.teaching(user).values("offering_id")
     q = Q(**{f"{field}_id__in": teaching})
     if scope.departments:
         q |= Q(**{f"{field}__course__department__in": scope.departments})
@@ -154,6 +150,7 @@ def register_file_policies() -> None:
             can_upload=lambda user, offering: for_offering(user, offering).submit,
             can_read=_submission_file_readable,
             max_mb=50,
+            owned=True,
         ),
     )
     files_access.register_video(

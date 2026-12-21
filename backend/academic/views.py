@@ -394,7 +394,7 @@ class MyCoursesView(APIView):
                 courses.append(offering)
         teaching = {
             row.offering_id: row.role
-            for row in OfferingInstructor.objects.filter(user=request.user, offering__term=term)
+            for row in rbac.teaching(request.user).filter(offering__term=term)
         }
         for offering in base.filter(pk__in=teaching):
             offering.my_role = teaching[offering.pk]
@@ -425,11 +425,7 @@ class MyCoursesView(APIView):
         if offering is None:
             return Response([])
         user = request.user
-        role = (
-            OfferingInstructor.objects.filter(offering=offering, user=user)
-            .values_list("role", flat=True)
-            .first()
-        )
+        role = rbac.teaching(user).filter(offering=offering).values_list("role", flat=True).first()
         department, program = offering.course.department_id, offering.course.program_id
         if role is None and rbac.can(user, "learning.manage", department, program):
             role = "manager"

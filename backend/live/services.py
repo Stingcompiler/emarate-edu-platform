@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from academic.models import Enrollment, OfferingInstructor
+from academic.models import Enrollment
 from accounts import rbac
 from audit.services import RequestMeta, record
 from learning import access
@@ -116,7 +116,7 @@ def cancel(meta: RequestMeta, session: LiveSession) -> LiveSession:
 def _hosting(user, session: LiveSession) -> bool:
     return (
         can_manage(user, session)
-        or OfferingInstructor.objects.filter(offering=session.offering_id, user=user).exists()
+        or rbac.teaching(user).filter(offering=session.offering_id).exists()
     )
 
 

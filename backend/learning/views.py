@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts import rbac
 from audit.services import RequestMeta
 from core.permissions import capability_or_participant
 
@@ -455,7 +456,7 @@ class GradingQueueView(APIView):
         from academic.models import OfferingInstructor, Term
 
         # Only courses the user may grade: as teacher, or as a TA with delegated grading.
-        gradable = OfferingInstructor.objects.filter(user=request.user).filter(
+        gradable = rbac.teaching(request.user).filter(
             Q(role=OfferingInstructor.Kind.TEACHER) | Q(offering__ta_can_grade=True)
         )
         submissions = Submission.objects.filter(

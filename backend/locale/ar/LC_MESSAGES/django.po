@@ -925,6 +925,10 @@ msgstr "أضف الخيارات."
 msgid "The exam is published; its questions are locked."
 msgstr "نُشر الاختبار؛ لا تُعدَّل أسئلته بعد النشر."
 
+#: exams/services.py:73
+msgid "The exam is published; its teacher changes its settings."
+msgstr "نُشر الاختبار؛ يغيّر إعداداته أستاذ المادة أو القسم، ولك تعديل اسمه ووصفه."
+
 #: exams/services.py:59
 msgid "A closed exam cannot change."
 msgstr "لا يتغير الاختبار بعد إغلاقه."

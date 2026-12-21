@@ -299,9 +299,7 @@ def video_failed(video_id: int, name: str) -> None:
 
 
 def video_playback(user, video: VideoAsset) -> tuple[str, datetime]:
-    if video.uploaded_by_id != getattr(user, "pk", None) and not (
-        access.video_can_read and access.video_can_read(user, video)
-    ):
+    if not access.can_play(user, video):
         raise NotFound()
     if video.status != VideoAsset.Status.READY:
         raise Invalid({"detail": [gettext("The video is not ready yet.")]}, code="not_ready")

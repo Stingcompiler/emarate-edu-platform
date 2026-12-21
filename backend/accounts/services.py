@@ -652,6 +652,7 @@ def decide_identity_report(
     The account is disabled, never deleted: what was done with it stays on record.
     """
     student = report.student_record
+    disabled = False
     if not rbac.can_for(meta.actor, "registration.approve", student):
         raise PermissionDenied()
     already = Conflict(gettext("This report was already decided."), code="already_decided")
@@ -668,10 +669,15 @@ def decide_identity_report(
                 raise PermissionDenied()
             student.user = None
             student.save(update_fields=["user", "updated_at"])
-            account.is_active = False
-            account.save(update_fields=["is_active"])
             account.role_assignments.filter(role=Role.STUDENT).delete()
-            _revoke_refresh_tokens(account)
+            rbac.clear_cache(account)
+            # A staff member's account loses the record only: whoever may not disable it from
+            # Users does not disable it from here either (docs/03 §3.1أ).
+            disabled = may_disable(meta.actor, account)
+            if disabled:
+                account.is_active = False
+                account.save(update_fields=["is_active"])
+                _revoke_refresh_tokens(account)
             # Its registration, if still waiting, is closed: approving that stale card later
             # would activate whichever account the record holds then (review 2026-11-08).
             RegistrationRequest.objects.filter(
@@ -729,6 +735,7 @@ def decide_identity_report(
                     "status": settled.status,
                     "reason": reason,
                     "contact_email": settled.contact_email,
+                    **({"account_disabled": disabled} if uphold else {}),
                 },
                 department_id=student.department_id,
             )
@@ -1161,7 +1168,31 @@ def revoke_role(meta: RequestMeta, assignment: RoleAssignment) -> None:
         )
         assignment.delete()
         rbac.clear_cache(user)
+        if role in (Role.TEACHER, Role.TA):
+            _end_teaching(meta, user, role)
         _site_staff_changed()
+
+
+def _end_teaching(meta: RequestMeta, user: User, role: Role) -> None:
+    """The role is gone, and its open courses with it, as when a member leaves the programme
+    (academic.services.remove_member). A closed course keeps who taught it, without the access
+    (rbac.teaching)."""
+    from academic.models import CourseOffering, OfferingInstructor
+
+    open_ = (
+        OfferingInstructor.objects.filter(user=user, role=role)
+        .exclude(offering__status=CourseOffering.Status.CLOSED)
+        .select_related("offering__course")
+    )
+    for row in open_:
+        record(
+            meta,
+            "offering.instructor_remove",
+            row.offering,
+            old={"user_id": user.pk, "role": row.role},
+            department_id=row.offering.course.department_id,
+        )
+        row.delete()
 
 
 def delete_account(meta: RequestMeta, user: User) -> None:
@@ -1334,6 +1365,16 @@ def _not_above(actor, user) -> None:
         return
     if rbac.roles_of(user) & rbac.TOP_ROLES:
         raise PermissionDenied(gettext("Only the system admin changes this account."))
+
+
+def may_disable(actor, user: User) -> bool:
+    """The system admin disables anyone; the others only accounts whose staff roles are all
+    theirs to disable. An account with no staff role (a student's) is not held back here."""
+    if rbac.has_role(actor, Role.SYSTEM_ADMIN):
+        return True
+    # Read from the table: rbac.roles_of answers nothing for an account already disabled.
+    held = {Role(r) for r in user.role_assignments.values_list("role", flat=True)}
+    return held - {Role.STUDENT} <= rbac.activatable_accounts(actor)
 
 
 def set_active(meta: RequestMeta, user: User, active: bool) -> User:

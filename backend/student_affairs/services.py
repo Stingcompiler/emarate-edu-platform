@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from academic.models import Enrollment, OfferingInstructor
+from academic.models import Enrollment
 from accounts import rbac
 from accounts.rbac import Role
 from audit.services import RequestMeta, record, snapshot
@@ -276,7 +276,7 @@ def report_misconduct(
     meta: RequestMeta, *, offering, student_record, evidence, attempt=None
 ) -> MisconductReport:
     user = meta.actor
-    teaches = OfferingInstructor.objects.filter(offering=offering, user=user).exists()
+    teaches = rbac.teaching(user).filter(offering=offering).exists()
     if not (teaches or rbac.can_for(user, "learning.manage", offering.course)):
         raise PermissionDenied(gettext("You can report only in courses you teach or manage."))
     if not Enrollment.objects.filter(offering=offering, student_record=student_record).exists():

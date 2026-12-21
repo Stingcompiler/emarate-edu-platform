@@ -285,7 +285,9 @@ export function AdminUser() {
                           title: `سحب دور «${r.role_label}»؟`,
                           body: r.department_name
                             ? `من ${u.full_name_ar} في ${r.department_name}.`
-                            : `من ${u.full_name_ar}.`,
+                            : r.role === "teacher" || r.role === "ta"
+                              ? `من ${u.full_name_ar}. تنتهي تعييناته في المواد المفتوحة، ولا تعود إن مُنح الدور ثانية.`
+                              : `من ${u.full_name_ar}.`,
                           confirm: "سحب الدور",
                         })) && revoke.mutate(r.id)
                       }

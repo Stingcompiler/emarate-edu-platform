@@ -66,7 +66,8 @@ def test_intakes_are_limited_to_own_departments(
 def test_manager_opens_every_course_of_the_department(
     api, make_user, it_dept, it_offering, ba_offering
 ):
-    manager = make_user(Role.DEPARTMENT_MANAGER, department=it_dept)
+    # Teaching needs the teacher's role too, as when someone is assigned to a course.
+    manager = make_user(Role.DEPARTMENT_MANAGER, Role.TEACHER, department=it_dept)
     one = api(manager).get("/api/v1/me/courses", {"offering": it_offering.pk}).data
     assert [(c["offering_id"], c["my_role"]) for c in one] == [(it_offering.pk, "manager")]
     # Another department's course: nothing.

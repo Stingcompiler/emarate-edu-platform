@@ -146,7 +146,8 @@ export function Approvals() {
                 {r.note && <p className="rounded-lg bg-surface-alt p-2 text-sm">{r.note}</p>}
                 <p className="text-xs text-text-muted">
                   تحقّق من هوية المبلِّغ قبل القرار. الإيقاف يعطّل الحساب القائم ويفكّه عن السجل،
-                  فيُنشئ الطالب حسابه من جديد.
+                  فيُنشئ الطالب حسابه من جديد. حساب الموظف يُفك عنه السجل فقط ويبقى يعمل، ما لم يكن
+                  تعطيله من صلاحيتك.
                 </p>
                 <Button
                   size="sm"
@@ -155,7 +156,7 @@ export function Approvals() {
                   onClick={async () =>
                     (await confirm({
                       title: `إيقاف الحساب القائم على ${r.full_name_ar}؟`,
-                      body: "يُعطَّل الحساب ويُفك عن سجل الطالب، ويُرسل بريد إلى المبلِّغ ليُنشئ حسابه.",
+                      body: "يُعطَّل الحساب ويُفك عن سجل الطالب، ويُرسل بريد إلى المبلِّغ ليُنشئ حسابه. إن كان لموظف فُكّ عنه السجل فقط.",
                       confirm: "إيقاف الحساب",
                       tone: "danger",
                     })) && settle.mutate({ id: r.public_id, uphold: true })
