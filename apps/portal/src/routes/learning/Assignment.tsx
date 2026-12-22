@@ -13,7 +13,7 @@ import {
   StatusBadge,
   problemMessage,
 } from "../../components/ui";
-import { api, ok, okOrNone } from "../../lib/api";
+import { api, ok, okOrNone, everyPage } from "../../lib/api";
 import { when, count, N, score } from "../../lib/format";
 import { dueLabel, fmtSize, openFile, useCourse, isCourseStaff } from "../../lib/learning";
 import { formData, postWithProgress } from "../../lib/upload";
@@ -471,11 +471,11 @@ function Submissions({ id, max, deletes }: { id: string; max: string; deletes: b
   const list = useQuery({
     queryKey: ["assignment", id, "submissions"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/assignments/{public_id}/submissions", {
-          params: { path: { public_id: id }, query: ALL },
+      everyPage((page) =>
+        api.GET("/api/v1/assignments/{public_id}/submissions", {
+          params: { path: { public_id: id }, query: { ...ALL, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const rows = list.data ?? [];
   const waiting = rows.filter((r) => r.grade?.status !== "approved").length;

@@ -8,7 +8,7 @@ import { PortalShell } from "../components/PortalShell";
 import { RequestDeletionDialog } from "../components/RequestDeletion";
 import { Avatar, Button, Card, Notice, problemMessage, SectionLabel } from "../components/ui";
 import { ROUTE_ACCESS } from "../lib/access";
-import { api, ok } from "../lib/api";
+import { api, ok, everyPage } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { count, DEGREE, N } from "../lib/format";
 import { can } from "../lib/nav";
@@ -60,11 +60,11 @@ export function ProgramPage() {
   const courses = useQuery({
     queryKey: ["courses", "program", id],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/courses", {
-          params: { query: { program: id, page_size: 100 } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/courses", {
+          params: { query: { program: id, page_size: 100, page } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const staff = (members.data ?? []).filter((m) => m.program === id);
   const grantable = me.data?.grantable_roles ?? [];

@@ -14,7 +14,7 @@ import {
   SectionLabel,
   StatusBadge,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
 import { count, N, fmtDate } from "../../lib/format";
 import { ALL } from "../../components/Pager";
@@ -31,7 +31,9 @@ export function Cycles() {
   const cycles = useQuery({
     queryKey: ["admissions", "cycles"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/admission-cycles", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/admission-cycles", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [picked, setPicked] = useState<number | null>(null);
   const cycle = cycles.data?.find((c) => c.id === picked) ?? cycles.data?.[0];
@@ -39,20 +41,23 @@ export function Cycles() {
     queryKey: ["admissions", "intakes", cycle?.id],
     enabled: !!cycle,
     queryFn: async () =>
-      ok(await api.GET("/api/v1/intakes", { params: { query: { ...ALL, cycle: cycle!.id } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/intakes", { params: { query: { ...ALL, page, cycle: cycle!.id } } }),
+      ),
   });
   const programs = useQuery({
     queryKey: ["programs"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/programs", { params: { query: { ...ALL, page } } })),
   });
   // Which form a programme uses (spec §5): the college's default unless one is chosen; the
   // newest published version of that form is offered to applicants.
   const templates = useQuery({
     queryKey: ["admissions", "templates"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/form-templates", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/form-templates", { params: { query: { ...ALL, page } } }),
+      ),
   });
   // Published forms only (a draft could still change under its version); one per name.
   const forms = [
@@ -101,7 +106,9 @@ export function Cycles() {
   const years = useQuery({
     queryKey: ["academic-years"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/academic-years", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/academic-years", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [draft, setDraft] = useState({ name: "", opens: "", closes: "" });
   const create = useMutation({

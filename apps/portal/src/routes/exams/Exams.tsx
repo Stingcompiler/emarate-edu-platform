@@ -13,7 +13,7 @@ import {
   StatusBadge,
   splitCode,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
@@ -54,7 +54,7 @@ export function Exams() {
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/exams", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/exams", { params: { query: { ...ALL, page } } })),
   });
   const list = exams.data ?? [];
   const now = Date.now();

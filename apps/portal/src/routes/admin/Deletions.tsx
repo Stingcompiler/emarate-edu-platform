@@ -16,7 +16,7 @@ import {
   StatusBadge,
   problemMessage,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
@@ -60,11 +60,11 @@ export function Deletions() {
   const list = useQuery({
     queryKey: ["deletion-requests", state],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/deletion-requests", {
-          params: { query: { page_size: 100, ...(state ? { state } : {}) } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/deletion-requests", {
+          params: { query: { page_size: 100, page, ...(state ? { state } : {}) } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const decide = useMutation({
     mutationFn: async ({ id, approve, note }: { id: number; approve: boolean; note?: string }) => {

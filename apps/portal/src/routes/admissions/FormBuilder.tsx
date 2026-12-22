@@ -18,7 +18,7 @@ import {
   problemMessage,
 } from "../../components/ui";
 import { ADMISSION_PRESET } from "../../lib/admissionPreset";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import {
@@ -283,7 +283,9 @@ export function FormBuilder() {
   const templates = useQuery({
     queryKey: ["admissions", "templates"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/form-templates", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/form-templates", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [picked, setPicked] = useState<number | null>(null);
   const template = templates.data?.find((t) => t.id === picked) ?? templates.data?.[0];

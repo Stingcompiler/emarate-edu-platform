@@ -5,7 +5,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, Notice, problemMessage, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { when, score as markOf } from "../../lib/format";
 import { initials } from "../../lib/reports";
 import { openFile } from "../../lib/learning";
@@ -38,11 +38,11 @@ export function Grade() {
     queryKey: ["assignment", s?.assignment, "submissions"],
     enabled: !!s,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/assignments/{public_id}/submissions", {
-          params: { path: { public_id: s!.assignment }, query: ALL },
+      everyPage((page) =>
+        api.GET("/api/v1/assignments/{public_id}/submissions", {
+          params: { path: { public_id: s!.assignment }, query: { ...ALL, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const a = assignment.data;
   const max = Number(a?.max_grade ?? 0);

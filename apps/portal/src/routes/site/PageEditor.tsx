@@ -14,7 +14,7 @@ import {
   problemMessage,
   StatusBadge,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { useConfirm } from "../../components/Confirm";
 import { Segmented } from "../../components/motion";
@@ -72,8 +72,9 @@ export function PageEditor() {
     queryKey: ["site", "media", "all"],
     enabled: picking !== null,
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/media", { params: { query: { page_size: 100 } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/media", { params: { query: { page_size: 100, page } } }),
+      ),
   });
   useEffect(() => {
     if (page.data) {

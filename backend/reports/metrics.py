@@ -17,7 +17,7 @@ from datetime import timedelta
 from statistics import mean
 
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Max, Min, Q
+from django.db.models import Count, F, Max, Min, Q
 from django.utils import timezone
 
 from academic.models import (
@@ -92,6 +92,7 @@ def _offering_stats(offering_ids, now) -> dict[int, dict]:
             "assignments_due": 0,
             "exams": 0,
             "submissions": 0,
+            "submitted_due": 0,
             "ungraded": 0,
             "delays": [],
         }
@@ -159,10 +160,33 @@ def _offering_stats(offering_ids, now) -> dict[int, dict]:
             entry["ungraded"] += 1
             if start <= now:
                 entry["delays"].append((now - start).total_seconds() / 86400)
+    # The hand-ins «نسبة التسليم» is made of: due work of students still in the course, like the
+    # number expected. Early hand-ins and those of students who left would push it over 100.
+    due_work = (
+        Submission.objects.filter(
+            assignment__offering_id__in=ids,
+            assignment__status__in=[Assignment.Status.PUBLISHED, Assignment.Status.CLOSED],
+            assignment__due_at__lte=now,
+            student_record__enrollments__offering=F("assignment__offering"),
+            student_record__enrollments__status=Enrollment.Status.ACTIVE,
+        )
+        .values("assignment__offering_id")
+        .annotate(n=Count("id", distinct=True))
+        .order_by()
+    )
+    for row in due_work:
+        stats[row["assignment__offering_id"]]["submitted_due"] = row["n"]
     return stats
 
 
-def _live(term: Term, offering_ids, host_ids, now, scope: Scope | None = None) -> tuple[dict, dict]:
+def _live(
+    term: Term,
+    offering_ids,
+    host_ids,
+    now,
+    scope: Scope | None = None,
+    department_id: int | None = None,
+) -> tuple[dict, dict]:
     """(held, planned) per host and per offering; cancelled sessions don't count. A cohort's
     session (no offering) counts only where its programme is in ``scope`` — not another
     department's (review 2026-11-15, R104)."""
@@ -174,6 +198,8 @@ def _live(term: Term, offering_ids, host_ids, now, scope: Scope | None = None) -
     )
     if scope is not None and not scope.everything:
         cohort &= scope.q("program__department_id", "program_id")
+    if department_id is not None:
+        cohort &= Q(program__department_id=department_id)
     per_host: dict[int, list[int]] = defaultdict(lambda: [0, 0])
     per_offering: dict[int, list[int]] = defaultdict(lambda: [0, 0])
     sessions = (
@@ -221,7 +247,10 @@ def teacher_rows(
     user_ids: set[int] | None = None,
     now=None,
 ) -> list[dict]:
-    """One row per teacher/TA in scope with this term's indicators."""
+    """One row per teacher/TA in scope with this term's indicators.
+
+    ``department_id``: that department's people and courses only, whoever asks — HR and the
+    department's own head read the same figures for it (audit 2026-12-21)."""
     now = now or timezone.now()
     limits = thresholds()
     # A programme's head sees the staff and courses of their programme (owner, 2026-11-13).
@@ -230,11 +259,15 @@ def teacher_rows(
         "course__department_id",
         "course__program_id",
     )
+    if department_id is not None:
+        offerings = offerings.filter(course__department_id=department_id)
     offering_dept = dict(offerings.values_list("id", "course__department_id"))
     # A TA answers for grading only where the teacher allowed it (docs/03 §3.9).
     ta_grades = set(offerings.filter(ta_can_grade=True).values_list("id", flat=True))
     teaching = OfferingInstructor.objects.filter(offering_id__in=list(offering_dept))
     members = scope.filter(DepartmentMembership.objects.all(), "department_id", "program_id")
+    if department_id is not None:
+        members = members.filter(department_id=department_id)
     if user_ids is not None:
         teaching = teaching.filter(user_id__in=user_ids)
         members = members.filter(user_id__in=user_ids)
@@ -245,15 +278,12 @@ def teacher_rows(
     for user_id, dept_id, member_kind in members.order_by("id").values_list(
         "user_id", "department_id", "kind"
     ):
-        # The department asked for, when the person belongs to several in scope: their first
-        # one elsewhere must not drop them from this department's list (R108).
-        if user_id not in home or (dept_id == department_id != home[user_id][0]):
-            home[user_id] = (dept_id, member_kind)
+        home.setdefault(user_id, (dept_id, member_kind))
     ids = set(by_user) | set(home)
     if not ids:
         return []
     stats = _offering_stats(list(offering_dept), now)
-    live_host, _ = _live(term, offering_dept, ids, now, scope)
+    live_host, _ = _live(term, offering_dept, ids, now, scope, department_id)
     planned_each = weeks_elapsed(term, now) * limits["lectures_per_week"]
     users = {
         u["id"]: u
@@ -279,8 +309,6 @@ def teacher_rows(
         dept_id = home.get(user_id, (None,))[0] or (
             offering_dept[assigned[0][0]] if assigned else None
         )
-        if department_id is not None and dept_id != department_id:
-            continue
         if kind is not None and row_kind != kind:
             continue
         taught = [stats[oid] for oid, _ in assigned]
@@ -424,7 +452,7 @@ def _kpis(offerings, stats, extra, planned_each) -> dict:
         "lectures_per_offering": round(lectures / count, 1) if count else None,
         "upload_percent": _percent(lectures, planned_each * count) if planned_each else None,
         "grading_days": _avg(delays),
-        "submission_percent": _percent(sum(s["submissions"] for s in stats.values()), expected),
+        "submission_percent": _percent(sum(s["submitted_due"] for s in stats.values()), expected),
         "live_held": sum(held for held, _ in extra["live"].values()),
     }
 
@@ -466,7 +494,7 @@ def department_report(
                 "students": s["students"],
                 "lectures": s["lectures"],
                 "planned": planned_each,
-                "submission_percent": _percent(s["submissions"], expected),
+                "submission_percent": _percent(s["submitted_due"], expected),
                 "ungraded": s["ungraded"],
                 "last_upload": s["last_upload"],
             }
@@ -547,6 +575,7 @@ def admissions_report(
         ApplicationStatusHistory,
     )
     from inquiries.models import Inquiry
+    from inquiries.services import ADMISSION_TYPES
 
     now = now or timezone.now()
     S = Application.Status
@@ -626,21 +655,28 @@ def admissions_report(
         .values_list("id", "full_name_ar")
     )
     depts: dict[int, list[str]] = defaultdict(list)
-    for user_id, code in RoleAssignment.objects.filter(
-        role=Role.REGISTRAR, user_id__in=registrar_ids
-    ).values_list("user_id", "department__code"):
-        if code:
-            depts[user_id].append(code)
-    late = dict(
-        Inquiry.objects.filter(
-            assigned_to_id__in=registrar_ids,
-            status__in=[Inquiry.Status.NEW, Inquiry.Status.IN_PROGRESS],
-            created_at__lt=now - timedelta(days=2),
-        )
-        .values("assigned_to_id")
+    places: dict[int, set[int]] = defaultdict(set)
+    for user_id, place, code in RoleAssignment.objects.filter(
+        role=Role.REGISTRAR, user_id__in=registrar_ids, department__isnull=False
+    ).values_list("user_id", "department_id", "department__code"):
+        depts[user_id].append(code)
+        places[user_id].add(place)
+    # Nobody is given an inquiry by name: it waits for the registrars of its department, so each
+    # of them answers for it (inquiries.services.handlers_q).
+    waiting = Inquiry.objects.filter(
+        type__in=ADMISSION_TYPES,
+        department__isnull=False,
+        status__in=[Inquiry.Status.NEW, Inquiry.Status.IN_PROGRESS],
+        first_response_at__isnull=True,
+        created_at__lt=now - timedelta(days=2),
+    )
+    if department_id is not None:
+        waiting = waiting.filter(department_id=department_id)
+    waiting_in = dict(
+        waiting.values("department_id")
         .annotate(n=Count("id"))
         .order_by()
-        .values_list("assigned_to_id", "n")
+        .values_list("department_id", "n")
     )
     registrars = [
         {
@@ -650,7 +686,7 @@ def admissions_report(
             "first_reply_days": _avg(by_registrar[user_id]["replies"])
             if user_id in by_registrar
             else None,
-            "late_inquiries": late.get(user_id, 0),
+            "late_inquiries": sum(waiting_in.get(place, 0) for place in places[user_id]),
             "decisions": decisions.get(user_id, 0),
         }
         for user_id in registrar_ids

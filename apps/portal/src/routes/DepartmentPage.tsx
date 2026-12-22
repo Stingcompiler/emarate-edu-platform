@@ -6,7 +6,7 @@ import { useConfirm } from "../components/Confirm";
 import { PortalShell } from "../components/PortalShell";
 import { Avatar, Button, Card, Notice, problemMessage, SectionLabel } from "../components/ui";
 import { ROUTE_ACCESS } from "../lib/access";
-import { api, ok } from "../lib/api";
+import { api, ok, everyPage } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { count, DEGREE, N } from "../lib/format";
 import { initials, num } from "../lib/reports";
@@ -41,11 +41,11 @@ export function DepartmentPage() {
   const programs = useQuery({
     queryKey: ["programs", "department", id],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/programs", {
-          params: { query: { department: id, page_size: 100 } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/programs", {
+          params: { query: { department: id, page_size: 100, page } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const leaders = useQuery({
     queryKey: ["department-leaders", id],

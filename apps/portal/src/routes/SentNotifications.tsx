@@ -3,7 +3,7 @@ import { EyeOff, RotateCcw, Send, Trash2 } from "lucide-react";
 
 import { useConfirm } from "../components/Confirm";
 import { Button, Card, EmptyState, Notice, StatusBadge, problemMessage } from "../components/ui";
-import { api, ok } from "../lib/api";
+import { api, everyPage } from "../lib/api";
 import { hasRole, useMe } from "../lib/auth";
 import { when } from "../lib/format";
 
@@ -20,11 +20,11 @@ export function SentNotifications() {
   const sent = useQuery({
     queryKey: ["notifications", "sent"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/notifications/sent", {
-          params: { query: { page_size: 100 } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/notifications/sent", {
+          params: { query: { page_size: 100, page } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {

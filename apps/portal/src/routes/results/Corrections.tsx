@@ -19,7 +19,7 @@ import {
   problemMessage,
   splitCode,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
@@ -37,7 +37,9 @@ export function Corrections() {
   const list = useQuery({
     queryKey: ["result-corrections"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/result-corrections", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/result-corrections", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const all = list.data ?? [];
   const shown = all.filter((c) => c.status === tab);

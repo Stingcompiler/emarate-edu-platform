@@ -21,7 +21,7 @@ import {
   SectionLabel,
   splitCode,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
@@ -513,8 +513,9 @@ function EditOffering({
     queryKey: ["programs", department],
     enabled: c.program == null,
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { ...ALL, department } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { ...ALL, page, department } as never } }),
+      ),
   });
   const [program, setProgram] = useState("");
   const [f, setF] = useState({
@@ -641,8 +642,9 @@ function NewOffering({
   const programs = useQuery({
     queryKey: ["programs", department],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { ...ALL, department } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { ...ALL, page, department } as never } }),
+      ),
   });
   const [f, setF] = useState({
     code: "",

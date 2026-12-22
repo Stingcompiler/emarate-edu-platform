@@ -23,6 +23,32 @@ export function ok<T>(result: { data?: T; error?: unknown; response: Response })
   throw new ApiError(result.response.status, result.error);
 }
 
+type PageReply<T> = {
+  data?: { count: number; results: T[] };
+  error?: unknown;
+  response: Response;
+};
+
+/** Pages asked for at the same moment: a long list must not use up the person's rate limit. */
+const PAGES_AT_ONCE = 4;
+
+/**
+ * Every row of a list, page after page. The API gives at most 100 rows a page, so a screen that
+ * groups, counts or searches the whole set must read them all: with the first page alone, what
+ * comes after it looks as if it did not exist (audit 2026-12-21).
+ */
+export async function everyPage<T>(fetchPage: (page: number) => Promise<PageReply<T>>) {
+  const first = ok(await fetchPage(1));
+  const rows = [...(first?.results ?? [])];
+  const pages = rows.length ? Math.ceil((first.count ?? 0) / rows.length) : 1;
+  for (let page = 2; page <= pages; page += PAGES_AT_ONCE) {
+    const size = Math.min(PAGES_AT_ONCE, pages - page + 1);
+    const more = await Promise.all(Array.from({ length: size }, (_, i) => fetchPage(page + i)));
+    for (const reply of more) rows.push(...(ok(reply)?.results ?? []));
+  }
+  return rows;
+}
+
 /** Like ok(), for something that may simply not exist yet (no submission so far): a 404 is
  *  `null`, not an error — so the page shows its empty state, not «لم نجد بعض ما تطلبه». */
 export function okOrNone<T>(result: { data?: T; error?: unknown; response: Response }): T | null {

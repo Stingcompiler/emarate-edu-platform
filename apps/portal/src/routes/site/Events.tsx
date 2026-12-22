@@ -19,7 +19,7 @@ import {
   TextArea,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { htmlToText, textToHtml } from "../../lib/richText";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { slugify } from "../../lib/format";
@@ -37,7 +37,9 @@ export function Events() {
   const events = useQuery({
     queryKey: ["site", "events"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/events", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/events", { params: { query: { ...ALL, page } } }),
+      ),
   });
   // Upcoming (soonest first) and past (latest first), with the next one as the page's hero
   // (review 2026-09-29 PR 7 «الفعاليات: القادمة والسابقة، والبطل»).

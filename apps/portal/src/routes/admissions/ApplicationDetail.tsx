@@ -12,7 +12,7 @@ import {
   StatusBadge,
   problemMessage,
 } from "../../components/ui";
-import { api, ok, openAfter } from "../../lib/api";
+import { api, ok, openAfter, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
@@ -113,11 +113,11 @@ export function ApplicationDetail() {
     queryKey: ["users", "registrars"],
     enabled: head,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/users", {
-          params: { query: { is_active: true, role: "registrar", page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/users", {
+          params: { query: { is_active: true, role: "registrar", page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const forDepartment = (registrars.data ?? []).filter((u) =>
     u.roles.some((r) => r.role === "registrar" && r.department === a?.department_id),

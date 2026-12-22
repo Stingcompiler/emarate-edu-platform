@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Panel } from "../../components/dashboard";
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, ListStatus, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
@@ -85,11 +85,11 @@ export function RegistrarHome() {
     queryKey: ["users", "registrars"],
     enabled: head,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/users", {
-          params: { query: { is_active: true, role: "registrar", page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/users", {
+          params: { query: { is_active: true, role: "registrar", page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const claim = useMutation({
     mutationFn: async (id: string) => {

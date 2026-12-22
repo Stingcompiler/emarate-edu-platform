@@ -15,7 +15,7 @@ import {
   Summary,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { when, count, N } from "../../lib/format";
 import {
   dueLabel,
@@ -46,24 +46,26 @@ export function Course() {
   const exams = useQuery({
     queryKey: ["exams", offering],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/exams", { params: { query: { ...ALL, offering } } }))?.results ??
-      [],
+      everyPage((page) =>
+        api.GET("/api/v1/exams", { params: { query: { ...ALL, page, offering } } }),
+      ),
   });
   const live = useQuery({
     queryKey: ["live", offering],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, offering } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page, offering } } }),
+      ),
   });
   const news = useQuery({
     queryKey: ["announcements", "offering", offering],
     // This course's announcements, filtered by the server (review 2026-09-29, P3).
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/announcements", {
-          params: { query: { ...ALL, scope: "offering", scope_id: offering } },
+      everyPage((page) =>
+        api.GET("/api/v1/announcements", {
+          params: { query: { ...ALL, page, scope: "offering", scope_id: offering } },
         }),
-      )?.results ?? [],
+      ),
   });
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("lectures");
   const [ordering, setOrdering] = useState(false);

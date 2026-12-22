@@ -15,7 +15,7 @@ import {
   STATUS_LABELS,
   problemMessage,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when, count, N, fileName } from "../../lib/format";
 import { asForm, formData } from "../../lib/upload";
@@ -34,12 +34,12 @@ export function ResultImports() {
   const terms = useQuery({
     queryKey: ["terms"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/terms", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/terms", { params: { query: { ...ALL, page } } })),
   });
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
   });
   // 10 per page from the server (docs: owner 2026-09-29).
   const batches = useServerPages(["result-imports"], async (page) =>
@@ -50,7 +50,7 @@ export function ResultImports() {
     queryKey: ["programs", "mine"],
     enabled: programmeOnly,
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/programs", { params: { query: { ...ALL, page } } })),
   });
   const [term, setTerm] = useState("");
   const [department, setDepartment] = useState("");

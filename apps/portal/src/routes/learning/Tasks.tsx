@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { PortalShell } from "../../components/PortalShell";
 import { ProgressRing } from "../../components/motion";
 import { Card, CourseCode, EmptyState, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { type TaskState, dueLabel, taskState, useAssignments } from "../../lib/learning";
 import { examPhase } from "../exams/Exams";
 import { type Noun, count, N } from "../../lib/format";
@@ -32,7 +32,7 @@ export function Tasks() {
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/exams", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/exams", { params: { query: { ...ALL, page } } })),
   });
   const now = Date.now();
   const list = (assignments.data ?? [])

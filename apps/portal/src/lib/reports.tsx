@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 
 import { Button, Card, Notice, problemMessage } from "../components/ui";
 import { CountUp } from "../components/motion";
-import { api, ok } from "./api";
+import { api, everyPage } from "./api";
 import { count, N, fmtDate } from "./format";
 import { ALL } from "../components/Pager";
 import { Select } from "../components/Select";
@@ -219,8 +219,9 @@ export function PastReports({ kind }: { kind: SnapshotBody["kind"] }) {
   const list = useQuery({
     queryKey: ["report-snapshots", kind],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/report-snapshots", { params: { query: { ...ALL, kind } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/report-snapshots", { params: { query: { ...ALL, page, kind } } }),
+      ),
   });
   if (!list.data?.length) return null;
   return (
@@ -279,7 +280,7 @@ export function useTerms() {
   return useQuery({
     queryKey: ["terms"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/terms", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/terms", { params: { query: { ...ALL, page } } })),
   });
 }
 
@@ -287,6 +288,6 @@ export function useDepartments() {
   return useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
   });
 }

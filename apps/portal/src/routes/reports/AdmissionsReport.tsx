@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, ListStatus, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import {
   Bars,
@@ -42,7 +42,9 @@ export function AdmissionsReport() {
   const cycles = useQuery({
     queryKey: ["admissions", "cycles"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/admission-cycles", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/admission-cycles", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [cycle, setCycle] = useState<number>();
   const [picked, setDepartment] = useState<number>();

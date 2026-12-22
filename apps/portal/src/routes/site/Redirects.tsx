@@ -12,7 +12,7 @@ import {
   WithSide,
   problemMessage,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { canDelete } from "../../lib/nav";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
@@ -29,7 +29,9 @@ export function Redirects() {
   const list = useQuery({
     queryKey: ["site", "redirects"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/redirects", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/redirects", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");

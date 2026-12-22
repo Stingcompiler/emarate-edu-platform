@@ -16,7 +16,7 @@ import {
   WithSide,
   EmptyState,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { canDelete } from "../../lib/nav";
 import { altNeedsWork } from "../../lib/media";
@@ -466,8 +466,9 @@ function SiteSettingsForm() {
   const media = useQuery({
     queryKey: ["site", "media", "all"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/media", { params: { query: { page_size: 100 } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/media", { params: { query: { page_size: 100, page } } }),
+      ),
   });
   const [form, setForm] = useState({
     name_ar: "",

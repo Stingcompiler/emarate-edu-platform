@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Card, ListStatus, Notice, SectionLabel, ScrollRegion } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import {
   ExportBar,
   Kpi,
@@ -31,7 +31,9 @@ export function AffairsReport() {
   const years = useQuery({
     queryKey: ["academic-years"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/academic-years", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/academic-years", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [year, setYear] = useState<number>();
   const [department, setDepartment] = useState<number>();

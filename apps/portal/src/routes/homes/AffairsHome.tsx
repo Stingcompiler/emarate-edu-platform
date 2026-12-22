@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Panel } from "../../components/dashboard";
 import { PortalShell } from "../../components/PortalShell";
 import { ActionLinks, Avatar, ListStatus } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when, count, N } from "../../lib/format";
 import { num } from "../../lib/reports";
@@ -25,42 +25,53 @@ export function AffairsHome() {
   const reports = useQuery({
     queryKey: ["misconduct-reports", "new"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/misconduct-reports", {
-          params: { query: { ...ALL, status: "new" } },
+      everyPage((page) =>
+        api.GET("/api/v1/misconduct-reports", {
+          params: { query: { ...ALL, page, status: "new" } },
         }),
-      )?.results ?? [],
+      ),
   });
   const open = useQuery({
     queryKey: ["cases", "open"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/cases", { params: { query: { status: "open", page_size: 50 } } }),
-      ) ?? null,
+      ok(await api.GET("/api/v1/cases", { params: { query: { status: "open", page_size: 8 } } })) ??
+      null,
+  });
+  // Counted by the server: the oldest cases are the last ones of the list.
+  const stale = useQuery({
+    queryKey: ["cases", "open", "stale"],
+    queryFn: async () => {
+      const created_at__lt = new Date(Date.now() - 14 * 86_400_000).toISOString();
+      return (
+        ok(
+          await api.GET("/api/v1/cases", {
+            params: { query: { status: "open", created_at__lt, page_size: 1 } },
+          }),
+        )?.count ?? 0
+      );
+    },
   });
   const drafts = useQuery({
     queryKey: ["regulations", "draft"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/regulations", { params: { query: { ...ALL, status: "draft" } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/regulations", { params: { query: { ...ALL, page, status: "draft" } } }),
+      ),
   });
   const required = useQuery({
     queryKey: ["regulations", "required"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/regulations", {
-          params: { query: { ...ALL, status: "published", requires_acknowledgement: true } },
+      everyPage((page) =>
+        api.GET("/api/v1/regulations", {
+          params: { query: { ...ALL, page, status: "published", requires_acknowledgement: true } },
         }),
-      )?.results ?? [],
+      ),
   });
   const affairs = useQuery({
     queryKey: ["reports", "affairs", "home"],
     queryFn: async () => ok(await api.GET("/api/v1/reports/affairs")) ?? null,
   });
   const cases = open.data?.results ?? [];
-  const stale = cases.filter(
-    (c) => Date.now() - new Date(c.created_at).getTime() > 14 * 86_400_000,
-  );
   const students = affairs.data?.students ?? 0;
   return (
     <PortalShell
@@ -72,7 +83,7 @@ export function AffairsHome() {
           <Inbox
             title="يحتاج إجراءً"
             icon={ListTodo}
-            {...inboxState(reports, open, drafts)}
+            {...inboxState(reports, stale, drafts)}
             items={[
               {
                 n: reports.data?.length ?? 0,
@@ -80,7 +91,7 @@ export function AffairsHome() {
                 to: "/cases",
                 tone: "danger",
               },
-              { n: stale.length, title: "حالات مفتوحة تجاوزت 14 يومًا", to: "/cases" },
+              { n: stale.data ?? 0, title: "حالات مفتوحة تجاوزت 14 يومًا", to: "/cases" },
               {
                 n: drafts.data?.length ?? 0,
                 title: "لوائح في المسودة",
@@ -121,7 +132,7 @@ export function AffairsHome() {
         </div>
         <aside className="mt-6 lg:mt-0">
           <Panel title={`الحالات المفتوحة · ${num(open.data?.count ?? 0)}`} icon={FolderOpen}>
-            {cases.slice(0, 8).map((c) => (
+            {cases.map((c) => (
               <Link
                 key={c.public_id}
                 to={`/cases/${c.public_id}`}

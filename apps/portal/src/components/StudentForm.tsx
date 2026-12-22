@@ -2,7 +2,7 @@ import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
-import { api, ok } from "../lib/api";
+import { api, everyPage } from "../lib/api";
 import { DEGREE, fromPlanSemester, planSemester, planSemesters } from "../lib/format";
 import { ALL } from "./Pager";
 import { Select } from "./Select";
@@ -45,11 +45,11 @@ export function StudentForm({
   const programs = useQuery({
     queryKey: ["programs", department ?? "all"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/programs", {
-          params: { query: { ...ALL, ...(department ? { department } : {}) } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/programs", {
+          params: { query: { ...ALL, page, ...(department ? { department } : {}) } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const [f, setF] = useState({
     university_number: student?.university_number ?? "",

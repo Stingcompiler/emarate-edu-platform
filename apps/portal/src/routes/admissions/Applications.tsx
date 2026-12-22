@@ -18,7 +18,7 @@ import {
 } from "../../components/ui";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { when, count, N } from "../../lib/format";
 import { STATUS_LABEL, STATUS_TONE } from "../../lib/visitor";
 import { Select } from "../../components/Select";
@@ -89,11 +89,11 @@ export function Applications() {
     queryKey: ["users", "registrars"],
     enabled: head,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/users", {
-          params: { query: { is_active: true, role: "registrar", page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/users", {
+          params: { query: { is_active: true, role: "registrar", page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const distribute = useMutation({
     mutationFn: async () => {
