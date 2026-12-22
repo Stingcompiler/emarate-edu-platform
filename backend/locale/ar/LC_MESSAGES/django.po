@@ -2008,3 +2008,7 @@ msgstr "هذا الحساب ليس له سجل طالب."
 #: students/placement.py
 msgid "You cannot change your semester now. Ask your department."
 msgstr "لا يمكنك تبديل فصلك الدراسي الآن. راجع قسمك."
+
+#: accounts/authentication.py
+msgid "Change your temporary password first."
+msgstr "غيّر كلمة المرور المؤقتة أولًا."
