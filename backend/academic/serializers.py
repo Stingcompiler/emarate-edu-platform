@@ -218,6 +218,10 @@ class TaGradingSerializer(serializers.Serializer):
     ta_can_grade = serializers.BooleanField()
 
 
+class TaAnnouncingSerializer(serializers.Serializer):
+    ta_can_notify = serializers.BooleanField()
+
+
 class MembershipSerializer(serializers.ModelSerializer):
     user = PersonSerializer(read_only=True)
     program_name = serializers.CharField(source="program.name_ar", read_only=True, default=None)

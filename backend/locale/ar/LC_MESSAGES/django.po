@@ -2016,3 +2016,12 @@ msgstr "غيّر كلمة المرور المؤقتة أولًا."
 #: student_affairs/services.py
 msgid "Record the decision first."
 msgstr "سجّل القرار أولًا."
+
+msgid "Choose graduated, withdrawn or active."
+msgstr "اختر: متخرج أو منسحب أو منتظم."
+
+msgid "The student is suspended. Student affairs reinstates them first."
+msgstr "الطالب موقوف. ترفع شؤون الطلاب إيقافه أولًا."
+
+msgid "The student's account has moved to a newer record; this one is closed."
+msgstr "انتقل حساب الطالب إلى سجل أحدث، وهذا السجل مغلق."

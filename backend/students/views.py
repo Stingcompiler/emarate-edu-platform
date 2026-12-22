@@ -24,6 +24,7 @@ from .serializers import (
     PromotionPreviewSerializer,
     PromotionRequestSerializer,
     PromotionResultSerializer,
+    StudentFinishSerializer,
     StudentRecordSerializer,
     StudentRecordWriteSerializer,
 )
@@ -93,6 +94,22 @@ class StudentRecordViewSet(
 
     def perform_destroy(self, instance):
         services.delete_record(RequestMeta.from_request(self.request), instance)
+
+    def get_permissions(self):
+        if self.action == "finish":
+            return [IsAuthenticated(), capability("students.view", "students.finish")()]
+        return super().get_permissions()
+
+    @extend_schema(request=StudentFinishSerializer, responses=StudentRecordSerializer)
+    @action(detail=True, methods=["post"])
+    def finish(self, request, public_id=None):
+        """Graduated or withdrawn, with a reason; ``active`` undoes one recorded by mistake."""
+        data = StudentFinishSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        student = services.set_finished(
+            RequestMeta.from_request(request), self.get_object(), **data.validated_data
+        )
+        return Response(StudentRecordSerializer(student).data)
 
 
 class StudentImportViewSet(

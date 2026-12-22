@@ -42,6 +42,7 @@ from .serializers import (
     MembershipSerializer,
     MyCourseSerializer,
     OfferingSerializer,
+    TaAnnouncingSerializer,
     TaGradingSerializer,
     TermSerializer,
 )
@@ -175,11 +176,7 @@ class OfferingViewSet(ScopedModelViewSet):
     @action(detail=True, methods=["post"], url_path="ta-grading")
     def ta_grading(self, request, pk=None):
         """The course's teacher lets its TAs grade, or stops them (docs/03 §1)."""
-        # Not the department's list: a teacher holds no «courses.view». Someone with nothing
-        # to do with the course is not told that it exists.
-        offering = get_object_or_404(CourseOffering.objects.select_related("course"), pk=pk)
-        if not for_offering(request.user, offering).any:
-            raise Http404
+        offering = self._taught_or_run(pk)
         data = TaGradingSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         offering = services.set_ta_grading(
@@ -187,8 +184,28 @@ class OfferingViewSet(ScopedModelViewSet):
         )
         return Response(TaGradingSerializer(offering).data)
 
+    @extend_schema(request=TaAnnouncingSerializer, responses=TaAnnouncingSerializer)
+    @action(detail=True, methods=["post"], url_path="ta-announcing")
+    def ta_announcing(self, request, pk=None):
+        """The course's teacher lets its TAs announce to its students, or stops them."""
+        offering = self._taught_or_run(pk)
+        data = TaAnnouncingSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        offering = services.set_ta_announcing(
+            RequestMeta.from_request(request), offering, data.validated_data["ta_can_notify"]
+        )
+        return Response(TaAnnouncingSerializer(offering).data)
+
+    def _taught_or_run(self, pk) -> CourseOffering:
+        """Not the department's list: a teacher holds no «courses.view». Someone with nothing
+        to do with the course is not told that it exists."""
+        offering = get_object_or_404(CourseOffering.objects.select_related("course"), pk=pk)
+        if not for_offering(self.request.user, offering).any:
+            raise Http404
+        return offering
+
     def get_permissions(self):
-        if self.action == "ta_grading":
+        if self.action in ("ta_grading", "ta_announcing"):
             return [IsAuthenticated()]  # the course's teacher, too: the service decides
         # Instructor removal is a delete (supervisors cannot); adding is a write.
         if self.action == "remove_instructor":

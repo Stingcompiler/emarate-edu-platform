@@ -1100,6 +1100,17 @@ def _check_department_rule(
         raise ValidationError({"department": [gettext("This role is college-wide.")]})
 
 
+def may_change_roles(actor, user: User) -> bool:
+    """Every role of a system admin's account, the lower ones too, is changed by a system admin
+    only (owner, 2026-12-23). Which roles, for any other account: ``rbac.GRANTS``."""
+    return rbac.has_role(actor, Role.SYSTEM_ADMIN) or Role.SYSTEM_ADMIN not in _held(user)
+
+
+def _admins_roles_are_theirs(actor, user: User) -> None:
+    if not may_change_roles(actor, user):
+        raise PermissionDenied(gettext("Only the system admin changes this account."))
+
+
 def grant_role(
     meta: RequestMeta,
     user: User,
@@ -1109,6 +1120,7 @@ def grant_role(
 ) -> RoleAssignment:
     if role not in rbac.grantable_roles(meta.actor):
         raise PermissionDenied(gettext("You cannot grant this role."))
+    _admins_roles_are_theirs(meta.actor, user)
     if role == Role.STUDENT:
         raise ValidationError({"role": [gettext("Students get their role by registering.")]})
     if user.pk == meta.actor.pk and not rbac.has_role(meta.actor, Role.SYSTEM_ADMIN):
@@ -1146,6 +1158,7 @@ def revoke_role(meta: RequestMeta, assignment: RoleAssignment) -> None:
     role = Role(assignment.role)
     if role not in rbac.grantable_roles(meta.actor):
         raise PermissionDenied(gettext("You cannot revoke this role."))
+    _admins_roles_are_theirs(meta.actor, assignment.user)
     if assignment.user_id == getattr(meta.actor, "pk", None) and role == Role.SYSTEM_ADMIN:
         raise ValidationError({"role": [gettext("You cannot remove your own system admin role.")]})
     with transaction.atomic():

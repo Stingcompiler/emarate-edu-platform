@@ -281,7 +281,7 @@ export function AdminUser() {
                           : "على مستوى الكلية"}
                     </span>
                   </span>
-                  {grantable.includes(r.role) && (
+                  {u.can.change_roles && grantable.includes(r.role) && (
                     <button
                       type="button"
                       aria-label="سحب الدور"
@@ -308,7 +308,10 @@ export function AdminUser() {
             {(grant.isError || revoke.isError) && (
               <Notice>{problemMessage(grant.error ?? revoke.error)}</Notice>
             )}
-            {grantable.length > 0 && (
+            {!u.can.change_roles && grantable.length > 0 && (
+              <p className="text-xs text-text-muted">أدوار مدير النظام لا يغيّرها إلا مدير نظام.</p>
+            )}
+            {u.can.change_roles && grantable.length > 0 && (
               <Card className="space-y-2 p-4">
                 <p className="text-sm font-semibold">+ إضافة دور أو نطاق</p>
                 <Select

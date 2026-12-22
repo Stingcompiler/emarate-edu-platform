@@ -662,6 +662,10 @@ COVERED_ELSEWHERE = {
     "offering-add-instructor": "academic.tests.test_enrollment::test_members_and_instructors",
     "offering-remove-instructor": "academic.tests.test_enrollment::test_members_and_instructors",
     "offering-ta-grading": "academic.tests.test_ta_grading::test_who_lets_the_tas_grade",
+    "offering-ta-announcing": (
+        "academic.tests.test_ta_grading::test_who_lets_the_tas_announce_and_what_it_opens"
+    ),
+    "student-finish": "students.tests.test_finish::test_who_records_that_a_student_finished",
     "enrollment-bulk": "academic.tests.test_enrollment::test_bulk_enroll_is_idempotent",
     "enrollment-drop": "academic.tests.test_enrollment::test_enroll_and_drop",
     "student-import-commit": "students.tests.test_importer::test_preview_then_commit",

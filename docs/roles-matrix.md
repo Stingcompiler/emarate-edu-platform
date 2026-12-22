@@ -68,6 +68,7 @@
 | enrollment.approve | اعتماد طلبات التسجيل | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
 | enrollment.manage | التسجيل في المواد | all | all | all | - | - | - | - | dept | dept | prog | prog | - | - | - | - | - |
 | students.change_status | تغيير حالة الطالب | all | all | - | - | - | - | all | - | - | - | - | - | - | - | - | - |
+| students.finish | تسجيل «متخرج» أو «منسحب»، والتراجع عنه إن سُجّل خطأً | all | all | all | - | - | - | - | - | - | - | - | - | - | - | - | - |
 
 ## النتائج
 | key | الصلاحية | SA | SS | REG | DREG | RES | ACA | STU | DH | DS | PH | PS | PROF | TA | STD | HR | WEB |

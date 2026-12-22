@@ -9,7 +9,13 @@ from students.models import StudentRecord
 
 from .matrix import MATRIX, ROLES, UNCOVERED
 
-KEYS = ["system.settings", "results.settings.manage", "students.change_status", "cases.manage"]
+KEYS = [
+    "system.settings",
+    "results.settings.manage",
+    "students.change_status",
+    "students.finish",
+    "cases.manage",
+]
 CASES = [(key, code) for key in KEYS for code in ROLES if code not in UNCOVERED]
 
 
@@ -24,6 +30,10 @@ def test_workflow_effect(key, code, api, users, make_student, it_program):
         obj = ResultDisplaySettings.load()
         url, method = "/api/v1/results/settings", "patch"
         field, value = "notice_text", "Audit notice"
+    elif key == "students.finish":
+        obj = student
+        url, method = f"/api/v1/students/{student.public_id}/finish", "post"
+        field, value = "status", "graduated"
     else:
         obj = student
         url, method = f"/api/v1/students/{student.public_id}/status", "post"

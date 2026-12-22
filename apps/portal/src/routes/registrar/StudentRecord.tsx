@@ -1,11 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { PortalShell } from "../../components/PortalShell";
-import { Avatar, Button, Card, SectionLabel, StatusBadge } from "../../components/ui";
+import { FormDialog } from "../../components/FormDialog";
+import { useToast } from "../../components/Toast";
+import {
+  Avatar,
+  Button,
+  Card,
+  Field,
+  Notice,
+  SectionLabel,
+  StatusBadge,
+  problemMessage,
+} from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
@@ -13,6 +24,96 @@ import { initials, num } from "../../lib/reports";
 import { STUDENT_STATUS } from "./StudentRecords";
 import { count, N, levelSemester, ltr } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+
+type Finished = "graduated" | "withdrawn" | "active";
+
+const FINISH: Record<Finished, { button: string; body: string; done: string }> = {
+  graduated: {
+    button: "تسجيل التخرّج",
+    body: "تُغلق مواد الطالب واختباراته وجلساته، وتبقى نتائجه وحسابه. ويمكنه التسجيل بالحساب نفسه في مرحلة جديدة.",
+    done: "سُجّل الطالب متخرجًا",
+  },
+  withdrawn: {
+    button: "تسجيل الانسحاب",
+    body: "تُغلق مواد الطالب واختباراته وجلساته، وتبقى نتائجه وحسابه.",
+    done: "سُجّل الطالب منسحبًا",
+  },
+  active: {
+    button: "إعادة إلى «منتظم»",
+    body: "لحالة سُجّلت خطأً: تعود مواد الطالب واختباراته متاحة له.",
+    done: "عاد الطالب إلى «منتظم»",
+  },
+};
+
+/** Graduated or withdrawn, with a reason, and back when recorded by mistake: the head
+ *  registrar's (owner, 2026-12-23). Suspending stays with student affairs. */
+function Finish({ student }: { student: { public_id: string; status: string } }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [asked, setAsked] = useState<Finished | null>(null);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState("");
+  const close = () => {
+    setAsked(null);
+    setReason("");
+    setProblem("");
+  };
+  const save = useMutation({
+    mutationFn: async (status: Finished) => {
+      const { data, error } = await api.POST("/api/v1/students/{public_id}/finish", {
+        params: { path: { public_id: student.public_id } },
+        body: { status, reason: reason.trim() },
+      });
+      if (!data) throw error;
+    },
+    onSuccess: (_, status) => {
+      void client.invalidateQueries({ queryKey: ["student", student.public_id] });
+      void client.invalidateQueries({ queryKey: ["students"] });
+      toast(FINISH[status].done);
+      close();
+    },
+    onError: (error) => setProblem(problemMessage(error)),
+  });
+  if (student.status === "suspended")
+    return (
+      <p className="px-1 text-xs text-text-muted">
+        الطالب موقوف: لا يُسجَّل تخرّجه أو انسحابه حتى ترفع شؤون الطلاب إيقافه.
+      </p>
+    );
+  const choices: Finished[] = student.status === "active" ? ["graduated", "withdrawn"] : ["active"];
+  return (
+    <div className="flex flex-wrap gap-2">
+      {choices.map((k) => (
+        <Button key={k} size="sm" variant="secondary" onClick={() => setAsked(k)}>
+          {FINISH[k].button}
+        </Button>
+      ))}
+      {asked && (
+        <FormDialog
+          title={FINISH[asked].button}
+          submit={save.isPending ? "جارٍ الحفظ…" : FINISH[asked].button}
+          busy={save.isPending}
+          onSubmit={() => {
+            if (!reason.trim()) return setProblem("اكتب السبب: يُحفظ في سجل العمليات.");
+            setProblem("");
+            save.mutate(asked);
+          }}
+          onClose={close}
+        >
+          <p className="text-sm leading-6 text-text-muted">{FINISH[asked].body}</p>
+          <Card>
+            <Field
+              label="السبب"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </Card>
+          {problem && <Notice>{problem}</Notice>}
+        </FormDialog>
+      )}
+    </div>
+  );
+}
 
 /** Board: HeadRegistrarStudent (phone); desktop derived — data beside enrolment. */
 export function StudentRecord() {
@@ -93,10 +194,18 @@ export function StudentRecord() {
                 )}
               </span>
               <StatusBadge
-                status={s.status === "active" ? "approved" : "rejected"}
+                status={
+                  // A graduate is no refusal: red is a suspension's alone.
+                  s.status === "active"
+                    ? "approved"
+                    : s.status === "suspended"
+                      ? "rejected"
+                      : "closed"
+                }
                 label={STUDENT_STATUS[s.status] ?? s.status}
               />
             </Card>
+            {can(me.data, "students.finish") && <Finish student={s} />}
             <SectionLabel>بيانات الاتصال</SectionLabel>
             <Card className="divide-y divide-border-soft text-sm">
               {[

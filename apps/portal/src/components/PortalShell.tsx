@@ -89,6 +89,19 @@ export function PortalShell({ back: asked, ...props }: Props) {
               </Notice>
             </div>
           )}
+          {/* Finished studies close the same things, and the record stays theirs. */}
+          {(me.data?.student?.status === "graduated" ||
+            me.data?.student?.status === "withdrawn") && (
+            <div className="mb-4">
+              <Notice tone="info">
+                {me.data.student.status === "graduated"
+                  ? "سجّلتك الكلية متخرجًا"
+                  : "سجّلتك الكلية منسحبًا"}
+                : المواد والاختبارات وجلسات البث مغلقة، ونتائجك وإشعاراتك تبقى متاحة. إن كان في
+                الأمر خطأ فراجع مسؤول المسجلين.
+              </Notice>
+            </div>
+          )}
           {/* On the notification centre the invitation to turn them on comes first. */}
           {me.data && pathname === "/notifications" && <PushPrompt />}
           {props.children}

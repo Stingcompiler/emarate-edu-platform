@@ -58,3 +58,39 @@ def test_a_manager_who_is_also_the_ta_is_the_courses_manager(api, classroom, it_
     )
     classroom.ta = type(classroom.ta).objects.get(pk=classroom.ta.pk)
     assert role() == ("manager", ["manager"])
+
+
+def test_who_lets_the_tas_announce_and_what_it_opens(api, users, make_user, classroom, ba_dept):
+    """Owner, 2026-12-23: whoever gives the grading gives this too."""
+    from notifications.audience import is_allowed
+
+    pk = classroom.offering.pk
+
+    def ask(user, value=True):
+        url = f"{V}/offerings/{pk}/ta-announcing"
+        return api(user).post(url, {"ta_can_notify": value}, format="json").status_code
+
+    def announce():
+        body = {"scope": "offering", "scope_id": pk, "audience": "students"}
+        body |= {"title": "تنبيه", "body": "نص"}
+        return api(classroom.ta).post(f"{V}/announcements", body, format="json").status_code
+
+    def notify():
+        return is_allowed(classroom.ta, {"type": "offering", "ids": [pk]})
+
+    assert announce() == 403 and not notify()
+    for user in (classroom.ta, classroom.student):
+        assert ask(user) == 403
+    for user in (make_user(Role.TEACHER), make_user(Role.DEPARTMENT_MANAGER, department=ba_dept)):
+        assert ask(user) == 404
+
+    assert ask(classroom.teacher) == 200
+    row = AuditLog.objects.get(action="offering.ta_announcing")
+    assert (row.old, row.new) == ({"ta_can_notify": False}, {"ta_can_notify": True})
+    assert announce() == 201 and notify()
+    classroom.offering.refresh_from_db()
+    assert classroom.offering.ta_can_grade is False  # the one says nothing of the other
+
+    for role in (Role.DEPARTMENT_MANAGER, Role.DEPARTMENT_SUPERVISOR, Role.PROGRAM_MANAGER):
+        assert ask(users[role], False) == 200, role
+    assert announce() == 403 and not notify()

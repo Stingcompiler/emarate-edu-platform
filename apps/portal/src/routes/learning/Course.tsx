@@ -38,41 +38,63 @@ const TABS = [
   { key: "grades", label: "درجاتي" },
 ] as const;
 
-/** «تفويض التصحيح»: the course's teacher lets its TAs grade (docs/03 §1). The department has
- *  the same choice in «المواد»; whoever runs the department sees it here too. */
-function TaGrading({ course }: { course: NonNullable<ReturnType<typeof useCourse>["data"]> }) {
+/** What the course's teacher lets its TAs do: grade, and announce to its students (docs/03 §1).
+ *  The department has the same choices in «المواد»; whoever runs the department sees them here
+ *  too. */
+function TaPermissions({ course }: { course: NonNullable<ReturnType<typeof useCourse>["data"]> }) {
   const client = useQueryClient();
-  const save = useMutation({
+  const onSuccess = () => client.invalidateQueries({ queryKey: ["me", "courses"] });
+  const params = { path: { id: course.offering_id } };
+  const grading = useMutation({
     mutationFn: async (value: boolean) => {
       const { data, error } = await api.POST("/api/v1/offerings/{id}/ta-grading", {
-        params: { path: { id: course.offering_id } },
+        params,
         body: { ta_can_grade: value },
       });
       if (!data) throw error;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["me", "courses"] }),
+    onSuccess,
   });
+  const announcing = useMutation({
+    mutationFn: async (value: boolean) => {
+      const { data, error } = await api.POST("/api/v1/offerings/{id}/ta-announcing", {
+        params,
+        body: { ta_can_notify: value },
+      });
+      if (!data) throw error;
+    },
+    onSuccess,
+  });
+  const failure = grading.error ?? announcing.error;
   if (course.my_role !== "teacher" && course.my_role !== "manager") return null;
   if (!course.instructors.some((i) => i.role === "ta")) return null;
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-text">السماح للمعيد بالتصحيح</p>
-          <p className="text-xs text-text-muted">في هذه المادة فقط</p>
+    <Card className="space-y-4 p-4">
+      {(
+        [
+          ["السماح للمعيد بالتصحيح", "في هذه المادة فقط", course.ta_can_grade, grading],
+          [
+            "السماح للمعيد بالإعلان",
+            "إعلانات وإشعارات لطلاب هذه المادة",
+            course.ta_can_notify,
+            announcing,
+          ],
+        ] as const
+      ).map(([label, hint, checked, save]) => (
+        <div key={label} className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-text">{label}</p>
+            <p className="text-xs text-text-muted">{hint}</p>
+          </div>
+          <Switch
+            checked={checked}
+            disabled={save.isPending}
+            onChange={(value) => save.mutate(value)}
+            label={label}
+          />
         </div>
-        <Switch
-          checked={course.ta_can_grade}
-          disabled={save.isPending}
-          onChange={(value) => save.mutate(value)}
-          label="السماح للمعيد بالتصحيح"
-        />
-      </div>
-      {save.isError && (
-        <div className="mt-3">
-          <Notice>{problemMessage(save.error)}</Notice>
-        </div>
-      )}
+      ))}
+      {!!failure && <Notice>{problemMessage(failure)}</Notice>}
     </Card>
   );
 }
@@ -201,7 +223,7 @@ export function Course() {
           )}
         </Card>
       )}
-      {course && <TaGrading course={course} />}
+      {course && <TaPermissions course={course} />}
     </>
   );
   return (
@@ -238,11 +260,14 @@ export function Course() {
                     الطلاب ودفتر الدرجات
                   </Button>
                 </Link>
-                <Link to="/announcements/new">
-                  <Button size="sm" variant="secondary">
-                    إعلان
-                  </Button>
-                </Link>
+                {/* A TA announces when the teacher allows it. */}
+                {(course.my_role !== "ta" || course.ta_can_notify) && (
+                  <Link to="/announcements/new">
+                    <Button size="sm" variant="secondary">
+                      إعلان
+                    </Button>
+                  </Link>
+                )}
                 <Link to="/live/new">
                   <Button size="sm" variant="secondary">
                     جلسة بث

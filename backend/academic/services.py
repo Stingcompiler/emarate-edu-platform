@@ -196,24 +196,35 @@ def remove_instructor(meta: RequestMeta, instructor: OfferingInstructor) -> None
 
 
 def set_ta_grading(meta: RequestMeta, offering: CourseOffering, allowed: bool) -> CourseOffering:
-    """Whether the course's TAs may grade in it: its teacher decides, or whoever runs its
-    department or programme (docs/03 §1, ``ta_can_grade``)."""
+    """Whether the course's TAs may grade in it (docs/03 §1, ``ta_can_grade``)."""
+    return _set_ta_permission(meta, offering, "ta_can_grade", allowed, "offering.ta_grading")
+
+
+def set_ta_announcing(meta: RequestMeta, offering: CourseOffering, allowed: bool) -> CourseOffering:
+    """Whether the course's TAs may announce to its students and notify them (docs/03 §1,
+    ``ta_can_notify``): given by whoever gives the grading (owner, 2026-12-23)."""
+    return _set_ta_permission(meta, offering, "ta_can_notify", allowed, "offering.ta_announcing")
+
+
+def _set_ta_permission(
+    meta: RequestMeta, offering: CourseOffering, field: str, allowed: bool, action: str
+) -> CourseOffering:
+    """The course's teacher decides, or whoever runs its department or programme."""
     course = offering.course
     teaches = rbac.teaching(meta.actor).filter(offering=offering, role="teacher").exists()
     if not teaches:
         _require(meta, "courses.manage", course.department_id, course.program_id)
-    if offering.ta_can_grade == allowed:
+    if getattr(offering, field) == allowed:
         return offering
     with transaction.atomic():
-        old = {"ta_can_grade": offering.ta_can_grade}
-        offering.ta_can_grade = allowed
-        offering.save(update_fields=["ta_can_grade", "updated_at"])
+        setattr(offering, field, allowed)
+        offering.save(update_fields=[field, "updated_at"])
         record(
             meta,
-            "offering.ta_grading",
+            action,
             offering,
-            old=old,
-            new={"ta_can_grade": allowed},
+            old={field: not allowed},
+            new={field: allowed},
             department_id=course.department_id,
         )
     return offering

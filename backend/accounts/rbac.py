@@ -181,6 +181,8 @@ CAPABILITIES: dict[str, frozenset[Role]] = {
         }
     ),
     "students.status": frozenset({R.SYSTEM_ADMIN, R.STUDENT_AFFAIRS}),
+    # Graduated or withdrawn, and back when recorded by mistake (owner, 2026-12-23).
+    "students.finish": frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR}),
     # Admissions (docs/03 §3.2–3.3): the head registrar runs admissions; registrars
     # review their departments; department manager/supervisor read summaries.
     "admissions.manage": frozenset({R.SYSTEM_ADMIN, R.HEAD_REGISTRAR}),
