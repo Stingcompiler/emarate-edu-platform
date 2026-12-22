@@ -12,7 +12,6 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from academic.models import OfferingInstructor
 from accounts import rbac
 from audit.services import RequestMeta, record, snapshot
 from core.idempotency import run_once
@@ -170,9 +169,7 @@ class ResultViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
         )
         if scope.everything:
             return queryset
-        teaching = OfferingInstructor.objects.filter(user=user, role="teacher").values(
-            "offering_id"
-        )
+        teaching = rbac.teaching(user, rbac.Role.TEACHER).values("offering_id")
         # A department sees its courses' results; a programme head their programme's.
         visible = Q(offering_id__in=teaching) | scope.q(
             "offering__course__department", "offering__course__program"
@@ -198,7 +195,7 @@ class ResultViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
         user = request.user
         if (
             rbac.scope_for(user, "results.view").none
-            and not OfferingInstructor.objects.filter(user=user, role="teacher").exists()
+            and not rbac.teaching(user, rbac.Role.TEACHER).exists()
         ):
             raise PermissionDenied()
         term = request.query_params.get("term")

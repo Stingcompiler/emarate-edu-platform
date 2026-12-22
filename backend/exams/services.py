@@ -17,6 +17,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from academic.models import Enrollment
 from audit.services import SYSTEM, RequestMeta, record, snapshot
 from core.errors import Conflict, Invalid
+from learning.access import for_offering
 from learning.services import require
 from notifications.models import Category
 from notifications.services import notify_audience
@@ -47,6 +48,12 @@ def _editable(exam: Exam) -> None:
 # ─── Building ─────────────────────────────────────────────────────────────
 
 
+# After publishing, only these stay with whoever edits the course: anything else (the window,
+# the length, when results and answers show) is closing or releasing the exam by another way,
+# and a TA does neither (docs/03 §3.9).
+_TEXT_FIELDS = {"title", "description"}
+
+
 def save_exam(meta: RequestMeta, exam: Exam | None, **data) -> Exam:
     offering = data.get("offering") or exam.offering
     require(meta.actor, offering, "edit")
@@ -57,6 +64,15 @@ def save_exam(meta: RequestMeta, exam: Exam | None, **data) -> Exam:
             return exam
         if exam.status in (Exam.Status.CLOSED, Exam.Status.ARCHIVED):
             raise Conflict(gettext("A closed exam cannot change."), code="closed")
+        changed = {field for field, value in data.items() if getattr(exam, field) != value}
+        if (
+            exam.status == Exam.Status.PUBLISHED
+            and changed - _TEXT_FIELDS
+            and not for_offering(meta.actor, exam.offering).publish
+        ):
+            raise PermissionDenied(
+                gettext("The exam is published; its teacher changes its settings.")
+            )
         old = snapshot(exam)
         for field, value in data.items():
             setattr(exam, field, value)

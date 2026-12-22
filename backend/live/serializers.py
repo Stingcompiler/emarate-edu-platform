@@ -2,6 +2,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from academic.models import CourseOffering
+from accounts import rbac
 from core.text import DELETED_ACCOUNT
 from organization.models import Program
 
@@ -55,7 +56,6 @@ class LiveSessionSerializer(serializers.ModelSerializer):
         services.may_join per row cost about five queries a session on the student's «اليوم»
         (review 2026-11): a list works out the same answer from what the user attends and
         teaches, read once, and asks can_manage once per course or programme."""
-        from academic.models import OfferingInstructor
 
         from .models import LiveSession
         from .services import _attending_q, can_manage
@@ -69,9 +69,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
             memo["attending"] = set(
                 LiveSession.objects.filter(_attending_q(user)).values_list("pk", flat=True)
             )
-            memo["teaching"] = set(
-                OfferingInstructor.objects.filter(user=user).values_list("offering_id", flat=True)
-            )
+            memo["teaching"] = set(rbac.teaching(user).values_list("offering_id", flat=True))
             memo["manage"] = {}
         if obj.pk in memo["attending"] or (obj.offering_id and obj.offering_id in memo["teaching"]):
             return True

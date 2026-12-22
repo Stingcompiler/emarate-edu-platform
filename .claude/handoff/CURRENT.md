@@ -5,6 +5,14 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
+- **Access hardening (owner, 2026-12-22, «ابدا»)** — branch `fix/access-hardening`. Five rules from the roles and data audit of 2026-12-21. The audit's report is local only, in `Claude outputs/audit-roles-data/REPORT.md`: **never copy its open items into git, a PR or an issue (public repo)**.
+  - `rbac.teaching(user)` is the one way to ask which courses someone acts on: assignments whose role they still hold. Revoking teacher/TA also deletes their open assignments (audited).
+  - `accounts.services.may_disable`: an identity report disables the account only if the decider may; a staff account otherwise loses the student record only.
+  - After publishing, a TA changes an exam's name and description only (`exams.services.save_exam`).
+  - Applications: `ApplicationSearch` and a named `ordering_fields`.
+  - `files.access.Policy.owned`: only photos and a student's submission stay open to their uploader.
+  - Tests: `backend/tests/permissions/test_access_ends.py`.
+  - **Next:** the report's remaining findings in severity order, then the owner's 24 questions (its section 4).
 - **Owner decisions done and deployed (2026-12-16/17, «excute your recomendations» and what followed)**: main is at 5cbe1e5, deployed at 2026-12-17 00:06; health 200 (`/api/public/health`), and api, worker, worker-heavy and beat are active.
   - Owner decisions in FIX_REPORT §4:
     - #365: server ops (heavy queue and worker, backup before migrate, graceful reload, exam-wait, installed release).

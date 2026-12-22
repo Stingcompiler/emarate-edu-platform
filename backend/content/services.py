@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied
 
-from academic.models import CourseOffering, DepartmentMembership, Enrollment, OfferingInstructor
+from academic.models import CourseOffering, DepartmentMembership, Enrollment
 from accounts import rbac
 from accounts.rbac import DEPARTMENT_SCOPED_ROLES, Role
 from organization.models import Program
@@ -119,11 +119,7 @@ def _local_grant(user, scope: str, scope_id: int | None, audience: str) -> bool:
     ):
         return True
     if scope == A.Scope.OFFERING and audience == A.Audience.STUDENTS:
-        row = (
-            OfferingInstructor.objects.filter(offering=scope_id, user=user)
-            .select_related("offering")
-            .first()
-        )
+        row = rbac.teaching(user).filter(offering=scope_id).select_related("offering").first()
         if row and (row.role == "teacher" or row.offering.ta_can_notify):
             return True
     return False
@@ -156,7 +152,7 @@ def may_delete_announcement(user, announcement) -> bool:
     return (
         scope == A.Scope.OFFERING
         and announcement.created_by_id == user.pk
-        and OfferingInstructor.objects.filter(offering=scope_id, user=user, role="teacher").exists()
+        and rbac.teaching(user, Role.TEACHER).filter(offering=scope_id).exists()
     )
 
 
@@ -212,9 +208,7 @@ def feed_q(user) -> Q:
             "program_id", flat=True
         )
     )
-    offerings |= set(
-        OfferingInstructor.objects.filter(user=user).values_list("offering_id", flat=True)
-    )
+    offerings |= set(rbac.teaching(user).values_list("offering_id", flat=True))
 
     audiences = {A.Audience.PUBLIC, A.Audience.ALL_INTERNAL}
     if is_student:

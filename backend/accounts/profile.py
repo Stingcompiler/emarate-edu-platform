@@ -173,5 +173,6 @@ def register_file_policy() -> None:
             allowed_extensions=PHOTO_TYPES,
             max_mb=3,
             needs_offering=False,
+            owned=True,
         ),
     )

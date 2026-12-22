@@ -443,18 +443,23 @@ def has_role(user, *roles: Role) -> bool:
     return any(role in held for role in roles)
 
 
+def teaching(user, role: Role | None = None):
+    """The course assignments ``user`` acts on: those whose role they still hold. A teacher or
+    TA whose role was revoked keeps the row in a closed course (who taught it), not its access."""
+    from academic.models import OfferingInstructor
+
+    held = roles_of(user) & ({role} if role else {Role.TEACHER, Role.TA})
+    return OfferingInstructor.objects.filter(user_id=getattr(user, "pk", None), role__in=held)
+
+
 def takes_part(user) -> bool:
     """Teaches, assists or studies: a course's own pages open by assignment or enrollment,
     whatever the central capabilities say (docs/roles-matrix.md leaves PROF/TA/STD to that)."""
     if has_role(user, Role.TEACHER, Role.TA, Role.STUDENT):
         return True
-    from academic.models import OfferingInstructor
     from students.models import StudentRecord
 
-    return (
-        OfferingInstructor.objects.filter(user=user).exists()
-        or StudentRecord.objects.filter(user=user).exists()
-    )
+    return StudentRecord.objects.filter(user=user).exists()
 
 
 def has_role_in(user, role: Role, department_id: int | None) -> bool:
