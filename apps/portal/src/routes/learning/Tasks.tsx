@@ -6,7 +6,7 @@ import { PortalShell } from "../../components/PortalShell";
 import { ProgressRing } from "../../components/motion";
 import { Card, CourseCode, EmptyState, SectionLabel } from "../../components/ui";
 import { api, everyPage } from "../../lib/api";
-import { type TaskState, dueLabel, taskState, useAssignments } from "../../lib/learning";
+import { type TaskState, dueLabel, taskState, useMyWork } from "../../lib/learning";
 import { examPhase } from "../exams/Exams";
 import { type Noun, count, N } from "../../lib/format";
 import { ALL } from "../../components/Pager";
@@ -28,7 +28,7 @@ const UPCOMING: Noun = {
 
 /** Board: StudentTasks (phone); desktop derived — groups in two columns. */
 export function Tasks() {
-  const assignments = useAssignments();
+  const assignments = useMyWork();
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
@@ -36,7 +36,7 @@ export function Tasks() {
   });
   const now = Date.now();
   const list = (assignments.data ?? [])
-    .filter((a) => a.studied && a.status !== "draft")
+    .filter((a) => a.status !== "draft")
     .sort((a, b) => a.due_at.localeCompare(b.due_at));
   const upcomingExams = (exams.data ?? []).filter(
     (e) => !!e.my_attempts && e.status === "published" && examPhase(e, now).key !== "closed",

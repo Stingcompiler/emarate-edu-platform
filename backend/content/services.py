@@ -125,23 +125,23 @@ def _local_grant(user, scope: str, scope_id: int | None, audience: str) -> bool:
     return False
 
 
-def may_delete_announcement(user, announcement) -> bool:
+def may_delete_announcement(user, announcement, place: tuple | None = None) -> bool:
     """Deleting is narrower than announcing (docs/03 §3.7, §3.9, §7 «الحذف»): a supervisor or a
     TA never deletes; a teacher removes only their own course announcement.
 
     Each role is judged on its own and the answers are OR-ed (review 2026-10-25 R15): a
     supervisor who is also the site manager may address the department as supervisor and
     delete college announcements as site manager, but neither role deletes a department's.
+
+    ``place``: its (department, programme) when already read (``places_of``, for a list).
     """
     scope, scope_id, audience = announcement.scope, announcement.scope_id, announcement.audience
     if _college_owner(user, announcement):
         return True
-    department = department_of(scope, scope_id)
+    department, program = place or (department_of(scope, scope_id), program_of(scope, scope_id))
     if department is None:
         return False
-    if audience != A.Audience.PUBLIC and rbac.can(
-        user, "learning.delete", department, program_of(scope, scope_id)
-    ):
+    if audience != A.Audience.PUBLIC and rbac.can(user, "learning.delete", department, program):
         return True
     if (
         scope == A.Scope.DEPARTMENT
@@ -154,6 +154,34 @@ def may_delete_announcement(user, announcement) -> bool:
         and announcement.created_by_id == user.pk
         and rbac.teaching(user, Role.TEACHER).filter(offering=scope_id).exists()
     )
+
+
+def places_of(announcements) -> dict[int, tuple[int | None, int | None]]:
+    """(department, programme) of each announcement by its id, read once for a whole list."""
+    by_scope: dict[str, set[int]] = {}
+    for a in announcements:
+        by_scope.setdefault(a.scope, set()).add(a.scope_id)
+    programs = dict(
+        Program.objects.filter(pk__in=by_scope.get(A.Scope.PROGRAM, ())).values_list(
+            "pk", "department_id"
+        )
+    )
+    offerings = {
+        pk: (department, program)
+        for pk, department, program in CourseOffering.objects.filter(
+            pk__in=by_scope.get(A.Scope.OFFERING, ())
+        ).values_list("pk", "course__department_id", "course__program_id")
+    }
+    nowhere = (None, None)
+    out = {}
+    for a in announcements:
+        if a.scope == A.Scope.DEPARTMENT:
+            out[a.pk] = (a.scope_id, None)
+        elif a.scope == A.Scope.PROGRAM:
+            out[a.pk] = (programs.get(a.scope_id), a.scope_id)
+        else:
+            out[a.pk] = offerings.get(a.scope_id, nowhere)
+    return out
 
 
 def require_announce(user, scope, scope_id, audience) -> None:
@@ -222,6 +250,26 @@ def feed_q(user) -> Q:
         | Q(scope=A.Scope.OFFERING, scope_id__in=offerings)
     )
     return live_q() & Q(audience__in=audiences) & in_scope
+
+
+def department_q(user) -> Q:
+    """The announcements of a department (its programmes and courses too) are kept by those who
+    run it (docs/03 §3.6, ``may_edit_announcement``): they find them here, whoever wrote them.
+    Another author's draft is still theirs alone."""
+    scope = rbac.scope_for(user, "learning.manage")
+    if scope.everything or scope.none:
+        return Q(pk__in=[])
+    programs = Program.objects.filter(
+        Q(department__in=scope.departments) | Q(pk__in=scope.programs)
+    ).values("pk")
+    offerings = CourseOffering.objects.filter(
+        Q(course__department__in=scope.departments) | Q(course__program__in=scope.programs)
+    ).values("pk")
+    return ~Q(status=Status.DRAFT) & (
+        Q(scope=A.Scope.DEPARTMENT, scope_id__in=scope.departments)
+        | Q(scope=A.Scope.PROGRAM, scope_id__in=programs)
+        | Q(scope=A.Scope.OFFERING, scope_id__in=offerings)
+    )
 
 
 def public_q() -> Q:

@@ -11,7 +11,7 @@ import { api, ok, everyPage } from "../../lib/api";
 import { studiesAndWorks, useMe } from "../../lib/auth";
 import { when, count, N, score } from "../../lib/format";
 import { num } from "../../lib/reports";
-import { dueLabel, taskState, useAssignments, useLectures, useMyCourses } from "../../lib/learning";
+import { dueLabel, taskState, useLectures, useMyCourses, useMyWork } from "../../lib/learning";
 import { examPhase } from "../exams/Exams";
 import { ALL } from "../../components/Pager";
 
@@ -26,10 +26,8 @@ function greeting(now = new Date()) {
  *  then two balanced columns: what is due (today, tomorrow, this week) beside what is new. */
 export function Today() {
   const me = useMe();
-  const all = useAssignments();
-  // What is theirs to hand in or sit: one who also teaches or runs a department gets those
-  // courses' work in the same lists (docs/03 §2).
-  const assignments = { ...all, data: all.data?.filter((a) => a.studied) };
+  // What is theirs to hand in, of this term.
+  const assignments = useMyWork();
   const lectures = useLectures("all");
   const courses = useMyCourses();
   const works = studiesAndWorks(me.data);

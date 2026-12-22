@@ -73,6 +73,34 @@ def grade_released(submission) -> None:
     )
 
 
+def exam_results_released(exam) -> None:
+    """The teacher opened the results: everyone who sat it and was not disqualified."""
+    from exams.models import ExamAttempt
+
+    S = ExamAttempt.Status
+    sat = exam.attempts.filter(status__in=[S.SUBMITTED, S.AUTO_SUBMITTED])
+    notify(
+        list(get_user_model().objects.filter(student_record__exam_attempts__in=sat).distinct()),
+        category=Category.COURSE,
+        title=f"نتيجة {exam.title} متاحة",
+        body=exam.offering.course.name_ar,
+        action_url=f"/exams/{exam.public_id}",
+    )
+
+
+def exam_graded(attempt) -> None:
+    user = attempt.student_record.user
+    if user is None:
+        return
+    notify(
+        [user],
+        category=Category.COURSE,
+        title=f"تم تصحيح {attempt.exam.title}",
+        body=f"الدرجة {_num(attempt.score)} من {_num(attempt.exam.total_marks)}",
+        action_url=f"/exam-attempts/{attempt.public_id}/result",
+    )
+
+
 def instructor_assigned(instructor) -> None:
     offering = instructor.offering
     notify(

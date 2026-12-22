@@ -42,8 +42,13 @@ STATUS_ORDER = {"below": 0, "warn": 1, "ok": 2, "none": 3}
 
 
 def current_term() -> Term | None:
+    """The current term; between two terms the last one that began — never one still to come,
+    which has nothing to report (the first term of all is the exception)."""
+    begun = Term.objects.filter(starts_on__lte=timezone.localdate())
     return (
-        Term.objects.filter(is_current=True).first() or Term.objects.order_by("-starts_on").first()
+        Term.objects.filter(is_current=True).first()
+        or begun.order_by("-starts_on").first()
+        or Term.objects.order_by("starts_on").first()
     )
 
 
@@ -415,11 +420,16 @@ def teachers_report(term: Term, scope: Scope, *, department_id=None, kind=None, 
 
 
 def _department_facts(
-    term: Term, dept_ids: list[int], now, program_ids: list[int] | None = None
+    term: Term,
+    dept_ids: list[int],
+    now,
+    program_ids: list[int] | None = None,
+    also_programs: list[int] | None = None,
 ) -> tuple[list, dict, dict]:
-    """``program_ids``: only these programmes of the departments (a programme's report)."""
+    """``program_ids``: only these programmes of the departments (a programme's report).
+    ``also_programs``: whole departments, and these programmes of others."""
     inside = (
-        Q(course__department_id__in=dept_ids)
+        Q(course__department_id__in=dept_ids) | Q(course__program_id__in=also_programs or [])
         if program_ids is None
         else Q(course__program_id__in=program_ids)
     )
@@ -458,17 +468,25 @@ def _kpis(offerings, stats, extra, planned_each) -> dict:
 
 
 def department_report(
-    term: Term, dept_ids: list[int], now=None, program_ids: list[int] | None = None
+    term: Term,
+    dept_ids: list[int],
+    now=None,
+    program_ids: list[int] | None = None,
+    also_programs: list[int] | None = None,
 ) -> dict:
     """``program_ids``: the report of these programmes only — what a programme's head reads of
-    the department that holds them (owner, 2026-11-13)."""
+    the department that holds them (owner, 2026-11-13). ``also_programs``: programmes of other
+    departments the reader heads besides running ``dept_ids``."""
+    also_programs = also_programs or []
     now = now or timezone.now()
     limits = thresholds()
     planned_each = weeks_elapsed(term, now) * limits["lectures_per_week"]
-    offerings, stats, extra = _department_facts(term, dept_ids, now, program_ids)
+    offerings, stats, extra = _department_facts(term, dept_ids, now, program_ids, also_programs)
     kpis = _kpis(offerings, stats, extra, planned_each)
     students = StudentRecord.objects.filter(status=StudentRecord.Status.ACTIVE).filter(
-        Q(department_id__in=dept_ids) if program_ids is None else Q(program_id__in=program_ids)
+        Q(department_id__in=dept_ids) | Q(program_id__in=also_programs)
+        if program_ids is None
+        else Q(program_id__in=program_ids)
     )
     total = students.count()
     enrolled = (
@@ -514,7 +532,9 @@ def department_report(
     before = previous_term(term)
     previous = None
     if before is not None:
-        p_offerings, p_stats, p_extra = _department_facts(before, dept_ids, now, program_ids)
+        p_offerings, p_stats, p_extra = _department_facts(
+            before, dept_ids, now, program_ids, also_programs
+        )
         previous = _kpis(
             p_offerings,
             p_stats,
@@ -527,6 +547,7 @@ def department_report(
         if program_ids is None
         else Program.objects.filter(id__in=program_ids).values_list("name_ar", flat=True)
     )
+    names += Program.objects.filter(id__in=also_programs).values_list("name_ar", flat=True)
     return {
         "term": {"id": term.id, "name": term.name_ar, "week": weeks_elapsed(term, now)},
         "departments": names,

@@ -17,7 +17,7 @@ import { Inbox, inboxState, type InboxItem } from "../homes/Inbox";
 /** Boards: DesktopDeptDashboard (desktop), AdminHome (phone). The section list is fixed (docs/02 §4.15). */
 export function DepartmentDashboard() {
   const me = useMe();
-  const { id, department } = useDepartment();
+  const { id, department, choices } = useDepartment();
   const term = useCurrentTerm();
   const offerings = useOfferings(id, term.data?.id);
   const report = useQuery({
@@ -35,20 +35,24 @@ export function DepartmentDashboard() {
       null,
   });
   const approvals = useQuery({
-    queryKey: ["registration-requests", "pending"],
+    queryKey: ["registration-requests", "pending", id],
+    enabled: !!id,
     queryFn: async () =>
       ok(
         await api.GET("/api/v1/registration-requests", {
-          params: { query: { ...ALL, status: "pending_approval" } },
+          params: {
+            query: { ...ALL, status: "pending_approval", student_record__department: id },
+          },
         }),
       ) ?? null,
   });
   const batches = useQuery({
     queryKey: ["result-imports", "validated", id],
+    enabled: !!id,
     queryFn: async () =>
       everyPage((page) =>
         api.GET("/api/v1/result-imports", {
-          params: { query: { ...ALL, page, status: "validated" } as never },
+          params: { query: { ...ALL, page, status: "validated", department: id } as never },
         }),
       ),
   });
@@ -61,16 +65,22 @@ export function DepartmentDashboard() {
     // … and no college-wide role, which reads whole departments here.
     !me.data?.capabilities?.["courses.view"]?.everything;
   const k = report.data?.kpis;
-  const list = offerings.data ?? [];
+  // A draft is not open yet: the reports leave it out too, so both give one number.
+  const list = (offerings.data ?? []).filter((o) => o.status !== "draft");
+  // Between two terms there is no course list, and the report is the last term's.
+  const between = term.isSuccess && !term.data;
   const noTeacher = list.filter((o) => !o.instructors.some((i) => i.role === "teacher"));
   const slow = (teachers.data?.rows ?? []).filter((t) => t.status === "below");
   const pendingCount = approvals.data?.count ?? 0;
+  // One who runs several departments decides those of the department counted here.
+  const approvalsLink =
+    choices.length > 1 ? `/department/approvals?department=${id}` : "/department/approvals";
   const inbox = [
     pendingCount && {
       n: pendingCount,
       title: "طلبات تسجيل بانتظار الاعتماد",
       meta: "الاعتماد يفعّل الحساب ويُشعر الطالب",
-      to: "/department/approvals",
+      to: approvalsLink,
       action: "اعتماد",
     },
     batches.data?.length && {
@@ -157,7 +167,9 @@ export function DepartmentDashboard() {
                   ? "مشرف القسم"
                   : "مدير القسم"
             } · ${term.data.name_ar}`
-          : undefined
+          : between
+            ? `لا فصل دراسي حاليًا${report.data ? ` · الأرقام من ${report.data.term.name}` : ""}`
+            : undefined
       }
     >
       <DepartmentSwitch />
@@ -181,8 +193,12 @@ export function DepartmentDashboard() {
               },
               {
                 label: "مواد مفتوحة",
-                value: num(list.length),
-                note: noTeacher.length ? `${num(noTeacher.length)} بلا أستاذ` : "كلها بأساتذة",
+                value: between ? "—" : num(list.length),
+                note: between
+                  ? "لا فصل دراسي حاليًا"
+                  : noTeacher.length
+                    ? `${num(noTeacher.length)} بلا أستاذ`
+                    : "كلها بأساتذة",
                 tone: noTeacher.length ? "bad" : "good",
               },
               {
