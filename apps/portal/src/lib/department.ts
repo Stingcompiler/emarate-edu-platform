@@ -5,6 +5,45 @@ import { api, everyPage } from "./api";
 import { useMe } from "./auth";
 import { ALL } from "../components/Pager";
 
+type Scope = { everything?: boolean; departments?: number[]; programs?: number[] };
+
+/**
+ * The departments where this person holds ``capability``: a department role's own, and those
+ * that hold a programme they head. The server lists every department to one who also has a
+ * college-wide role, so the list alone does not say where this capability reaches.
+ */
+export function useScopeDepartments(capability: string) {
+  const me = useMe();
+  const scope = me.data?.capabilities?.[capability] as Scope | undefined;
+  // Without the capability there is nothing to ask for, and the server may refuse the list.
+  const holds = !!scope?.everything || !!scope?.departments?.length || !!scope?.programs?.length;
+  const departments = useQuery({
+    queryKey: ["departments"],
+    enabled: holds,
+    queryFn: async () =>
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
+  });
+  const byProgramme = !scope?.everything && !!scope?.programs?.length;
+  const programs = useQuery({
+    queryKey: ["programs"],
+    enabled: byProgramme,
+    queryFn: async () =>
+      everyPage((page) => api.GET("/api/v1/programs", { params: { query: { ...ALL, page } } })),
+  });
+  const reached = new Set([
+    ...(scope?.departments ?? []),
+    ...(programs.data ?? [])
+      .filter((p) => scope?.programs?.includes(p.id))
+      .map((p) => p.department),
+  ]);
+  return {
+    everything: !!scope?.everything,
+    departments: (departments.data ?? []).filter((d) => scope?.everything || reached.has(d.id)),
+    loading:
+      me.isPending || (holds && departments.isPending) || (byProgramme && programs.isPending),
+  };
+}
+
 /**
  * The department the dashboard is about: a department role's own department
  * (the first, if several); college-wide roles see the first department and switch with
@@ -14,28 +53,11 @@ import { ALL } from "../components/Pager";
  * department to them and narrows every list on these pages to the programme.
  */
 export function useDepartment() {
-  const me = useMe();
   const [params] = useSearchParams();
-  const scope = me.data?.capabilities?.["courses.view"] as
-    { everything?: boolean; departments?: number[]; programs?: number[] } | undefined;
-  const departments = useQuery({
-    queryKey: ["departments"],
-    queryFn: async () =>
-      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
-  });
+  const { departments: choices, loading } = useScopeDepartments("courses.view");
   const fromUrl = Number(params.get("department")) || undefined;
-  const allowed =
-    scope?.everything || scope?.programs?.length
-      ? (departments.data ?? []).map((d) => d.id)
-      : (scope?.departments ?? []);
-  const id = fromUrl && allowed.includes(fromUrl) ? fromUrl : allowed[0];
-  const department = departments.data?.find((d) => d.id === id);
-  return {
-    id,
-    department,
-    choices: (departments.data ?? []).filter((d) => allowed.includes(d.id)),
-    loading: me.isPending || departments.isPending,
-  };
+  const department = choices.find((d) => d.id === fromUrl) ?? choices[0];
+  return { id: department?.id, department, choices, loading };
 }
 
 export function useCurrentTerm() {

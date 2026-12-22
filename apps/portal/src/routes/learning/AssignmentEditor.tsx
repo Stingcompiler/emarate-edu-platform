@@ -147,7 +147,11 @@ export function AssignmentEditor() {
     <PortalShell
       title={a ? `تعديل: ${a.title}` : "واجب جديد"}
       subtitle={course?.name_ar}
-      back={{ label: course?.name_ar ?? "المادة", to: `/courses/${offering}` }}
+      back={
+        offering
+          ? { label: course?.name_ar ?? "المادة", to: `/courses/${offering}` }
+          : { label: "المواد", to: "/courses" }
+      }
     >
       <div className="contents" onInput={unsaved.onInput}>
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

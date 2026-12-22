@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Button, Card, Notice, SectionLabel, problemMessage, WithSide } from "../../components/ui";
+import { teaching } from "../../lib/access";
 import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { examPhase } from "./Exams";
@@ -44,6 +45,8 @@ export function ExamDetail() {
   });
   const e = exam.data;
   // By the course, not by the person: a TA who studies elsewhere runs this exam (docs/03 §2).
+  // Academic affairs reads an exam, and does not edit it.
+  const edits = !!me.data && teaching(me.data);
   const student = e ? !!e.my_attempts : !!me.data?.student;
   const mine = (e?.my_attempts ?? []) as {
     public_id: string;
@@ -103,13 +106,15 @@ export function ExamDetail() {
                   ) : null}
                 </>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <Link to={`/exams/${e.public_id}/edit`}>
-                    <Button variant="secondary" className="w-full">
-                      <Pencil size={16} aria-hidden />
-                      الأسئلة والإعدادات
-                    </Button>
-                  </Link>
+                <div className={`grid gap-2 ${edits ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+                  {edits && (
+                    <Link to={`/exams/${e.public_id}/edit`}>
+                      <Button variant="secondary" className="w-full">
+                        <Pencil size={16} aria-hidden />
+                        الأسئلة والإعدادات
+                      </Button>
+                    </Link>
+                  )}
                   <Link to={`/exams/${e.public_id}/monitor`}>
                     <Button variant="secondary" className="w-full">
                       <Radio size={16} aria-hidden />

@@ -61,7 +61,8 @@ export function ResultImportDetail() {
   );
 
   const toast = useToast();
-  const mayDelete = can(useMe().data, "results.delete");
+  const me = useMe();
+  const mayDelete = can(me.data, "results.delete");
   const act = useMutation({
     mutationFn: async (kind: "commit" | "publish" | "unpublish" | "delete") => {
       const call =
@@ -213,12 +214,14 @@ export function ResultImportDetail() {
                     صفوف المعاينة تُحذف بعد الاعتماد؛ النتائج نفسها في السجل، ويُعدَّل أيٌّ منها
                     بطلب تعديل.
                   </p>
-                  <Link
-                    to="/results/search"
-                    className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary"
-                  >
-                    البحث في النتائج ←
-                  </Link>
+                  {can(me.data, "results.correct") && (
+                    <Link
+                      to="/results/search"
+                      className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary"
+                    >
+                      البحث في النتائج ←
+                    </Link>
+                  )}
                 </Card>
               ) : (
                 <>

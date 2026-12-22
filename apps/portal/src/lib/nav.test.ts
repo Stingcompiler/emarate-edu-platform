@@ -37,6 +37,21 @@ describe("navFor", () => {
     ]);
   });
 
+  it("lists what a head may read: applications, records, cases and the regulations", () => {
+    const head = me(["department_manager"], {
+      capabilities: { "admissions.view": {}, "results.view": {}, "cases.view": {} },
+    } as never);
+    const all = labels(head);
+    for (const page of ["طلبات الالتحاق", "السجل الأكاديمي", "الحالات", "اللوائح"])
+      expect(all).toContain(page);
+    expect(labels(me(["department_manager"]))).not.toContain("الحالات");
+  });
+
+  it("gives every role of the staff the regulations, once", () => {
+    for (const role of ["teacher", "ta", "hr", "registrar", "site_manager", "results_officer"])
+      expect(labels(me([role])).filter((l) => l === "اللوائح")).toHaveLength(1);
+  });
+
   it("gives a programme's head the department's pages, about the programme", () => {
     const head = labels(
       me(["program_manager"], { capabilities: { "results.manage": {} } } as never),
@@ -135,7 +150,7 @@ describe("one person, several roles (docs/03 §2)", () => {
 
   it("adds a college-wide role after the department's own sections", () => {
     const m = both(["department_manager", "student_affairs"], { "cases.view": {} });
-    const alone = navFor(me(["department_manager"]), 0).map((i) => i.to);
+    const alone = paths(both(["department_manager"], { "cases.view": {} }));
     expect(paths(m).slice(0, alone.length)).toEqual(alone);
     expect(navFor(m, 0).find((i) => i.to === "/affairs")?.label).toBe("شؤون الطلاب");
     expect(paths(m)).toContain("/cases");

@@ -97,7 +97,11 @@ export function LectureEditor() {
     <PortalShell
       title={l ? l.title_ar : "محاضرة جديدة"}
       subtitle={`${course?.name_ar ?? ""} · المحاضرة ${String(l?.order ?? nextOrder).padStart(2, "0")} · الفيديو يُرفع مباشرة إلى شبكة البث`}
-      back={{ label: course?.name_ar ?? "المادة", to: `/courses/${offering}` }}
+      back={
+        offering
+          ? { label: course?.name_ar ?? "المادة", to: `/courses/${offering}` }
+          : { label: "المواد", to: "/courses" }
+      }
     >
       <div className="contents" onInput={unsaved.onInput}>
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
@@ -322,17 +326,20 @@ function Resources({
                 )}
               </span>
             </span>
-            <button
-              type="button"
-              aria-label="حذف"
-              onClick={async () =>
-                (await confirm({ title: `حذف «${r.title}»؟`, confirm: "حذف المورد" })) &&
-                remove(r.id)
-              }
-              className="grid size-8 place-items-center text-danger-strong"
-            >
-              <Trash2 size={15} aria-hidden />
-            </button>
+            {/* Whoever may delete the lecture: not the TA, nor a supervisor. */}
+            {lecture.can?.delete && (
+              <button
+                type="button"
+                aria-label="حذف"
+                onClick={async () =>
+                  (await confirm({ title: `حذف «${r.title}»؟`, confirm: "حذف المورد" })) &&
+                  remove(r.id)
+                }
+                className="grid size-8 place-items-center text-danger-strong"
+              >
+                <Trash2 size={15} aria-hidden />
+              </button>
+            )}
           </div>
         ))}
         {!lecture.resources.length && (

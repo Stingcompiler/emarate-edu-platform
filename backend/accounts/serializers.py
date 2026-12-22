@@ -226,6 +226,11 @@ class DetailSerializer(serializers.Serializer):
 # ─── Staff: users, roles, registration requests ───────────────────────────
 
 
+class UserPowersSerializer(serializers.Serializer):
+    set_active = serializers.BooleanField()
+    reset_password = serializers.BooleanField()
+
+
 class UserSerializer(serializers.ModelSerializer):
     roles = RoleAssignmentSerializer(source="role_assignments", many=True, read_only=True)
     photo = serializers.SlugRelatedField(slug_field="public_id", read_only=True)
@@ -246,10 +251,23 @@ class UserSerializer(serializers.ModelSerializer):
             "academic_title_en",
             "research_interests",
             "is_student",
+            "can",
         ]
         read_only_fields = fields
 
     is_student = serializers.SerializerMethodField()
+    can = serializers.SerializerMethodField()
+
+    @extend_schema_field(UserPowersSerializer)
+    def get_can(self, user) -> dict:
+        """What the reader may do to this account: a page shows no button the server refuses."""
+        from . import services
+
+        actor = self.context["request"].user
+        return {
+            "set_active": services.may_set_active(actor, user),
+            "reset_password": services.may_reset_password(actor, user),
+        }
 
     def get_is_student(self, user) -> bool:
         return hasattr(user, "student_record") and user.student_record is not None

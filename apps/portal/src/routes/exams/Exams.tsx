@@ -73,7 +73,7 @@ export function Exams() {
     <PortalShell
       title="الاختبارات"
       titleAction={
-        staff ? (
+        me.data && teaching(me.data) ? (
           <Link to="/exams/new">
             <Button size="sm">
               <Plus size={16} aria-hidden />

@@ -107,7 +107,7 @@ export function DepartmentStudents() {
   });
   return (
     <PortalShell
-      title={`طلاب القسم · ${num(list.data?.count ?? 0)}`}
+      title={list.data ? `طلاب القسم · ${num(list.data.count ?? 0)}` : "طلاب القسم"}
       subtitle={department?.name_ar}
       back={{ label: "لوحة القسم", to: "/department" }}
       titleAction={

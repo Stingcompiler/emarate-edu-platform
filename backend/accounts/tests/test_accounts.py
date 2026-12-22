@@ -24,6 +24,56 @@ def test_set_active(api, users, make_user):
     assert api(users[Role.HR]).post(url, {"is_active": True}, format="json").status_code == 403
 
 
+def test_an_account_says_what_the_reader_may_do_to_it(api, users, make_user):
+    """A page shows no button the server refuses; both read one rule."""
+    from accounts.rbac import Role
+
+    teacher = make_user(Role.TEACHER, password="Pass-1234-word")
+
+    def can(role, user):
+        row = api(users[role]).get(f"/api/v1/users/{user.public_id}").data
+        return row["can"]["set_active"], row["can"]["reset_password"]
+
+    admin = users[Role.SYSTEM_ADMIN]
+    assert can(Role.SYSTEM_ADMIN, teacher) == (True, True)
+    assert can(Role.SYSTEM_ADMIN, admin) == (False, False)  # one's own
+    assert can(Role.SYSTEM_SUPERVISOR, teacher) == (True, True)
+    assert can(Role.SYSTEM_SUPERVISOR, admin) == (False, False)
+    assert can(Role.ACADEMIC_AFFAIRS, teacher) == (True, False)
+    assert can(Role.ACADEMIC_AFFAIRS, users[Role.REGISTRAR]) == (False, False)
+    assert can(Role.HEAD_REGISTRAR, teacher) == (False, False)
+    # And the write itself agrees, both ways: who disables a teacher enables them again
+    # (docs/roles-matrix.md «تعطيل حسابات الأساتذة والمعيدين وإعادة تفعيلها»).
+    url = f"/api/v1/users/{teacher.public_id}"
+    academic = api(users[Role.ACADEMIC_AFFAIRS])
+    for active in (False, True):
+        changed = academic.post(f"{url}/set-active", {"is_active": active}, format="json")
+        assert changed.status_code == 200 and changed.data["is_active"] is active
+        assert changed.data["can"]["set_active"] is True
+    assert academic.post(f"{url}/reset-password").status_code == 403
+
+
+def test_a_disabled_admin_account_is_still_the_admins(api, users, make_user):
+    from accounts.rbac import Role
+
+    other = make_user(Role.SYSTEM_ADMIN)
+    other.is_active = False
+    other.save(update_fields=["is_active"])
+    url = f"/api/v1/users/{other.public_id}"
+    supervisor = api(users[Role.SYSTEM_SUPERVISOR])
+    assert supervisor.patch(url, {"full_name_ar": "اسم"}, format="json").status_code == 403
+
+
+def test_the_list_of_accounts_asks_no_more_for_more_people(users, make_user, count_queries):
+    from accounts.rbac import Role
+
+    actor = users[Role.ACADEMIC_AFFAIRS]
+    few = count_queries(actor, "/api/v1/users?page_size=100")
+    for _ in range(6):
+        make_user(Role.TEACHER)
+    assert count_queries(actor, "/api/v1/users?page_size=100") == few
+
+
 def test_create_system_admin_command(db, api):
     from io import StringIO
 

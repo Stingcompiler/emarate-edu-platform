@@ -178,26 +178,30 @@ export function AdminUser() {
               ))}
             </Card>
             {err ? <Notice>{problemMessage(err)}</Notice> : null}
-            <Button
-              variant="secondary"
-              className={u.is_active ? "text-danger-strong" : ""}
-              onClick={async () =>
-                (!u.is_active ||
-                  (await confirm({
-                    title: `تعطيل حساب ${u.full_name_ar}؟`,
-                    body: "يخرج من كل أجهزته ولا يستطيع الدخول حتى يُعاد تفعيله. لا يُحذف شيء.",
-                    confirm: "تعطيل الحساب",
-                  }))) &&
-                active.mutate(!u.is_active)
-              }
-              disabled={active.isPending}
-            >
-              {u.is_active ? "تعطيل الحساب" : "إعادة تفعيل الحساب"}
-            </Button>
-            <p className="text-xs text-text-muted">
-              التعطيل يُنهي كل جلساته فورًا ولا يحذف شيئًا من سجلاته.
-            </p>
-            {u.is_active && (
+            {u.can.set_active && (
+              <>
+                <Button
+                  variant="secondary"
+                  className={u.is_active ? "text-danger-strong" : ""}
+                  onClick={async () =>
+                    (!u.is_active ||
+                      (await confirm({
+                        title: `تعطيل حساب ${u.full_name_ar}؟`,
+                        body: "يخرج من كل أجهزته ولا يستطيع الدخول حتى يُعاد تفعيله. لا يُحذف شيء.",
+                        confirm: "تعطيل الحساب",
+                      }))) &&
+                    active.mutate(!u.is_active)
+                  }
+                  disabled={active.isPending}
+                >
+                  {u.is_active ? "تعطيل الحساب" : "إعادة تفعيل الحساب"}
+                </Button>
+                <p className="text-xs text-text-muted">
+                  التعطيل يُنهي كل جلساته فورًا ولا يحذف شيئًا من سجلاته.
+                </p>
+              </>
+            )}
+            {u.is_active && u.can.reset_password && (
               <>
                 <Button
                   variant="secondary"

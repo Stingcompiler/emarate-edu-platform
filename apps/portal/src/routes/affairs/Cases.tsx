@@ -125,25 +125,38 @@ export function Cases() {
             </Card>
           ) : (
             <Card className="divide-y divide-border-soft">
-              {reports.data.map((r) => (
-                <Link
-                  key={r.public_id}
-                  to={`/cases/new?report=${r.public_id}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
-                >
-                  <KindTile kind="exam_misconduct" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-text">
-                      {r.student.full_name_ar} ·{" "}
-                      <span dir="ltr">{r.student.university_number}</span>
+              {reports.data.map((r) => {
+                const row = (
+                  <>
+                    <KindTile kind="exam_misconduct" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-text">
+                        {r.student.full_name_ar} ·{" "}
+                        <span dir="ltr">{r.student.university_number}</span>
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {r.course_code} · {r.reported_by} · {when(r.created_at)}
+                      </span>
                     </span>
-                    <span className="text-xs text-text-muted">
-                      {r.course_code} · {r.reported_by} · {when(r.created_at)}
-                    </span>
-                  </span>
-                  <StatusBadge status="new" label="جديد" />
-                </Link>
-              ))}
+                    <StatusBadge status="new" label="جديد" />
+                  </>
+                );
+                const look = "flex items-center gap-3 px-4 py-3";
+                // Student affairs turns a report into a case; the others only read it here.
+                return manager ? (
+                  <Link
+                    key={r.public_id}
+                    to={`/cases/new?report=${r.public_id}`}
+                    className={`${look} hover:bg-surface-alt`}
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div key={r.public_id} className={look}>
+                    {row}
+                  </div>
+                );
+              })}
             </Card>
           )}
         </>

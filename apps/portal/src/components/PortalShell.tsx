@@ -4,6 +4,7 @@ import { type ComponentProps, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { api } from "../lib/api";
+import { mayOpen } from "../lib/access";
 import { hasRole, useMe, useSignOut } from "../lib/auth";
 import { navFor } from "../lib/nav";
 import { AppShell, Badge } from "./AppShell";
@@ -39,8 +40,11 @@ const initialsOf = (name: string) =>
     .join("");
 
 /** The signed-in portal chrome: role navigation, unread badge, account actions. */
-export function PortalShell(props: Props) {
+export function PortalShell({ back: asked, ...props }: Props) {
   const me = useMe();
+  // A page several roles read names one way back; a reader who may not open it goes home.
+  const back =
+    asked && me.data && !mayOpen(me.data, asked.to) ? { label: "الرئيسية", to: "/" } : asked;
   const unread = useUnreadCount();
   const client = useQueryClient();
   const signOut = useSignOut();
@@ -64,6 +68,7 @@ export function PortalShell(props: Props) {
   return (
     <AppShell
       {...props}
+      back={back}
       eyebrow={me.data?.full_name_ar}
       // Students and teachers benefit most from push + offline: nudge them to install on phones.
       children={

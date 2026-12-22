@@ -763,7 +763,9 @@ class UserViewSet(
             program_id=program.pk if program else None,
             **values,
         )
-        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+        return Response(
+            UserSerializer(user, context={"request": request}).data, status=status.HTTP_201_CREATED
+        )
 
     def get_permissions(self):
         if self.action in ("create", "set_active", "reset_password", "destroy", "partial_update"):
@@ -781,7 +783,7 @@ class UserViewSet(
         user = services.update_profile(
             RequestMeta.from_request(request), target, **data.validated_data
         )
-        return Response(UserSerializer(user).data)
+        return Response(UserSerializer(user, context={"request": request}).data)
 
     def destroy(self, request, public_id=None):
         """Delete an account, whatever it did: what it made stays (services.delete_account)."""
@@ -808,7 +810,7 @@ class UserViewSet(
         user = services.set_active(
             RequestMeta.from_request(request), target, data.validated_data["is_active"]
         )
-        return Response(UserSerializer(user).data)
+        return Response(UserSerializer(user, context={"request": request}).data)
 
 
 class RoleAssignmentViewSet(

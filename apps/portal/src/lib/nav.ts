@@ -135,6 +135,17 @@ function departmentNav(me: Me | null | undefined, unread: number): NavItem[] {
     ...(department || can(me, "reports.admissions")
       ? [{ label: "تقارير القبول", to: "/reports/admissions", icon: BarChart3 }]
       : []),
+    // What the head reads of their own students and applicants (roles matrix).
+    ...(can(me, "admissions.view")
+      ? [{ label: "طلبات الالتحاق", to: "/applications", icon: FileText, end: false }]
+      : []),
+    ...(can(me, "results.view")
+      ? [{ label: "السجل الأكاديمي", to: "/transcripts", icon: GraduationCap }]
+      : []),
+    ...(can(me, "cases.view")
+      ? [{ label: "الحالات", to: "/cases", icon: FolderLock, end: false }]
+      : []),
+    { label: "اللوائح", to: "/regulations", icon: ScrollText, end: false },
     { label: "الإعلانات", to: "/announcements", icon: Megaphone, end: false },
     { label: "الإشعارات", to: "/notifications", icon: Bell, badge: unread },
     { label: "إشعار جديد", to: "/notifications/new", icon: Send },
@@ -360,8 +371,8 @@ function staffNav(me: Me | null | undefined, unread: number, leads: boolean): Na
     items.push({ label: "السجل الأكاديمي", to: "/transcripts", icon: GraduationCap });
   if (can(me, "cases.view"))
     items.push({ label: "الحالات", to: "/cases", icon: FolderLock, end: false });
-  if (can(me, "regulations.manage"))
-    items.push({ label: "اللوائح", to: "/regulations", icon: ScrollText, end: false });
+  // Read by all the staff (docs/03 §7).
+  items.push({ label: "اللوائح", to: "/regulations", icon: ScrollText, end: false });
   if (canCompose(me)) items.push({ label: "إشعار جديد", to: "/notifications/new", icon: Send });
   items.push({ label: "الإعدادات", to: "/settings", icon: Settings });
   items.push({ label: "تثبيت التطبيق", to: "/install", icon: Download });

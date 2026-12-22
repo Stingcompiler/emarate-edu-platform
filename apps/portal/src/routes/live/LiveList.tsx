@@ -35,7 +35,6 @@ const PROVIDER: Record<string, string> = {
 /** Boards: StudentLive (phone), DesktopDeptLive (desktop). Links open in the provider's app. */
 export function LiveList() {
   const me = useMe();
-  const staff = !me.data?.student || teaching(me.data);
   const sessions = useQuery({
     queryKey: ["live"],
     queryFn: async () =>
@@ -78,7 +77,7 @@ export function LiveList() {
       title="البث المباشر"
       subtitle="الروابط تُفتح في تطبيق المزوّد ولا تظهر إلا للمسجلين"
       titleAction={
-        staff ? (
+        me.data && teaching(me.data) ? (
           <Link to="/live/new">
             <Button size="sm">
               <Plus size={16} aria-hidden />
