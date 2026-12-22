@@ -25,9 +25,7 @@ import {
 /** Board: DesktopDeptReports (desktop); phone derived — KPIs 2×n, course cards, chart. */
 export function DepartmentReport() {
   const me = useMe();
-  const scope = me.data?.capabilities?.["reports.department"] as
-    { everything?: boolean } | undefined;
-  const collegeWide = !!scope?.everything;
+  const collegeWide = !!me.data?.capabilities?.["reports.department"]?.everything;
   const terms = useTerms();
   const departments = useDepartments();
   const [term, setTerm] = useState<number>();

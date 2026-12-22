@@ -9,6 +9,7 @@ import { api, ok, everyPage } from "../../lib/api";
 import { ROUTE_ACCESS } from "../../lib/access";
 import { hasRole, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
+import { can } from "../../lib/nav";
 import { days, initials, num } from "../../lib/reports";
 import { ALL } from "../../components/Pager";
 import { count, N, fileName } from "../../lib/format";
@@ -36,7 +37,7 @@ export function DepartmentDashboard() {
   });
   const approvals = useQuery({
     queryKey: ["registration-requests", "pending", id],
-    enabled: !!id,
+    enabled: !!id && can(me.data, "registration.approve"),
     queryFn: async () =>
       ok(
         await api.GET("/api/v1/registration-requests", {
@@ -48,7 +49,7 @@ export function DepartmentDashboard() {
   });
   const batches = useQuery({
     queryKey: ["result-imports", "validated", id],
-    enabled: !!id,
+    enabled: !!id && can(me.data, "results.manage"),
     queryFn: async () =>
       everyPage((page) =>
         api.GET("/api/v1/result-imports", {

@@ -50,7 +50,7 @@ export function Announcements() {
     (a) => !scope || (scope === "mine" ? a.mine : a.scope === scope),
   );
   const paged = useLocalPages(items, scope);
-  const author = !me.data?.student || announcers(me.data);
+  const author = !!me.data && announcers(me.data);
   return (
     <PortalShell
       title="الإعلانات"

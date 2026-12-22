@@ -35,6 +35,8 @@ export function Regulations() {
     queryFn: async () =>
       everyPage((page) => api.GET("/api/v1/regulations", { params: { query: { ...ALL, page } } })),
   });
+  // Only a student acknowledges; the rest of the staff reads.
+  const student = !!me.data?.student;
   const items = list.data ?? [];
   const needed = items.filter((r) => r.requires_acknowledgement && r.acknowledged === false);
   const rest = items.filter((r) => !needed.includes(r));
@@ -43,7 +45,11 @@ export function Regulations() {
   return (
     <PortalShell
       title="اللوائح والضوابط"
-      subtitle="من أمين شؤون الطلاب · الإقرار يُسجَّل باسمك ووقته"
+      subtitle={
+        student || staff
+          ? "من أمين شؤون الطلاب · الإقرار يُسجَّل باسمك ووقته"
+          : "من أمين شؤون الطلاب"
+      }
       titleAction={
         staff ? (
           <Link to="/regulations/new">
@@ -65,16 +71,20 @@ export function Regulations() {
                       ["كل اللوائح", items.length],
                       ["منشورة", items.filter((r) => r.status === "published").length],
                     ]
-                  : [
-                      ["تتطلب إقرارك", needed.length],
-                      ["للاطلاع", rest.length],
-                    ]
+                  : student
+                    ? [
+                        ["تتطلب إقرارك", needed.length],
+                        ["للاطلاع", rest.length],
+                      ]
+                    : [["للاطلاع", rest.length]]
               }
             />
             <SideNote title="الإقرار">
               {staff
                 ? "اللائحة التي تتطلب إقرارًا تظهر للطالب أولًا حتى يقرّ بها، ويُسجَّل الإقرار باسمه ووقته."
-                : "اقرأ اللائحة ثم أقرّ بها؛ يُسجَّل إقرارك باسمك ووقته، ويبقى النص متاحًا لك دائمًا."}
+                : student
+                  ? "اقرأ اللائحة ثم أقرّ بها؛ يُسجَّل إقرارك باسمك ووقته، ويبقى النص متاحًا لك دائمًا."
+                  : "اللوائح المنشورة للاطلاع. الإقرار بها على الطلاب وحدهم."}
             </SideNote>
           </>
         }

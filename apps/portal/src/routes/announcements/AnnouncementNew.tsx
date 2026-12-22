@@ -63,7 +63,7 @@ export function AnnouncementNew() {
         audience: "all_internal",
       });
     }
-    if (hasRole(me.data, "head_registrar", "system_admin"))
+    if (hasRole(me.data, "head_registrar", "system_admin", "system_supervisor"))
       list.push({
         key: "students",
         label: "كل طلاب الكلية",
@@ -71,7 +71,7 @@ export function AnnouncementNew() {
         scope_id: null,
         audience: "students",
       });
-    if (hasRole(me.data, "academic_affairs", "system_admin"))
+    if (hasRole(me.data, "academic_affairs", "system_admin", "system_supervisor"))
       list.push({
         key: "staff",
         label: "كل الأساتذة والمعيدين",
@@ -90,6 +90,16 @@ export function AnnouncementNew() {
           audience: "all_internal",
         });
     }
+    // A programme's head or supervisor addresses the programme, never the whole department.
+    for (const r of me.data?.roles ?? [])
+      if (r.program && scope?.programs.includes(r.program))
+        list.push({
+          key: `g${r.program}`,
+          label: `برنامج ${r.program_name} — الجميع`,
+          scope: "program",
+          scope_id: r.program,
+          audience: "all_internal",
+        });
     // A department's news on its page of the college site — its manager's alone (owner
     // decision 2026-09-30); the server checks the same rule.
     for (const r of me.data?.roles ?? [])

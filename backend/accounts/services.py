@@ -1363,7 +1363,7 @@ def _not_above(actor, user) -> None:
     supervisor's account (password, name, profile) is the admin's (owner, 2026-11-05)."""
     if rbac.has_role(actor, Role.SYSTEM_ADMIN):
         return
-    if rbac.roles_of(user) & rbac.TOP_ROLES:
+    if _held(user) & rbac.TOP_ROLES:
         raise PermissionDenied(gettext("Only the system admin changes this account."))
 
 
@@ -1377,6 +1377,28 @@ def may_disable(actor, user: User) -> bool:
     return held - {Role.STUDENT} <= rbac.activatable_accounts(actor)
 
 
+def _held(user: User) -> set[Role]:
+    """The roles of an account, disabled or not: rbac.roles_of answers nothing for a disabled
+    one. Read from the prefetched rows where a list has them."""
+    return {Role(a.role) for a in user.role_assignments.all()}
+
+
+def may_set_active(actor, user: User) -> bool:
+    if user.pk == actor.pk:
+        return False
+    if rbac.has_role(actor, Role.SYSTEM_ADMIN):
+        return True
+    held = _held(user)
+    return bool(held) and held <= rbac.activatable_accounts(actor)
+
+
+def may_reset_password(actor, user: User) -> bool:
+    """``admin_reset_password`` accepts it, but for an account that is disabled now."""
+    if user.pk == actor.pk or not rbac.can(actor, "users.reset_password"):
+        return False
+    return rbac.has_role(actor, Role.SYSTEM_ADMIN) or not _held(user) & rbac.TOP_ROLES
+
+
 def set_active(meta: RequestMeta, user: User, active: bool) -> User:
     """Disable or re-enable a staff account (docs/03 §3.5, §7).
 
@@ -1386,11 +1408,8 @@ def set_active(meta: RequestMeta, user: User, active: bool) -> User:
     """
     if user.pk == meta.actor.pk:
         raise PermissionDenied(gettext("You cannot disable your own account."))
-    held = {Role(r) for r in rbac.roles_of(user)}
-    if not rbac.has_role(meta.actor, Role.SYSTEM_ADMIN):
-        allowed = rbac.activatable_accounts(meta.actor)
-        if not held or not held <= allowed:
-            raise PermissionDenied()
+    if not may_set_active(meta.actor, user):
+        raise PermissionDenied()
     if user.is_active == active:
         return user
     with transaction.atomic():

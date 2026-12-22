@@ -99,9 +99,11 @@ export function StudentRecords() {
       title={`سجل الطلاب · ${num(list.data?.count ?? 0)}`}
       titleAction={
         <span className="flex items-center gap-3">
-          <Link to="/student-imports" className="text-sm font-semibold text-primary">
-            استيراد
-          </Link>
+          {can(me.data, "students.import") && (
+            <Link to="/student-imports" className="text-sm font-semibold text-primary">
+              استيراد
+            </Link>
+          )}
           {canAdd && (
             <Link
               to="/students/new"

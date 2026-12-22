@@ -27,11 +27,11 @@ const either =
 /** Adds coursework: a course's teacher or TA, or whoever runs its department. */
 export const teaching = either(role("teacher", "ta"), cap("learning.manage"));
 const learning = either(student, role("teacher", "ta"), cap("learning.view"));
+/** Not a department's registrar: they write to applicants (docs/03 §7), no audience here. */
 export const announcers = role(
   "system_admin",
   "system_supervisor",
   "head_registrar",
-  "registrar",
   "academic_affairs",
   "department_manager",
   "department_supervisor",
@@ -157,7 +157,8 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   "/departments/:id": cap("courses.view"),
   // One programme's page: its head and supervisor are appointed there (owner, 2026-11-13).
   "/programs/:id": cap("courses.view"),
-  "/department/students": departmentPages,
+  // Academic affairs reads the department's pages, not its lists of students (roles matrix).
+  "/department/students": (me) => departmentPages(me) && can(me, "students.view"),
   // A head's requests to delete students or courses (owner, 2026-11-15).
   "/deletion-requests": either(cap("students.delete"), cap("courses.delete")),
   "/department/approvals": cap("registration.approve"),
@@ -188,3 +189,16 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   "/system/deletions": cap("deletions.approve"),
   "/audit": cap("audit.view", "audit.domain"),
 };
+
+const RULES = Object.entries(ROUTE_ACCESS).map(
+  ([path, allow]) => [new RegExp(`^${path.replace(/:[^/]+/g, "[^/]+")}$`), allow] as const,
+);
+
+/** May this person open the page at ``path`` (an address, with its ids and query)? A page links
+ *  only where the answer is yes. An address of no page is left to the router. */
+export function mayOpen(me: Me | null | undefined, path: string): boolean {
+  if (!me) return false;
+  const address = path.split(/[?#]/)[0]!;
+  const rule = ROUTE_ACCESS[address] ?? RULES.find(([pattern]) => pattern.test(address))?.[1];
+  return rule?.(me) ?? true;
+}
