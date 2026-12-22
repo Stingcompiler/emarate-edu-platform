@@ -83,7 +83,9 @@ for suite in "$@"; do
     ;;
   audit) run audit "pnpm audit --prod" ;;
   pip-audit)
-    run pip-audit "cd backend && uv export --frozen --no-dev --extra prod --no-hashes --no-emit-project -o \"$OUT/requirements.txt\" >/dev/null && uvx pip-audit --strict -r \"$OUT/requirements.txt\""
+    # Not named requirements.txt: kept as evidence, GitHub would read it as what the site installs
+    # and raise alerts for versions long replaced (2026-12-22).
+    run pip-audit "cd backend && uv export --frozen --no-dev --extra prod --no-hashes --no-emit-project -o \"$OUT/python-packages.list\" >/dev/null && uvx pip-audit --strict -r \"$OUT/python-packages.list\""
     ;;
   lint-ui) run lint-ui "pnpm lint:ui" ;;
   build) run build "pnpm build" ;;
