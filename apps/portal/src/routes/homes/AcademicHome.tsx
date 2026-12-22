@@ -82,7 +82,8 @@ export function AcademicHome() {
     (t) => t.grading_days != null && t.grading_days > (teachers.data?.thresholds.grading_days ?? 3),
   );
   const noTeacher = (offerings.data ?? []).filter(
-    (o) => !o.instructors.some((i) => i.role === "teacher"),
+    // A draft is not open yet: the reports leave it out too.
+    (o) => o.status !== "draft" && !o.instructors.some((i) => i.role === "teacher"),
   );
   return (
     <PortalShell

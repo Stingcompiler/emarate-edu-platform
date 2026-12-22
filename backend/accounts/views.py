@@ -873,7 +873,7 @@ class RegistrationRequestViewSet(
     serializer_class = RegistrationRequestSerializer
     permission_classes = [IsAuthenticated, capability("registration.approve")]
     lookup_field = "public_id"
-    filterset_fields = ["status"]
+    filterset_fields = {"status": ["exact"], "student_record__department": ["exact"]}
     search_fields = ["student_record__university_number", "student_record__full_name_ar", "email"]
 
     def get_queryset(self):

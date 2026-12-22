@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, CourseCode, EmptyState } from "../../components/ui";
+import { api, ok } from "../../lib/api";
 import { studiesAndWorks, useMe } from "../../lib/auth";
 import { dueLabel, taskState, useAssignments, useLectures, useMyCourses } from "../../lib/learning";
 import { count, N } from "../../lib/format";
@@ -28,6 +30,14 @@ export function Courses() {
   // Hand-ins waiting for grading, for the teacher's cards (not asked for a student).
   const queue = useGradingQueue("pending", !record || studiesAndWorks(me.data));
   const list = courses.data ?? [];
+  // An empty page says why: a term without courses, or no term running now (the reports then
+  // name the last one). Everyone may read the calendar, a student has no list of terms.
+  const calendar = useQuery({
+    queryKey: ["public", "calendar"],
+    enabled: courses.isSuccess && !list.length,
+    queryFn: async () => ok(await api.GET("/api/public/calendar")) ?? null,
+  });
+  const between = !!calendar.data && !calendar.data.terms.some((t) => t.is_current);
   const studied = list.filter((c) => c.my_role === "student");
   const hours = studied.reduce((n, c) => n + c.credit_hours, 0);
   return (
@@ -41,7 +51,10 @@ export function Courses() {
     >
       {!list.length && !courses.isPending ? (
         <Card>
-          <EmptyState icon={<BookOpen size={24} aria-hidden />} title="لا مواد هذا الفصل" />
+          <EmptyState
+            icon={<BookOpen size={24} aria-hidden />}
+            title={between ? "لا فصل دراسي حاليًا" : "لا مواد هذا الفصل"}
+          />
         </Card>
       ) : (
         // One card per course (owner, 2026-10-30: «حسّن الكرت وأضف تفاصيل»): who teaches it, the

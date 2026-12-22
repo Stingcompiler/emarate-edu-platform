@@ -299,6 +299,7 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
         mine = Q(created_by=user)
         if rbac.can(user, "content.manage"):
             mine |= Q(scope=Announcement.Scope.COLLEGE)
+        mine |= services.department_q(user)
         return Announcement.objects.filter(services.feed_q(user) | mine).select_related(
             "cover", "created_by"
         )

@@ -154,7 +154,7 @@ function AnnouncementCard({ item }: { item: Item }) {
         <p className="mt-2 text-xs text-text-muted">
           {item.author} · {when(item.publish_at ?? item.created_at)}
         </p>
-        {(item.mine || atOnce) && (
+        {item.can_delete && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-soft pt-3">
             {item.deletion_pending ? (
               <StatusBadge status="pending" label="طلب الحذف بانتظار الموافقة" />

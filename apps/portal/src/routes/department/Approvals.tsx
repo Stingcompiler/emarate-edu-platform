@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, Notice, problemMessage } from "../../components/ui";
@@ -13,12 +14,21 @@ import { placeOf } from "../../components/SemesterPicker";
 /** Board: AdminApprovals (phone); desktop derived — cards in two columns. */
 export function Approvals() {
   const client = useQueryClient();
+  // From the dashboard of one of several departments: that department's requests.
+  const [params] = useSearchParams();
+  const department = Number(params.get("department")) || undefined;
   const list = useQuery({
-    queryKey: ["registration-requests", "pending"],
+    queryKey: ["registration-requests", "pending", department ?? "all"],
     queryFn: async () =>
       ok(
         await api.GET("/api/v1/registration-requests", {
-          params: { query: { status: "pending_approval", page_size: 100 } },
+          params: {
+            query: {
+              status: "pending_approval",
+              page_size: 100,
+              student_record__department: department,
+            },
+          },
         }),
       ) ?? null,
   });
@@ -86,6 +96,14 @@ export function Approvals() {
       subtitle={`${rows.length ? `${count(rows.length, N.student)} أكملوا رمز التحقق` : "لا طلبات بانتظار الاعتماد"} · الاعتماد يفعّل الحساب ويُشعر الطالب فورًا`}
       back={{ label: "لوحة القسم", to: "/department" }}
     >
+      {department && (
+        <p className="mb-3 text-sm text-text-muted">
+          طلبات قسم واحد.{" "}
+          <Link to="/department/approvals" className="font-semibold text-primary">
+            عرض كل الأقسام
+          </Link>
+        </p>
+      )}
       {matching.length > 1 && (
         <Card className="mb-4 flex flex-wrap items-center gap-3 p-4">
           <span className="flex-1 text-sm">

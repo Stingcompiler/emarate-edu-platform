@@ -2,6 +2,7 @@ from django.utils.translation import gettext
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from accounts import rbac
 from core.text import DELETED_ACCOUNT
 
 from .models import (
@@ -206,23 +207,43 @@ class AnnouncementSerializer(serializers.ModelSerializer):
     )
     mine = serializers.SerializerMethodField()
     deletion_pending = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
 
     def get_mine(self, obj) -> bool:
         """The reader wrote it: «إعلاناتي» and its delete request (owner, 2026-11-05)."""
         request = self.context.get("request")
         return bool(request and obj.created_by_id == request.user.pk)
 
+    def _for_list(self, obj, name: str, read):
+        """``read(rows)``, once for a whole list."""
+        root = self.parent if isinstance(self.parent, serializers.ListSerializer) else self
+        if not hasattr(root, name):
+            rows = root.instance if root is not self else [obj]
+            setattr(root, name, read(list(rows) if hasattr(rows, "__iter__") else [rows]))
+        return getattr(root, name)
+
     def get_deletion_pending(self, obj) -> bool:
-        """A deletion request waits for the system admin or supervisor (owner, 2026-11-05).
-        Read once for a whole list."""
+        """A deletion request waits for the system admin or supervisor (owner, 2026-11-05)."""
         from content import deletions
 
-        root = self.parent if isinstance(self.parent, serializers.ListSerializer) else self
-        if not hasattr(root, "_deletion_pending"):
-            rows = root.instance if root is not self else [obj]
-            ids = [o.pk for o in (rows if hasattr(rows, "__iter__") else [rows])]
-            root._deletion_pending = deletions.pending(deletions.K.ANNOUNCEMENT, ids)
-        return obj.pk in root._deletion_pending
+        return obj.pk in self._for_list(
+            obj,
+            "_deletion_pending",
+            lambda rows: deletions.pending(deletions.K.ANNOUNCEMENT, [r.pk for r in rows]),
+        )
+
+    def get_can_delete(self, obj) -> bool:
+        """The reader may delete it, or ask to: the same rule as the delete itself."""
+        from content import services
+
+        request = self.context.get("request")
+        if request is None:
+            return False
+        user = request.user
+        if obj.created_by_id == user.pk or rbac.is_admin(user):
+            return True
+        place = self._for_list(obj, "_places", services.places_of).get(obj.pk)
+        return services.may_delete_announcement(user, obj, place)
 
     class Meta:
         model = Announcement
@@ -244,6 +265,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             "created_at",
             "mine",
             "deletion_pending",
+            "can_delete",
         ]
         read_only_fields = ["public_id", "status", "author", "created_at"]
 
@@ -276,13 +298,13 @@ class PublicAnnouncementSerializer(AnnouncementSerializer):
     """What anyone reads without signing in: nobody is named on the public site without their
     consent (docs/03 §3.8), so not the author, nor what concerns the reader's own account."""
 
-    author = mine = deletion_pending = None
+    author = mine = deletion_pending = can_delete = None
 
     class Meta(AnnouncementSerializer.Meta):
         fields = [
             f
             for f in AnnouncementSerializer.Meta.fields
-            if f not in ("author", "mine", "deletion_pending")
+            if f not in ("author", "mine", "deletion_pending", "can_delete")
         ]
         read_only_fields = fields
 

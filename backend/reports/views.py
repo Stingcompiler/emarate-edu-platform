@@ -104,8 +104,17 @@ def build_department(
     scope = rbac.scope_for(user, "reports.department")
     term = _term(term_value)
     dept_ids, programs = _places(scope, department_value)
-    data = metrics.department_report(term, dept_ids, program_ids=programs)
-    return data, term, dept_ids, programs
+    also = []
+    if programs is None and not scope.everything and _int(department_value, "department") is None:
+        # One who runs a department and heads a programme of another reads both (docs/03 §2:
+        # rights add up), like the teachers' report.
+        also = sorted(
+            Program.objects.filter(pk__in=scope.programs)
+            .exclude(department_id__in=dept_ids)
+            .values_list("id", flat=True)
+        )
+    data = metrics.department_report(term, dept_ids, program_ids=programs, also_programs=also)
+    return data, term, dept_ids, programs if programs is not None else also or None
 
 
 class DepartmentReportView(APIView):
@@ -159,7 +168,9 @@ def teacher_profile(term, scope, teacher, *, notices) -> dict | None:
     before = metrics.previous_term(term)
     previous = metrics.teacher_rows(before, scope, user_ids={teacher.id}) if before else []
     offerings = scope.filter(
-        CourseOffering.objects.filter(term=term, instructors__user=teacher),
+        CourseOffering.objects.filter(term=term, instructors__user=teacher).exclude(
+            status=CourseOffering.Status.DRAFT  # not counted in the row above it either
+        ),
         "course__department_id",
         "course__program_id",
     ).select_related("course")

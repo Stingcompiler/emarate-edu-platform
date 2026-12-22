@@ -101,6 +101,22 @@ export function useAssignments(offering?: number) {
   });
 }
 
+/** The student's own work of this term, like «موادي»: a finished term's assignment never handed
+ *  in is not late for ever. One who also teaches gets those courses' work in the same list. */
+export function useMyWork() {
+  const all = useAssignments();
+  const courses = useMyCourses();
+  const studied = new Set(
+    (courses.data ?? []).filter((c) => c.my_role === "student").map((c) => c.offering_id),
+  );
+  return {
+    data: courses.data && all.data?.filter((a) => a.studied && studied.has(a.offering)),
+    isLoading: all.isLoading || courses.isLoading,
+    isError: all.isError || courses.isError,
+    refetch: () => Promise.all([all.refetch(), courses.refetch()]),
+  };
+}
+
 /** Lectures of one course, or every visible lecture with `"all"`. A course not known yet
  *  (0 / undefined while a page loads) asks nothing — never `?offering=0`. */
 export function useLectures(offering?: number | "all") {
