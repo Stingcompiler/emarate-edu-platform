@@ -29,6 +29,11 @@ export function hasRole(me: Me | null | undefined, ...roles: string[]): boolean 
   return !!me?.roles.some((r) => roles.includes(r.role));
 }
 
+/** A student who also works here (a TA, an HR employee…): their pages hold both. */
+export function studiesAndWorks(me: Me | null | undefined): boolean {
+  return !!me?.student && me.roles.some((r) => r.role !== "student");
+}
+
 export function useSignOut() {
   const client = useQueryClient();
   return async () => {

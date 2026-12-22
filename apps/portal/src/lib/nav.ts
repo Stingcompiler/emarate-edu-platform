@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 
 import type { NavItem } from "../components/AppShell";
-import { hasRole, type Me } from "./auth";
+import { hasRole, studiesAndWorks, type Me } from "./auth";
 
 /** Roles that can compose notifications (docs/03 §8). HR writes HR notices instead. */
 const SENDERS = [
@@ -83,6 +83,13 @@ export function canEverywhere(me: Me | null | undefined, capability: string): bo
  * four as tabs and the rest under «المزيد»). Role dashboards join as their
  * phases land; no link points to a page that isn't built.
  */
+/** The teacher's day is their home; one who studies too has the student's day there, and this
+ *  one at an address of its own. */
+const teachingDay = (me: Me | null | undefined): NavItem =>
+  me?.student
+    ? { label: "يوم التدريس", to: "/teaching", icon: Sun }
+    : { label: "اليوم", to: "/", icon: Sun };
+
 /**
  * Department manager / supervisor: the dashboard keeps exactly its sections, in
  * this order (docs/02 §4.15, owner rule); new tabs are appended, never inserted.
@@ -114,7 +121,13 @@ function departmentNav(me: Me | null | undefined, unread: number): NavItem[] {
       : []),
     ...(teaches ? [{ label: "موادي", to: "/courses", icon: BookOpen, end: false }] : []),
     // Additions (never replace the sections above).
-    ...(teaches ? [{ label: "أدائي", to: "/me/teaching", icon: Gauge }] : []),
+    ...(teaches
+      ? [
+          { label: "أدائي", to: "/me/teaching", icon: Gauge },
+          teachingDay(me),
+          { label: "التصحيح", to: "/grading", icon: ClipboardCheck },
+        ]
+      : []),
     { label: "طلبات التسجيل", to: "/department/approvals", icon: ClipboardCheck },
     { label: "الاختبارات", to: "/exams", icon: ClipboardList, end: false },
     { label: "جلسات البث", to: "/live", icon: Radio, end: false },
@@ -130,6 +143,43 @@ function departmentNav(me: Me | null | undefined, unread: number): NavItem[] {
   ];
 }
 
+/** A student's own pages: the phone keeps exactly five tabs, and what «أنا» leads to is listed on
+ *  large screens only (desktop board: a secondary group). */
+function studentNav(unread: number): { tabs: NavItem[]; more: NavItem[] } {
+  const more = (label: string, to: string, icon: NavItem["icon"]): NavItem => ({
+    label,
+    to,
+    icon,
+    end: false,
+    desktopOnly: true,
+    group: "المزيد",
+  });
+  return {
+    tabs: [
+      { label: "اليوم", to: "/", icon: Sun },
+      { label: "موادي", to: "/courses", icon: BookOpen, end: false },
+      { label: "المهام", to: "/tasks", icon: ListChecks },
+      { label: "الإشعارات", to: "/notifications", icon: Bell, badge: unread },
+      { label: "أنا", to: "/me", icon: UserRound, end: false },
+    ],
+    more: [
+      more("نتائجي", "/results", Award),
+      more("الاختبارات", "/exams", ClipboardList),
+      more("البث المباشر", "/live", Radio),
+      more("الإعلانات", "/announcements", Megaphone),
+      more("اللوائح", "/regulations", ScrollText),
+      more("الإعدادات", "/settings", Settings),
+    ],
+  };
+}
+
+/** One menu out of several, each page once: the first list that has a page decides its place
+ *  and its name. */
+function joined(...lists: NavItem[][]): NavItem[] {
+  const seen = new Set<string>();
+  return lists.flat().filter((item) => !seen.has(item.to) && !!seen.add(item.to));
+}
+
 /** College-wide roles with a home and a nav of their own. */
 const COLLEGE_ROLES = [
   "system_admin",
@@ -143,6 +193,9 @@ const COLLEGE_ROLES = [
   "site_manager",
 ];
 
+/** Every role's pages (docs/03 §2: a person's rights are the sum of their roles). The role that
+ *  leads keeps its menu as it is, and the others' pages come after it: the department's for
+ *  whoever leads one (docs/02 D20), then the student's own, then the rest. */
 export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
   // A programme's head or supervisor works on the department's pages. One who is first a
   // college-wide role — academic affairs heading a programme — keeps that role's nav and gets
@@ -151,8 +204,25 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
   if (
     hasRole(me, "department_manager", "department_supervisor") ||
     (programme && !hasRole(me, ...COLLEGE_ROLES))
-  )
-    return departmentNav(me, unread);
+  ) {
+    const mine = me?.student ? studentNav(unread) : { tabs: [], more: [] };
+    const college = hasRole(me, ...COLLEGE_ROLES) ? staffNav(me, unread, false) : [];
+    return joined(departmentNav(me, unread), college, mine.tabs, mine.more);
+  }
+  if (!me?.student) return staffNav(me, unread, true);
+  const { tabs, more } = studentNav(unread);
+  return joined(tabs, studiesAndWorks(me) ? staffNav(me, unread, false) : [], more);
+}
+
+/** Pages by role and capability. `leads`: this is the whole menu, so its first home is
+ *  «الرئيسية»; after another role's pages each home goes by its own name. */
+function staffNav(me: Me | null | undefined, unread: number, leads: boolean): NavItem[] {
+  const programme = hasRole(me, "program_manager", "program_supervisor");
+  const home = (name: string, to: string): NavItem => ({
+    label: leads ? "الرئيسية" : name,
+    to,
+    icon: LayoutDashboard,
+  });
   const items: NavItem[] = [];
   if (hasRole(me, "system_admin", "system_supervisor")) {
     items.push({ label: "إدارة النظام", short: "الرئيسية", to: "/system", icon: LayoutDashboard });
@@ -180,41 +250,13 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
     // Deletion requests to decide (owner, 2026-11-05).
     items.push({ label: "طلبات الحذف", to: "/system/deletions", icon: Trash2 });
   }
-  if (me?.student) {
-    // The phone keeps exactly five tabs; large screens also list what «أنا» leads to
-    // (desktop board: a secondary group).
-    const more = (label: string, to: string, icon: NavItem["icon"]): NavItem => ({
-      label,
-      to,
-      icon,
-      end: false,
-      desktopOnly: true,
-      group: "المزيد",
-    });
-    return [
-      { label: "اليوم", to: "/", icon: Sun },
-      { label: "موادي", to: "/courses", icon: BookOpen, end: false },
-      { label: "المهام", to: "/tasks", icon: ListChecks },
-      { label: "الإشعارات", to: "/notifications", icon: Bell, badge: unread },
-      { label: "أنا", to: "/me", icon: UserRound, end: false },
-      more("النتائج", "/results", Award),
-      more("الاختبارات", "/exams", ClipboardList),
-      more("البث المباشر", "/live", Radio),
-      more("الإعلانات", "/announcements", Megaphone),
-      more("اللوائح", "/regulations", ScrollText),
-      more("الإعدادات", "/settings", Settings),
-    ];
-  }
-  if (hasRole(me, "results_officer"))
-    items.push({ label: "الرئيسية", to: "/results-office", icon: LayoutDashboard });
-  if (hasRole(me, "academic_affairs"))
-    items.push({ label: "الرئيسية", to: "/academic", icon: LayoutDashboard });
-  if (hasRole(me, "student_affairs"))
-    items.push({ label: "الرئيسية", to: "/affairs", icon: LayoutDashboard });
+  if (hasRole(me, "results_officer")) items.push(home("مكتب النتائج", "/results-office"));
+  if (hasRole(me, "academic_affairs")) items.push(home("الشؤون الأكاديمية", "/academic"));
+  if (hasRole(me, "student_affairs")) items.push(home("شؤون الطلاب", "/affairs"));
   // HR starts on its own home (review 2026-09-29), not after the shared items.
   const hrHome =
     can(me, "hr.view") && !hasRole(me, "system_admin", "system_supervisor", "academic_affairs");
-  if (hrHome) items.push({ label: "الرئيسية", to: "/hr", icon: LayoutDashboard });
+  if (hrHome) items.push(home("الموارد البشرية", "/hr"));
   // Admissions staff start on admissions: home, then applications, before notifications —
   // so «الطلبات» is a tab on the phone (review 2026-09-29).
   const admissions = can(me, "admissions.review");
@@ -226,11 +268,10 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
   const mine = me?.roles.find((r) => r.program != null)?.program;
   if (programme && mine != null)
     items.push({ label: "برنامجي", to: `/programs/${mine}`, icon: Library });
-  if (me?.student || hasRole(me, "teacher", "ta"))
+  if (hasRole(me, "teacher", "ta"))
     items.push({ label: "موادي", to: "/courses", icon: BookOpen, end: false });
-  if (me?.student) items.push({ label: "المهام", to: "/tasks", icon: ListChecks });
   if (hasRole(me, "teacher", "ta")) {
-    items.unshift({ label: "اليوم", to: "/", icon: Sun });
+    items.unshift(teachingDay(me));
     items.push({ label: "التصحيح", to: "/grading", icon: ClipboardCheck });
   }
   items.push({ label: "الإشعارات", to: "/notifications", icon: Bell, badge: unread });
@@ -246,9 +287,8 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
     "system_admin",
     "system_supervisor",
   );
-  if (me?.student || teaches)
-    items.push({ label: "الاختبارات", to: "/exams", icon: ClipboardList, end: false });
-  if (me?.student || teaches) items.push({ label: "البث", to: "/live", icon: Radio, end: false });
+  if (teaches) items.push({ label: "الاختبارات", to: "/exams", icon: ClipboardList, end: false });
+  if (teaches) items.push({ label: "البث", to: "/live", icon: Radio, end: false });
   items.push({ label: "الإعلانات", to: "/announcements", icon: Megaphone, end: false });
   if (
     hasRole(me, "site_manager", "head_registrar", "registrar", "system_admin", "system_supervisor")
@@ -266,10 +306,6 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
   // own, so it is not only a quick link inside «محتوى الموقع».
   if (can(me, "site_staff.manage"))
     items.push({ label: "تصنيف الكوادر", to: "/site-staff", icon: UserPlus });
-  if (me?.student) {
-    items.push({ label: "النتائج", to: "/results", icon: Award });
-    items.push({ label: "اللوائح", to: "/regulations", icon: ScrollText });
-  }
   if (!admissions && can(me, "admissions.view"))
     items.push({ label: "الطلبات", to: "/applications", icon: FileText, end: false });
   if (can(me, "students.import")) {
@@ -331,7 +367,11 @@ export function navFor(me: Me | null | undefined, unread: number): NavItem[] {
   items.push({ label: "تثبيت التطبيق", to: "/install", icon: Download });
   // The log of one's field of work (decisions item 8); last, so phone tabs stay as they were.
   if (can(me, "audit.domain") && !hasRole(me, "system_admin", "system_supervisor"))
-    items.push({ label: "سجل العمليات", to: "/audit", icon: History });
+    items.push({
+      label: leads ? "سجل العمليات" : "سجل مجال العمل",
+      to: "/audit",
+      icon: History,
+    });
   return hasRole(me, "system_admin", "system_supervisor") ? grouped(items) : items;
 }
 

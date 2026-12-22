@@ -93,6 +93,7 @@ class ExamViewSet(viewsets.ModelViewSet):
         user = getattr(self.request, "user", None)
         if user is not None and user.is_authenticated:
             context["student_record"] = StudentRecord.objects.filter(user=user).first()
+            context["studied"] = access.studied_offerings(user)
         return context
 
     def create(self, request, *args, **kwargs):

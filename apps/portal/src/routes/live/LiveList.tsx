@@ -17,6 +17,7 @@ import {
   problemMessage,
 } from "../../components/ui";
 import { api, openAfter, everyPage } from "../../lib/api";
+import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
 import { ALL } from "../../components/Pager";
@@ -34,7 +35,7 @@ const PROVIDER: Record<string, string> = {
 /** Boards: StudentLive (phone), DesktopDeptLive (desktop). Links open in the provider's app. */
 export function LiveList() {
   const me = useMe();
-  const staff = !me.data?.student;
+  const staff = !me.data?.student || teaching(me.data);
   const sessions = useQuery({
     queryKey: ["live"],
     queryFn: async () =>

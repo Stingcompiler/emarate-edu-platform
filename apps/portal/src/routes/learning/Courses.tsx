@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, CourseCode, EmptyState } from "../../components/ui";
-import { useMe } from "../../lib/auth";
+import { studiesAndWorks, useMe } from "../../lib/auth";
 import { dueLabel, taskState, useAssignments, useLectures, useMyCourses } from "../../lib/learning";
 import { count, N } from "../../lib/format";
 import { initials } from "../../lib/reports";
@@ -17,17 +17,18 @@ export function Courses() {
   const courses = useMyCourses();
   const assignments = useAssignments();
   const lectures = useLectures("all");
-  const student = !!me.data?.student;
+  const record = me.data?.student;
   // Hand-ins waiting for grading, for the teacher's cards (not asked for a student).
-  const queue = useGradingQueue("pending", !student);
+  const queue = useGradingQueue("pending", !record || studiesAndWorks(me.data));
   const list = courses.data ?? [];
-  const hours = list.reduce((n, c) => n + c.credit_hours, 0);
+  const studied = list.filter((c) => c.my_role === "student");
+  const hours = studied.reduce((n, c) => n + c.credit_hours, 0);
   return (
     <PortalShell
       title="موادي"
       subtitle={
         list.length
-          ? `${list[0]!.term}${student && me.data?.student ? ` · المستوى ${me.data.student.level}` : ""} · ${count(list.length, N.course)}${student ? ` · ${count(hours, N.hour)}` : ""}`
+          ? `${list[0]!.term}${record ? ` · المستوى ${record.level}` : ""} · ${count(list.length, N.course)}${studied.length ? ` · ${count(hours, N.hour)}` : ""}`
           : undefined
       }
     >
@@ -41,6 +42,8 @@ export function Courses() {
         // assignment for a student, the hand-ins waiting for grading for its teacher.
         <div className="grid gap-3 lg:grid-cols-2">
           {list.map((c) => {
+            // By the course: a TA who studies has both kinds of card.
+            const student = c.my_role === "student";
             const mine = (assignments.data ?? []).filter((a) => a.offering === c.offering_id);
             const next = mine
               .filter((a) => ["late", "today", "week"].includes(taskState(a)))

@@ -184,6 +184,9 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["powers"] = self.action == "retrieve"
+        user = self.request.user if self.request else None
+        if user is not None and user.is_authenticated:
+            context["studied"] = access.studied_offerings(user)
         return context
 
     @extend_schema(

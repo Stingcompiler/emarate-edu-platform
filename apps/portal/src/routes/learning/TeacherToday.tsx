@@ -87,6 +87,8 @@ export function TeacherToday() {
     ...(exams.data ?? [])
       .filter(
         (e) =>
+          // Not the ones they sit themselves (a TA who studies).
+          !e.my_attempts &&
           e.status === "published" &&
           new Date(e.closes_at).getTime() > now &&
           new Date(e.opens_at).getTime() < horizon,

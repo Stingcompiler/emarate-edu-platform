@@ -111,3 +111,61 @@ describe("admissions staff (review 2026-09-29)", () => {
     expect(tabs.filter((l) => l === "الطلبات")).toHaveLength(1);
   });
 });
+
+describe("one person, several roles (docs/03 §2)", () => {
+  const student = { student: { university_number: "26-IT-0001" } as never };
+  const paths = (m: Me) => navFor(m, 0).map((i) => i.to);
+  const both = (roles: string[], capabilities: Record<string, unknown>, extra = {}) =>
+    me(roles, { capabilities: capabilities as never, ...extra });
+
+  it("keeps the student's five tabs first and adds a TA's work", () => {
+    const m = both(["student", "ta"], {}, student);
+    expect(labels(m).slice(0, 5)).toEqual(["اليوم", "موادي", "المهام", "الإشعارات", "أنا"]);
+    for (const to of ["/teaching", "/grading", "/notifications/new", "/me/teaching", "/results"])
+      expect(paths(m)).toContain(to);
+    // On the phone too, not in the sidebar alone.
+    expect(labels(m)).toContain("التصحيح");
+  });
+
+  it("gives an HR employee who studies the way to their work", () => {
+    const m = both(["student", "hr"], { "hr.view": {}, "reports.teachers": {} }, student);
+    expect(navFor(m, 0).find((i) => i.to === "/hr")?.label).toBe("الموارد البشرية");
+    expect(paths(m)).toContain("/hr/teachers");
+  });
+
+  it("adds a college-wide role after the department's own sections", () => {
+    const m = both(["department_manager", "student_affairs"], { "cases.view": {} });
+    const alone = navFor(me(["department_manager"]), 0).map((i) => i.to);
+    expect(paths(m).slice(0, alone.length)).toEqual(alone);
+    expect(navFor(m, 0).find((i) => i.to === "/affairs")?.label).toBe("شؤون الطلاب");
+    expect(paths(m)).toContain("/cases");
+  });
+
+  it("gives a department manager who teaches or studies those pages too", () => {
+    expect(paths(me(["department_manager", "teacher"]))).toEqual(
+      expect.arrayContaining(["/", "/grading", "/courses"]),
+    );
+    const m = me(["department_manager", "teacher", "student"], student as never);
+    expect(paths(m)).toEqual(expect.arrayContaining(["/", "/teaching", "/tasks", "/me"]));
+  });
+
+  it("names every page once, whatever the roles", () => {
+    const everything = new Proxy({}, { get: () => ({ everything: true, departments: [] }) });
+    for (const roles of [
+      ["student", "ta"],
+      ["student", "hr"],
+      ["student", "system_admin"],
+      ["student", "department_manager", "teacher"],
+      ["department_manager", "student_affairs"],
+      ["department_manager", "academic_affairs", "teacher"],
+      ["program_manager", "student", "ta"],
+    ]) {
+      const extra = roles.includes("student") ? student : {};
+      const items = navFor(both(roles, everything, extra), 0);
+      for (const key of ["to", "label"] as const) {
+        const values = items.map((i) => i[key]);
+        expect(values.filter((v, i) => values.indexOf(v) !== i)).toEqual([]);
+      }
+    }
+  });
+});

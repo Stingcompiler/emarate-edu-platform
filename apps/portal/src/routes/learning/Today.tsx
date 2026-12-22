@@ -8,10 +8,10 @@ import { PortalShell } from "../../components/PortalShell";
 import { AckBanner, NextStepCard, Panel } from "../../components/dashboard";
 import { Card, CourseCode, ListStatus, SectionLabel } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { studiesAndWorks, useMe } from "../../lib/auth";
 import { when, count, N, score } from "../../lib/format";
 import { num } from "../../lib/reports";
-import { dueLabel, taskState, useAssignments, useLectures } from "../../lib/learning";
+import { dueLabel, taskState, useAssignments, useLectures, useMyCourses } from "../../lib/learning";
 import { examPhase } from "../exams/Exams";
 import { ALL } from "../../components/Pager";
 
@@ -26,8 +26,16 @@ function greeting(now = new Date()) {
  *  then two balanced columns: what is due (today, tomorrow, this week) beside what is new. */
 export function Today() {
   const me = useMe();
-  const assignments = useAssignments();
+  const all = useAssignments();
+  // What is theirs to hand in or sit: one who also teaches or runs a department gets those
+  // courses' work in the same lists (docs/03 §2).
+  const assignments = { ...all, data: all.data?.filter((a) => a.studied) };
   const lectures = useLectures("all");
+  const courses = useMyCourses();
+  const works = studiesAndWorks(me.data);
+  const studied = new Set(
+    (courses.data ?? []).filter((c) => c.my_role === "student").map((c) => c.offering_id),
+  );
   const live = useQuery({
     queryKey: ["live"],
     queryFn: async () =>
@@ -107,6 +115,7 @@ export function Today() {
     ...(exams.data ?? [])
       .filter(
         (e) =>
+          !!e.my_attempts &&
           e.status === "published" &&
           examPhase(e, now).key !== "closed" &&
           new Date(e.opens_at).getTime() < horizon,
@@ -143,7 +152,7 @@ export function Today() {
     ...(exams.data ?? [])
       .filter((e) => {
         const opens = new Date(e.opens_at).getTime();
-        return e.status === "published" && opens >= horizon && opens < weekEnd;
+        return !!e.my_attempts && e.status === "published" && opens >= horizon && opens < weekEnd;
       })
       .map((e) => ({
         at: e.opens_at,
@@ -166,7 +175,11 @@ export function Today() {
   );
   const fresh = (lectures.data ?? [])
     .filter(
-      (l) => l.is_published && l.published_at && now - new Date(l.published_at).getTime() < 7 * DAY,
+      (l) =>
+        (!works || studied.has(l.offering)) &&
+        l.is_published &&
+        l.published_at &&
+        now - new Date(l.published_at).getTime() < 7 * DAY,
     )
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
     .slice(0, 4);

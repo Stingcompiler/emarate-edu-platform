@@ -19,6 +19,7 @@ import {
   WithSide,
 } from "../../components/ui";
 import { api, everyPage } from "../../lib/api";
+import { announcers } from "../../lib/access";
 import { hasRole, useMe } from "../../lib/auth";
 import { useConfirm } from "../../components/Confirm";
 import { when } from "../../lib/format";
@@ -49,7 +50,7 @@ export function Announcements() {
     (a) => !scope || (scope === "mine" ? a.mine : a.scope === scope),
   );
   const paged = useLocalPages(items, scope);
-  const author = !me.data?.student;
+  const author = !me.data?.student || announcers(me.data);
   return (
     <PortalShell
       title="الإعلانات"
