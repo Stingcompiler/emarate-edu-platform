@@ -115,6 +115,10 @@ def test_announcement_scopes_and_feed(api, classroom, make_user, it_dept, ba_dep
     news = api(site).post(A, public, format="json").data
     api(site).post(f"{A}/{news['public_id']}/publish")
     assert [a["title"] for a in api().get("/api/public/announcements").data] == ["بدء التسجيل"]
+    # Nobody is named on the public site without their consent (docs/03 §3.8).
+    public_row = api().get("/api/public/announcements").data[0]
+    assert not {"author", "mine", "deletion_pending"} & set(public_row)
+    assert api(site).get(f"{A}/{news['public_id']}").data["author"] == site.full_name_ar
     Announcement.objects.filter(public_id=news["public_id"]).update(
         expires_at=timezone.now() - timedelta(minutes=1)
     )

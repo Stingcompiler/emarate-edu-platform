@@ -84,9 +84,11 @@ export function TakeExam() {
     // Never an endless «loading» (review 2026-09-29, P5): say why and offer a retry.
     const status = query.error instanceof ApiError ? query.error.status : 0;
     const text =
-      status === 404 || status === 403
-        ? "هذه المحاولة ليست لك أو لم تعد موجودة."
-        : "تعذّر تحميل الاختبار. إجاباتك المحفوظة على هذا الجهاز لم تُفقد.";
+      status === 403
+        ? "هذه المحاولة مغلقة أمامك الآن. راجع أستاذ المادة أو شؤون الطلاب."
+        : status === 404
+          ? "هذه المحاولة ليست لك أو لم تعد موجودة."
+          : "تعذّر تحميل الاختبار. إجاباتك المحفوظة على هذا الجهاز لم تُفقد.";
     return (
       <div role="alert" className="grid min-h-dvh place-items-center bg-bg-subtle p-6 text-center">
         <div className="max-w-sm space-y-4">

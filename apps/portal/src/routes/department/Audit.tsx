@@ -16,6 +16,7 @@ import { Pager } from "../../components/Pager";
 const ACTIONS: Record<string, string> = {
   "offering.instructor_add": "عيّن مدرّسًا",
   "offering.instructor_remove": "أزال مدرّسًا",
+  "offering.ta_grading": "غيّر تفويض المعيد بالتصحيح",
   "offering.create": "أنشأ شعبة مادة",
   "offering.update": "عدّل شعبة مادة",
   "course.create": "أنشأ مادة",

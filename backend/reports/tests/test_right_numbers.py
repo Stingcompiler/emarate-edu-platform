@@ -141,6 +141,16 @@ def test_late_inquiries_are_those_waiting_for_the_registrars_department(
     # A department's report stays about that department.
     assert late(Role.DEPARTMENT_MANAGER) == 1
 
+    # A registrar of two departments: the head of one is not told about the other.
+    def places(role):
+        rows = api(users[role]).get(f"{V}/reports/admissions").data["registrars"]
+        return next(r["departments"] for r in rows if r["name"] == registrar.full_name_ar)
+
+    assert places(Role.HEAD_REGISTRAR) == sorted([it_dept.code, ba_dept.code])
+    for role in (Role.DEPARTMENT_MANAGER, Role.PROGRAM_MANAGER):
+        assert places(role) == [it_dept.code]
+        assert late(role) == 1
+
 
 def test_acknowledgements_are_counted_like_the_report(
     api, users, classroom, make_user, make_student, it_program

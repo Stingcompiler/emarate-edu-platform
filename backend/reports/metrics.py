@@ -656,9 +656,13 @@ def admissions_report(
     )
     depts: dict[int, list[str]] = defaultdict(list)
     places: dict[int, set[int]] = defaultdict(set)
-    for user_id, place, code in RoleAssignment.objects.filter(
+    # … nor the other departments one of its own registrars serves.
+    served = RoleAssignment.objects.filter(
         role=Role.REGISTRAR, user_id__in=registrar_ids, department__isnull=False
-    ).values_list("user_id", "department_id", "department__code"):
+    )
+    if department_id is not None:
+        served = served.filter(department_id=department_id)
+    for user_id, place, code in served.values_list("user_id", "department_id", "department__code"):
         depts[user_id].append(code)
         places[user_id].add(place)
     # Nobody is given an inquiry by name: it waits for the registrars of its department, so each

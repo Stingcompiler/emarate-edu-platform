@@ -256,6 +256,7 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     def retrieve(self, request, *args, **kwargs):
         attempt = self.get_object()
         if attempt.student_record.user_id == request.user.pk:
+            services.require_readable(attempt)
             return Response(AttemptSerializer(attempt).data)
         return Response(AttemptSummarySerializer(attempt).data)
 

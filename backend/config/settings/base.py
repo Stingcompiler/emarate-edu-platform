@@ -247,6 +247,7 @@ SPECTACULAR_SETTINGS = {
         "RecordDeletionJobStateEnum": ["queued", "running", "done", "failed"],
         "RecordDeletionKindEnum": ["student", "course", "program", "department"],
         "RecordDeletionRequestKindEnum": ["student", "course", "program"],
+        "AnnouncementScopeEnum": "content.models.Announcement.Scope",
         "RoleEnum": "accounts.rbac.Role",
         "ReportKindEnum": "reports.models.ReportSnapshot.Kind",
         "TeacherStatusEnum": ["below", "warn", "ok", "none"],

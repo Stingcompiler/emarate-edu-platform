@@ -13,6 +13,7 @@ from accounts import rbac
 from audit.services import RequestMeta, record
 from core.permissions import capability
 from core.viewsets import ScopedModelViewSet
+from learning.access import for_offering
 from organization.models import Department
 from students.models import StudentRecord
 
@@ -41,6 +42,7 @@ from .serializers import (
     MembershipSerializer,
     MyCourseSerializer,
     OfferingSerializer,
+    TaGradingSerializer,
     TermSerializer,
 )
 
@@ -169,7 +171,25 @@ class OfferingViewSet(ScopedModelViewSet):
         services.remove_instructor(RequestMeta.from_request(request), instructor)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @extend_schema(request=TaGradingSerializer, responses=TaGradingSerializer)
+    @action(detail=True, methods=["post"], url_path="ta-grading")
+    def ta_grading(self, request, pk=None):
+        """The course's teacher lets its TAs grade, or stops them (docs/03 §1)."""
+        # Not the department's list: a teacher holds no «courses.view». Someone with nothing
+        # to do with the course is not told that it exists.
+        offering = get_object_or_404(CourseOffering.objects.select_related("course"), pk=pk)
+        if not for_offering(request.user, offering).any:
+            raise Http404
+        data = TaGradingSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        offering = services.set_ta_grading(
+            RequestMeta.from_request(request), offering, data.validated_data["ta_can_grade"]
+        )
+        return Response(TaGradingSerializer(offering).data)
+
     def get_permissions(self):
+        if self.action == "ta_grading":
+            return [IsAuthenticated()]  # the course's teacher, too: the service decides
         # Instructor removal is a delete (supervisors cannot); adding is a write.
         if self.action == "remove_instructor":
             return [IsAuthenticated(), capability("courses.view", "courses.unassign")()]
@@ -397,7 +417,7 @@ class MyCoursesView(APIView):
             for row in rbac.teaching(request.user).filter(offering__term=term)
         }
         for offering in base.filter(pk__in=teaching):
-            offering.my_role = teaching[offering.pk]
+            offering.my_role = self._staff_role(request.user, offering, teaching[offering.pk])
             courses.append(offering)
         if request.query_params.get("managed") in ("1", "true"):
             # Course pickers (new exam, live session, announcement): add every course of
@@ -410,6 +430,17 @@ class MyCoursesView(APIView):
                 offering.my_role = "manager"
                 courses.append(offering)
         return Response(MyCourseSerializer(courses, many=True).data)
+
+    @staticmethod
+    def _staff_role(user, offering, role: str | None) -> str | None:
+        """The strongest of what the caller is in the course: a department's manager who is also
+        its TA acts as its manager (docs/03 §2: rights add up)."""
+        course = offering.course
+        if role != "teacher" and rbac.can(
+            user, "learning.manage", course.department_id, course.program_id
+        ):
+            return "manager"
+        return role
 
     def _one(self, request, offering_id: str):
         try:
@@ -427,8 +458,7 @@ class MyCoursesView(APIView):
         user = request.user
         role = rbac.teaching(user).filter(offering=offering).values_list("role", flat=True).first()
         department, program = offering.course.department_id, offering.course.program_id
-        if role is None and rbac.can(user, "learning.manage", department, program):
-            role = "manager"
+        role = self._staff_role(user, offering, role)
         if (
             role is None
             and Enrollment.objects.filter(

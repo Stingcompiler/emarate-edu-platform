@@ -20,9 +20,7 @@ import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { type QType, TYPE_LABEL } from "../../lib/exam";
 import { count, N } from "../../lib/format";
-import { useMe } from "../../lib/auth";
 import { useCourse } from "../../lib/learning";
-import { can } from "../../lib/nav";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
 
@@ -44,7 +42,6 @@ export function ExamEditor() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const creating = !id;
-  const me = useMe();
   const courses = useQuery({
     // Courses taught plus, for a department manager/supervisor, the department's courses.
     queryKey: ["me", "courses", "managed"],
@@ -156,7 +153,7 @@ export function ExamEditor() {
   const editable = creating || e?.status === "draft" || e?.status === "published";
   // Publishing is the teacher's or the department's; once published, so are the settings, and
   // the course's TA keeps the name only (docs/03 §3.9). The server refuses the rest.
-  const assists = !creating && !can(me.data, "learning.manage") && course.data?.my_role === "ta";
+  const assists = !creating && course.data?.my_role === "ta";
   const settable = editable && !(assists && e?.status === "published");
   const total = (questions.data ?? []).reduce((sum, q) => sum + Number(q.marks ?? 0), 0);
 

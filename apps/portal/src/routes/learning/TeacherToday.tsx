@@ -196,7 +196,7 @@ export function TeacherToday() {
           <SectionLabel>إجراءات سريعة</SectionLabel>
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-center text-xs">
             {[
-              ...(teaching.some((c) => c.my_role === "teacher" || c.ta_can_notify)
+              ...(teaching.some((c) => c.my_role !== "ta" || c.ta_can_notify)
                 ? [{ to: "/announcements/new", label: "إعلان", icon: Megaphone }]
                 : []),
               { to: "/live/new", label: "جلسة بث", icon: Radio },

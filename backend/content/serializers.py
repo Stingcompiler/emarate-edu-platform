@@ -272,6 +272,21 @@ class AnnouncementSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class PublicAnnouncementSerializer(AnnouncementSerializer):
+    """What anyone reads without signing in: nobody is named on the public site without their
+    consent (docs/03 §3.8), so not the author, nor what concerns the reader's own account."""
+
+    author = mine = deletion_pending = None
+
+    class Meta(AnnouncementSerializer.Meta):
+        fields = [
+            f
+            for f in AnnouncementSerializer.Meta.fields
+            if f not in ("author", "mine", "deletion_pending")
+        ]
+        read_only_fields = fields
+
+
 class NewsSerializer(serializers.ModelSerializer):
     cover = CoverField()
     cover_url = serializers.SerializerMethodField()
