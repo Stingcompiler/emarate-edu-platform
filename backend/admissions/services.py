@@ -657,6 +657,21 @@ def submit(contact, application: Application) -> Application:
         return _submit(_locked(application))
 
 
+def _registrars(application: Application):
+    """Who hears of an application nobody has taken: its department's registrars."""
+    User = get_user_model()
+    handlers = User.objects.filter(
+        is_active=True,
+        role_assignments__role=Role.REGISTRAR,
+        role_assignments__department=application.department_id,
+    ).distinct()
+    # A department with no registrar: the head registrar hears of it when the switch is on
+    # (docs/03 §2 applications_fallback_to_head_registrar; it was always on before).
+    if not handlers.exists() and SystemSettings.load().applications_fallback_to_head_registrar:
+        handlers = User.objects.filter(is_active=True, role_assignments__role=Role.HEAD_REGISTRAR)
+    return handlers
+
+
 def _submit(application: Application) -> Application:
     if application.status not in OPEN_FOR_APPLICANT:
         return application
@@ -691,20 +706,8 @@ def _submit(application: Application) -> Application:
             new={"status": target},
             department_id=application.department_id,
         )
-        User = get_user_model()
-        handlers = User.objects.filter(
-            is_active=True,
-            role_assignments__role=Role.REGISTRAR,
-            role_assignments__department=application.department_id,
-        ).distinct()
-        # A department with no registrar: the head registrar hears of it when the switch is on
-        # (docs/03 §2 applications_fallback_to_head_registrar; it was always on before).
-        if not handlers.exists() and SystemSettings.load().applications_fallback_to_head_registrar:
-            handlers = User.objects.filter(
-                is_active=True, role_assignments__role=Role.HEAD_REGISTRAR
-            )
         notify(
-            handlers,
+            _registrars(application),
             category=Category.COLLEGE,
             title=(
                 f"طلب تقديم {'جديد' if source == S.DRAFT else 'استُكمل'}: "
@@ -738,13 +741,13 @@ def applicant_message(contact, application: Application, body: str) -> Applicati
     message = ApplicationMessage.objects.create(
         application=application, channel=ApplicationMessage.Channel.PORTAL, body=body
     )
-    if application.assigned_registrar_id:
-        notify(
-            [application.assigned_registrar],
-            category=Category.COLLEGE,
-            title=f"رد من المتقدم {application.full_name}",
-            action_url=f"/applications/{application.public_id}",
-        )
+    own = application.assigned_registrar
+    notify(
+        [own] if own is not None and own.is_active else _registrars(application),
+        category=Category.COLLEGE,
+        title=f"رد من المتقدم {application.full_name}",
+        action_url=f"/applications/{application.public_id}",
+    )
     return message
 
 

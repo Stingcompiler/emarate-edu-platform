@@ -123,6 +123,7 @@ const ACTIONS: Record<string, string> = {
   "admissions.template_version": "أصدر نسخة من نموذج تقديم",
   "admissions.template_publish": "نشر نموذج تقديم",
   "inquiry.submit": "أرسل استفسارًا",
+  "inquiry.visitor_reply": "ردّ الزائر على استفساره",
   "inquiry.assign": "أسند استفسارًا",
   "inquiry.reroute": "حوّل استفسارًا",
   "inquiry.status": "غيّر حالة استفسار",

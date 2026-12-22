@@ -2012,3 +2012,7 @@ msgstr "لا يمكنك تبديل فصلك الدراسي الآن. راجع ق
 #: accounts/authentication.py
 msgid "Change your temporary password first."
 msgstr "غيّر كلمة المرور المؤقتة أولًا."
+
+#: student_affairs/services.py
+msgid "Record the decision first."
+msgstr "سجّل القرار أولًا."

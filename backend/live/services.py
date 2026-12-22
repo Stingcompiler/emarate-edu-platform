@@ -15,11 +15,12 @@ from accounts import rbac
 from audit.services import RequestMeta, record
 from learning import access
 from notifications.models import Category
-from notifications.services import claim_reminder, notify_audience
+from notifications.services import claim_reminder, moved, notify_audience, renew_reminder
 from students.models import StudentRecord
 
 from .models import LiveSession
 
+REMIND_BEFORE = timedelta(minutes=30)
 JOIN_EARLY = timedelta(minutes=15)  # the link opens 15 minutes before the start
 
 
@@ -74,22 +75,41 @@ def save(
                 new={"starts_at": session.starts_at.isoformat()},
                 department_id=session.department_id,
             )
-            opens = timezone.localtime(session.starts_at).strftime("%Y-%m-%d %H:%M")
             notify_audience(
                 _audience(session),
                 category=Category.COURSE,
                 title=f"جلسة بث: {session.title}",
-                body=f"{opens}",
+                body=_starts(session),
                 action_url="/live",
             )
             return session
+        before = session.starts_at
         for field, value in data.items():
             setattr(session, field, value)
         if join_url:
             session.join_url = join_url
+        rescheduled = moved(before, session.starts_at)
+        if rescheduled:
+            renew_reminder(session, session.starts_at, REMIND_BEFORE)
         session.save()
         record(meta, "live.update", session, department_id=session.department_id)
+        if (
+            rescheduled
+            and session.status != LiveSession.Status.CANCELLED
+            and session.starts_at > timezone.now()
+        ):
+            notify_audience(
+                _audience(session),
+                category=Category.COURSE,
+                title=f"تغيّر موعد جلسة: {session.title}",
+                body=f"الموعد الجديد {_starts(session)}",
+                action_url="/live",
+            )
     return session
+
+
+def _starts(session: LiveSession) -> str:
+    return timezone.localtime(session.starts_at).strftime("%Y-%m-%d %H:%M")
 
 
 def _audience(session: LiveSession) -> dict:
@@ -152,7 +172,7 @@ def remind_upcoming() -> int:
         status=LiveSession.Status.SCHEDULED,
         reminder_sent_at__isnull=True,
         starts_at__gt=now,
-        starts_at__lte=now + timedelta(minutes=30),
+        starts_at__lte=now + REMIND_BEFORE,
     )
     count = 0
     for session in soon:

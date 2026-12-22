@@ -20,7 +20,7 @@ from core.errors import Conflict, Invalid
 from learning.access import for_offering
 from learning.services import require
 from notifications.models import Category
-from notifications.services import notify_audience
+from notifications.services import moved, notify_audience, renew_reminder
 from students.models import StudentRecord
 
 from .models import Choice, Exam, ExamAttempt, Question, StudentAnswer
@@ -30,6 +30,8 @@ A = ExamAttempt.Status
 OPEN_STATES = (A.IN_PROGRESS,)
 DONE_STATES = (A.SUBMITTED, A.AUTO_SUBMITTED)
 
+
+REMIND_BEFORE = timedelta(hours=1)  # exams.tasks.remind_exams_starting
 
 log = logging.getLogger(__name__)
 
@@ -73,11 +75,30 @@ def save_exam(meta: RequestMeta, exam: Exam | None, **data) -> Exam:
             raise PermissionDenied(
                 gettext("The exam is published; its teacher changes its settings.")
             )
-        old = snapshot(exam)
+        old, opens, closes = snapshot(exam), exam.opens_at, exam.closes_at
         for field, value in data.items():
             setattr(exam, field, value)
+        opening_moved = moved(opens, exam.opens_at)
+        if opening_moved:
+            renew_reminder(exam, exam.opens_at, REMIND_BEFORE)
         exam.save()
         record(meta, "exam.update", exam, old=old, new=snapshot(exam), department_id=_dept(exam))
+        if (
+            exam.status == Exam.Status.PUBLISHED
+            and (opening_moved or moved(closes, exam.closes_at))
+            and exam.closes_at > timezone.now()
+        ):
+            window = " إلى ".join(
+                timezone.localtime(at).strftime("%Y-%m-%d %H:%M")
+                for at in (exam.opens_at, exam.closes_at)
+            )
+            notify_audience(
+                {"type": "offering", "ids": [exam.offering_id]},
+                category=Category.COURSE,
+                title=f"تغيّر موعد اختبار: {exam.title}",
+                body=f"{exam.offering.course.name_ar} · من {window}",
+                action_url=f"/exams/{exam.public_id}",
+            )
     return exam
 
 
