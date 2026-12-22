@@ -8,7 +8,6 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -22,6 +21,7 @@ from contacts import visitor
 from contacts.visitor import IsVisitor, VisitorAuthentication
 from core.permissions import capability
 from inquiries.models import Inquiry, InquiryMessage
+from inquiries.services import visitor_reply
 from inquiries.views import ContactThrottle
 
 from . import services
@@ -665,12 +665,5 @@ class VisitorInquiryReplyView(_Visitor):
         data = ApplicantBodySerializer(data=request.data)
         data.is_valid(raise_exception=True)
         inquiry = get_object_or_404(Inquiry, public_id=public_id, contact=request.contact)
-        if inquiry.status == Inquiry.Status.CLOSED:
-            raise PermissionDenied(gettext("This inquiry is closed."))
-        InquiryMessage.objects.create(
-            inquiry=inquiry, channel=InquiryMessage.Channel.PORTAL, body=data.validated_data["body"]
-        )
-        if inquiry.status == Inquiry.Status.WAITING_FOR_USER:
-            inquiry.status = Inquiry.Status.IN_PROGRESS
-            inquiry.save(update_fields=["status", "updated_at"])
+        visitor_reply(inquiry, data.validated_data["body"])
         return Response(status=status.HTTP_201_CREATED)

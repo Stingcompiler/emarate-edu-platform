@@ -177,6 +177,18 @@ def claim_reminder(model, pk: int, now) -> bool:
     )
 
 
+def moved(before, after) -> bool:
+    """Whether a date changed as people read it: a form sends minutes back, not seconds."""
+    return before.replace(second=0, microsecond=0) != after.replace(second=0, microsecond=0)
+
+
+def renew_reminder(item, moment, window: timedelta) -> None:
+    """The date the reminder was about has moved: one is due for the new date, unless that is
+    already so near that the notice of the change says it all. The caller saves ``item``."""
+    if moment > timezone.now() + window:
+        item.reminder_sent_at = None
+
+
 def preferences_for(user_ids, category: str) -> dict[int, NotificationPreference]:
     return {
         p.user_id: p

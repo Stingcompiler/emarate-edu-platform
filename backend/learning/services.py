@@ -18,6 +18,7 @@ from files import trash
 from files.models import Purpose, StoredFile, VideoAsset
 from files.validation import extension_of
 from notifications import events
+from notifications.services import moved, renew_reminder
 from students.models import StudentRecord
 
 from . import access
@@ -335,11 +336,16 @@ def update_assignment(
     meta: RequestMeta, assignment: Assignment, link_fields=None, **data
 ) -> Assignment:
     require(meta.actor, assignment.offering, "edit")
-    old = snapshot(assignment)
+    old, due = snapshot(assignment), assignment.due_at
     with transaction.atomic():
         for field, value in data.items():
             setattr(assignment, field, value)
+        rescheduled = moved(due, assignment.due_at)
+        if rescheduled:
+            renew_reminder(assignment, assignment.due_at, events.DUE_SOON)
         assignment.save()
+        if rescheduled and assignment.status == Assignment.Status.PUBLISHED:
+            events.assignment_rescheduled(assignment)
         _link_fields(assignment, link_fields)
         record(
             meta,

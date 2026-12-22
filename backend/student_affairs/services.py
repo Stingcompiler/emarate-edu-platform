@@ -14,6 +14,7 @@ from accounts.rbac import Role
 from audit.services import RequestMeta, record, snapshot
 from core.errors import Conflict
 from files.models import Purpose, StoredFile
+from notifications import events
 from notifications.models import Category
 from notifications.services import notify, notify_audience
 from students.models import StudentRecord
@@ -176,7 +177,28 @@ def open_case(
         record(
             meta, "case.open", case, new={"kind": kind}, department_id=student_record.department_id
         )
+        _tell_heads(meta, case, "حالة غش لطالب لديكم")
     return case
+
+
+def _tell_heads(meta: RequestMeta, case: StudentCase, title: str) -> None:
+    """A cheating case concerns the student's department (docs/03 §3.14); the other kinds stay
+    with student affairs."""
+    if case.kind == StudentCase.Kind.EXAM_MISCONDUCT:
+        url = f"/cases/{case.public_id}"
+        events.student_matter(case.student_record, title, url, by=meta.actor)
+
+
+def _tell_student(case: StudentCase, title: str) -> None:
+    if case.student_record.user_id:
+        notify(
+            [case.student_record.user],
+            category=Category.ACCOUNT,
+            title=title,
+            body=case.title,
+            action_url="/me/status",
+            channels=["inapp", "push", "email"],
+        )
 
 
 def add_note(meta: RequestMeta, case: StudentCase, note: str) -> StudentCase:
@@ -206,6 +228,8 @@ def decide(
         raise ValidationError({"effective_to": [gettext("Must be after the start date.")]})
     with transaction.atomic():
         old = snapshot(case)
+        terms = (decision, sanction, effective_from, effective_to)
+        changed = terms != (case.decision, case.sanction, case.effective_from, case.effective_to)
         case.decision, case.sanction = decision, sanction
         case.effective_from, case.effective_to = effective_from, effective_to
         case.status = StudentCase.Status.DECIDED
@@ -219,6 +243,11 @@ def decide(
             new=snapshot(case),
             department_id=case.student_record.department_id,
         )
+        if changed:
+            _tell_heads(meta, case, "قرار في حالة غش لطالب لديكم")
+            # A published case is published once: the student already reads the new decision.
+            if case.published_to_student:
+                _tell_student(case, "تغيّر قرار شؤون الطلاب في حالتك")
     return case
 
 
@@ -226,20 +255,14 @@ def publish_case(meta: RequestMeta, case: StudentCase) -> StudentCase:
     _require(meta.actor, "cases.manage")
     if case.published_to_student:
         raise Conflict(gettext("Already visible to the student."), code="published")
+    if not case.decision.strip():
+        raise Conflict(gettext("Record the decision first."), code="undecided")
     with transaction.atomic():
         case.published_to_student = True
         case.save(update_fields=["published_to_student", "updated_at"])
         _event(case, StudentCaseEvent.Kind.PUBLISHED, meta.actor)
         record(meta, "case.publish", case, department_id=case.student_record.department_id)
-        if case.student_record.user_id:
-            notify(
-                [case.student_record.user],
-                category=Category.ACCOUNT,
-                title="قرار من شؤون الطلاب",
-                body=case.title,
-                action_url="/me/status",
-                channels=["inapp", "push", "email"],
-            )
+        _tell_student(case, "قرار من شؤون الطلاب")
     return case
 
 
@@ -370,5 +393,12 @@ def set_student_status(
             old={"status": old},
             new={"status": status, "reason": reason},
             department_id=student.department_id,
+        )
+        suspended = status == StudentRecord.Status.SUSPENDED
+        events.student_matter(
+            student,
+            "أُوقف طالب لديكم" if suspended else "رُفع إيقاف طالب لديكم",
+            f"/students/{student.public_id}",
+            by=meta.actor,
         )
     return student

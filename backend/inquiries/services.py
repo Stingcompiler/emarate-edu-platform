@@ -198,6 +198,36 @@ def reply(
     return message
 
 
+def visitor_reply(inquiry: Inquiry, body: str) -> InquiryMessage:
+    """The visitor writes again: the inquiry is open work once more — «resolved» was the
+    college's word, not theirs — and whoever handles it hears of it."""
+    with transaction.atomic():
+        inquiry = Inquiry.objects.select_for_update().get(pk=inquiry.pk)
+        if inquiry.status == Inquiry.Status.CLOSED:
+            raise PermissionDenied(gettext("This inquiry is closed."))
+        message = InquiryMessage.objects.create(
+            inquiry=inquiry, channel=InquiryMessage.Channel.PORTAL, body=body
+        )
+        if inquiry.status in (Inquiry.Status.WAITING_FOR_USER, Inquiry.Status.RESOLVED):
+            _set_status(SYSTEM, inquiry, Inquiry.Status.IN_PROGRESS)
+            inquiry.resolved_at = None
+            inquiry.save(update_fields=["status", "resolved_at", "updated_at"])
+        record(SYSTEM, "inquiry.visitor_reply", inquiry, department_id=inquiry.department_id)
+        own = inquiry.assigned_to
+        notify(
+            [own]
+            if own is not None and own.is_active
+            else get_user_model()
+            .objects.filter(handlers_q(inquiry.type, inquiry.department_id), is_active=True)
+            .distinct(),
+            category=Category.COLLEGE,
+            title=f"رد من الزائر: {inquiry.subject}",
+            body=inquiry.contact.name,
+            action_url=f"/inquiries/{inquiry.public_id}",
+        )
+    return message
+
+
 def whatsapp(meta: RequestMeta, inquiry: Inquiry, *, body: str) -> str:
     """A wa.me link to the visitor's normalized number, logged as a message."""
     _require(meta.actor, inquiry)

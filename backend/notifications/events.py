@@ -14,6 +14,8 @@ from django.utils import timezone
 from .models import Category
 from .services import claim_reminder, notify, notify_audience
 
+DUE_SOON = timedelta(hours=24)  # the assignment reminder goes out this long before
+
 
 def _num(value) -> str:
     """9.00 → 9, 8.50 → 8.5 (marks are stored with two decimals)."""
@@ -40,6 +42,19 @@ def assignment_published(assignment) -> None:
         category=Category.COURSE,
         title=f"واجب جديد: {assignment.title}",
         body=f"{offering.course.name_ar} · التسليم حتى {due}",
+        action_url=f"/assignments/{assignment.public_id}",
+    )
+
+
+def assignment_rescheduled(assignment) -> None:
+    if assignment.due_at <= timezone.now():
+        return
+    due = timezone.localtime(assignment.due_at).strftime("%Y-%m-%d %H:%M")
+    notify_audience(
+        {"type": "offering", "ids": [assignment.offering_id]},
+        category=Category.COURSE,
+        title=f"تغيّر موعد تسليم: {assignment.title}",
+        body=f"{assignment.offering.course.name_ar} · التسليم حتى {due}",
         action_url=f"/assignments/{assignment.public_id}",
     )
 
@@ -103,6 +118,45 @@ def registration_pending(request) -> None:
         ),
         body=f"{student.full_name_ar} · {student.university_number}",
         action_url="/department/approvals",
+    )
+
+
+def _heads(student):
+    """Who leads the student's studies: the manager of their department and the head of their
+    programme (a department led by programme heads alone has no manager; R109)."""
+    from django.db.models import Q
+
+    from accounts.rbac import Role
+
+    return (
+        get_user_model()
+        .objects.filter(
+            Q(
+                role_assignments__role=Role.DEPARTMENT_MANAGER,
+                role_assignments__department=student.department_id,
+            )
+            | Q(
+                role_assignments__role=Role.PROGRAM_MANAGER,
+                role_assignments__program=student.program_id,
+            ),
+            is_active=True,
+        )
+        .distinct()
+    )
+
+
+def student_matter(student, title: str, action_url: str, *, by=None) -> None:
+    """The heads hear of a cheating case or a suspension of their student (docs/03 §3.14), in
+    the portal only: the student's name does not leave it by email or to a phone's lock screen.
+    Never the student's own matter to the student, nor to the one who did it."""
+    skip = {student.user_id, getattr(by, "pk", None)}
+    notify(
+        [user for user in _heads(student) if user.pk not in skip],
+        category=Category.COLLEGE,
+        title=title,
+        body=f"{student.full_name_ar} · {student.university_number}",
+        action_url=action_url,
+        channels=["inapp"],
     )
 
 
@@ -216,7 +270,7 @@ def remind_due_assignments() -> int:
         status=Assignment.Status.PUBLISHED,
         reminder_sent_at__isnull=True,
         due_at__gt=now,
-        due_at__lte=now + timedelta(hours=24),
+        due_at__lte=now + DUE_SOON,
     ).select_related("offering__course")
     count = 0
     User = get_user_model()
