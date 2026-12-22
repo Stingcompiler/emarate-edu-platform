@@ -22,7 +22,7 @@ import {
   splitCode,
 } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { homeBack, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { num } from "../../lib/reports";
@@ -198,7 +198,7 @@ export function Offerings() {
     <PortalShell
       title={`المواد والتعيينات · ${num(all.length)}`}
       subtitle={`${department?.name_ar ?? ""}${term.data ? ` · ${term.data.name_ar}` : ""}`}
-      back={{ label: "لوحة القسم", to: "/department" }}
+      back={homeBack(me.data)}
     >
       <DepartmentSwitch />
       {deletingCourse != null && (

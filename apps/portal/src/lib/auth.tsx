@@ -29,6 +29,21 @@ export function hasRole(me: Me | null | undefined, ...roles: string[]): boolean 
   return !!me?.roles.some((r) => roles.includes(r.role));
 }
 
+/** Reads the department's pages narrowed to a programme: its head or supervisor, holding no
+ *  department role and no college-wide one, which reads whole departments there. */
+export function programmeOnly(me: Me | null | undefined, capability = "courses.view"): boolean {
+  return (
+    hasRole(me, "program_manager", "program_supervisor") &&
+    !hasRole(me, "department_manager", "department_supervisor") &&
+    !me?.capabilities?.[capability]?.everything
+  );
+}
+
+/** The way back from a department page to its home, by what the reader runs. */
+export function homeBack(me: Me | null | undefined) {
+  return { label: programmeOnly(me) ? "لوحة البرنامج" : "لوحة القسم", to: "/department" };
+}
+
 /** A student who also works here (a TA, an HR employee…): their pages hold both. */
 export function studiesAndWorks(me: Me | null | undefined): boolean {
   return !!me?.student && me.roles.some((r) => r.role !== "student");

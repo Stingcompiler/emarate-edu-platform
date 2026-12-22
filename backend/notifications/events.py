@@ -306,6 +306,8 @@ def remind_due_assignments() -> int:
         submitted = Submission.objects.filter(assignment=assignment).values("student_record_id")
         students = User.objects.filter(
             is_active=True,
+            # A suspended, withdrawn or graduated student cannot open it (review 2026-12-23).
+            student_record__status="active",
             student_record__enrollments__offering=assignment.offering,
             student_record__enrollments__status="active",
         ).exclude(student_record__in=submitted)

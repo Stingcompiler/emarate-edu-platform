@@ -7,7 +7,7 @@ import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, CodeTile, SectionLabel, Summary, splitCode } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
 import { ROUTE_ACCESS } from "../../lib/access";
-import { hasRole, useMe } from "../../lib/auth";
+import { hasRole, programmeOnly, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { days, initials, num } from "../../lib/reports";
@@ -60,11 +60,7 @@ export function DepartmentDashboard() {
   // A programme's head or supervisor reads the same page about their programme (owner,
   // 2026-11-13): the server counts the programme only; pages still built by department alone
   // (results files, the audit log) are left out of the links for them.
-  const programme =
-    hasRole(me.data, "program_manager", "program_supervisor") &&
-    !hasRole(me.data, "department_manager", "department_supervisor") &&
-    // … and no college-wide role, which reads whole departments here.
-    !me.data?.capabilities?.["courses.view"]?.everything;
+  const programme = programmeOnly(me.data);
   const k = report.data?.kpis;
   // A draft is not open yet: the reports leave it out too, so both give one number.
   const list = (offerings.data ?? []).filter((o) => o.status !== "draft");

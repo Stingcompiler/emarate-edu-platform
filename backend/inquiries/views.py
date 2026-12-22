@@ -2,7 +2,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -83,10 +83,15 @@ class PublicInquiryStatusView(APIView):
         )
 
 
+class ReadsInquiries(BasePermission):
+    def has_permission(self, request, view):
+        return services.reads_inquiries(request.user)
+
+
 @extend_schema(tags=["inquiries"])
 class InquiryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = InquirySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, ReadsInquiries]
     lookup_field = "public_id"
     filterset_fields = ["status", "type", "department"]
     search_fields = [

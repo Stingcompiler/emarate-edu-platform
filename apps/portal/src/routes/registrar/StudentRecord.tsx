@@ -25,9 +25,19 @@ import { STUDENT_STATUS } from "./StudentRecords";
 import { count, N, levelSemester, ltr } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 
-type Finished = "graduated" | "withdrawn" | "active";
+type Change = "suspended" | "reinstated" | "graduated" | "withdrawn" | "active";
 
-const FINISH: Record<Finished, { button: string; body: string; done: string }> = {
+const CHANGE: Record<Change, { button: string; body: string; done: string }> = {
+  suspended: {
+    button: "إيقاف الطالب",
+    body: "تُغلق مواد الطالب واختباراته وجلساته حتى يُرفع الإيقاف، وتبقى نتائجه وحسابه.",
+    done: "أُوقف الطالب",
+  },
+  reinstated: {
+    button: "رفع الإيقاف",
+    body: "يعود الطالب إلى «منتظم»، وتعود مواده واختباراته وجلساته متاحة له.",
+    done: "رُفع الإيقاف وعاد الطالب إلى «منتظم»",
+  },
   graduated: {
     button: "تسجيل التخرّج",
     body: "تُغلق مواد الطالب واختباراته وجلساته، وتبقى نتائجه وحسابه. ويمكنه التسجيل بالحساب نفسه في مرحلة جديدة.",
@@ -45,12 +55,21 @@ const FINISH: Record<Finished, { button: string; body: string; done: string }> =
   },
 };
 
-/** Graduated or withdrawn, with a reason, and back when recorded by mistake: the head
- *  registrar's (owner, 2026-12-23). Suspending stays with student affairs. */
-function Finish({ student }: { student: { public_id: string; status: string } }) {
+/** What the reader may change in the student's status, each with a reason. Suspending and
+ *  reinstating are student affairs'; graduated or withdrawn, and back when recorded by mistake,
+ *  the head registrar's (owner, 2026-12-23). */
+function StatusChange({
+  student,
+  suspends,
+  finishes,
+}: {
+  student: { public_id: string; status: string };
+  suspends: boolean;
+  finishes: boolean;
+}) {
   const client = useQueryClient();
   const toast = useToast();
-  const [asked, setAsked] = useState<Finished | null>(null);
+  const [asked, setAsked] = useState<Change | null>(null);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState("");
   const close = () => {
@@ -59,39 +78,58 @@ function Finish({ student }: { student: { public_id: string; status: string } })
     setProblem("");
   };
   const save = useMutation({
-    mutationFn: async (status: Finished) => {
-      const { data, error } = await api.POST("/api/v1/students/{public_id}/finish", {
-        params: { path: { public_id: student.public_id } },
-        body: { status, reason: reason.trim() },
-      });
+    mutationFn: async (change: Change) => {
+      const params = { path: { public_id: student.public_id } };
+      const said = reason.trim();
+      const { data, error } =
+        change === "suspended" || change === "reinstated"
+          ? await api.POST("/api/v1/students/{public_id}/status", {
+              params,
+              body: { status: change === "suspended" ? "suspended" : "active", reason: said },
+            })
+          : await api.POST("/api/v1/students/{public_id}/finish", {
+              params,
+              body: { status: change, reason: said },
+            });
       if (!data) throw error;
     },
-    onSuccess: (_, status) => {
+    onSuccess: (_, change) => {
       void client.invalidateQueries({ queryKey: ["student", student.public_id] });
       void client.invalidateQueries({ queryKey: ["students"] });
-      toast(FINISH[status].done);
+      toast(CHANGE[change].done);
       close();
     },
     onError: (error) => setProblem(problemMessage(error)),
   });
-  if (student.status === "suspended")
-    return (
-      <p className="px-1 text-xs text-text-muted">
-        الطالب موقوف: لا يُسجَّل تخرّجه أو انسحابه حتى ترفع شؤون الطلاب إيقافه.
-      </p>
-    );
-  const choices: Finished[] = student.status === "active" ? ["graduated", "withdrawn"] : ["active"];
+  const { status } = student;
+  const suspended = status === "suspended";
+  const choices: Change[] = [];
+  if (suspends && suspended) choices.push("reinstated");
+  if (suspends && status === "active") choices.push("suspended");
+  if (finishes && status === "active") choices.push("graduated", "withdrawn");
+  if (finishes && !suspended && status !== "active") choices.push("active");
   return (
-    <div className="flex flex-wrap gap-2">
-      {choices.map((k) => (
-        <Button key={k} size="sm" variant="secondary" onClick={() => setAsked(k)}>
-          {FINISH[k].button}
-        </Button>
-      ))}
+    <>
+      {choices.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {choices.map((k) => (
+            <Button key={k} size="sm" variant="secondary" onClick={() => setAsked(k)}>
+              {CHANGE[k].button}
+            </Button>
+          ))}
+        </div>
+      )}
+      {finishes && suspended && (
+        <p className="px-1 text-xs text-text-muted">
+          {suspends
+            ? "الطالب موقوف: ارفع إيقافه أولًا لتسجيل تخرّجه أو انسحابه."
+            : "الطالب موقوف: لا يُسجَّل تخرّجه أو انسحابه حتى ترفع شؤون الطلاب إيقافه."}
+        </p>
+      )}
       {asked && (
         <FormDialog
-          title={FINISH[asked].button}
-          submit={save.isPending ? "جارٍ الحفظ…" : FINISH[asked].button}
+          title={CHANGE[asked].button}
+          submit={save.isPending ? "جارٍ الحفظ…" : CHANGE[asked].button}
           busy={save.isPending}
           onSubmit={() => {
             if (!reason.trim()) return setProblem("اكتب السبب: يُحفظ في سجل العمليات.");
@@ -100,7 +138,7 @@ function Finish({ student }: { student: { public_id: string; status: string } })
           }}
           onClose={close}
         >
-          <p className="text-sm leading-6 text-text-muted">{FINISH[asked].body}</p>
+          <p className="text-sm leading-6 text-text-muted">{CHANGE[asked].body}</p>
           <Card>
             <Field
               label="السبب"
@@ -111,7 +149,7 @@ function Finish({ student }: { student: { public_id: string; status: string } })
           {problem && <Notice>{problem}</Notice>}
         </FormDialog>
       )}
-    </div>
+    </>
   );
 }
 
@@ -205,7 +243,11 @@ export function StudentRecord() {
                 label={STUDENT_STATUS[s.status] ?? s.status}
               />
             </Card>
-            {can(me.data, "students.finish") && <Finish student={s} />}
+            <StatusChange
+              student={s}
+              suspends={can(me.data, "students.status")}
+              finishes={can(me.data, "students.finish")}
+            />
             <SectionLabel>بيانات الاتصال</SectionLabel>
             <Card className="divide-y divide-border-soft text-sm">
               {[

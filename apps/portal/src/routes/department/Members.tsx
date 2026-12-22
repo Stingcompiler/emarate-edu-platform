@@ -16,7 +16,7 @@ import {
 } from "../../components/ui";
 import { isWide } from "../../lib/media";
 import { api, ok, everyPage } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { homeBack, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { TeacherStatus, days, initials, num } from "../../lib/reports";
@@ -91,7 +91,7 @@ export function Members() {
     <PortalShell
       title={`الأساتذة والمعيدون · ${num(all.length)}`}
       subtitle={department?.name_ar}
-      back={{ label: "لوحة القسم", to: "/department" }}
+      back={homeBack(me.data)}
     >
       <DepartmentSwitch />
       <FilterBar>

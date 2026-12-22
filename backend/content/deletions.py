@@ -97,6 +97,14 @@ def _target(req: DeletionRequest):
     return model.objects.filter(pk=req.object_id).first()
 
 
+def decidable(user, requests):
+    """The requests waiting for ``user`` to decide: the rules of ``decide`` below."""
+    waiting = requests.filter(state=DeletionRequest.State.PENDING).exclude(requested_by=user)
+    if not rbac.can(user, "deletions.approve_records"):
+        waiting = waiting.exclude(kind__in=RECORD_KINDS)
+    return waiting
+
+
 def decide(meta: RequestMeta, req: DeletionRequest, *, approve: bool, note: str = "") -> None:
     from notifications.models import Category
     from notifications.services import notify

@@ -345,6 +345,20 @@ class NewsSerializer(serializers.ModelSerializer):
         return clean_html(value)
 
 
+class PublicNewsSerializer(NewsSerializer):
+    """What a visitor reads: the event a news item is about is named unless it is a draft
+    still (review 2026-12-23: a draft's title and id were in the answer)."""
+
+    class Meta(NewsSerializer.Meta):
+        read_only_fields = NewsSerializer.Meta.fields
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        if obj.event_id and obj.event.status == Event.EventStatus.DRAFT:
+            data["event"] = data["event_title"] = None
+        return data
+
+
 class EventSerializer(serializers.ModelSerializer):
     cover = CoverField()
     cover_url = serializers.SerializerMethodField()

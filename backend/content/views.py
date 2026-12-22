@@ -48,6 +48,7 @@ from .serializers import (
     NewsSerializer,
     PageSerializer,
     PublicAnnouncementSerializer,
+    PublicNewsSerializer,
     RecordDeletionRequestSerializer,
     RedirectSerializer,
     SiteSettingsSerializer,
@@ -453,19 +454,19 @@ class PublicPageView(_PublicRead):
 @PUBLIC_CACHE
 @extend_schema(tags=["public"])
 class PublicNewsList(_PublicRead):
-    @extend_schema(responses=NewsSerializer(many=True))
+    @extend_schema(responses=PublicNewsSerializer(many=True))
     def get(self, request):
-        return Response(
-            NewsSerializer(_published(News.objects.select_related("cover"))[:30], many=True).data
-        )
+        rows = _published(News.objects.select_related("cover", "event"))[:30]
+        return Response(PublicNewsSerializer(rows, many=True).data)
 
 
 @PUBLIC_CACHE
 @extend_schema(tags=["public"])
 class PublicNewsDetail(_PublicRead):
-    @extend_schema(responses=NewsSerializer)
+    @extend_schema(responses=PublicNewsSerializer)
     def get(self, request, slug):
-        return Response(NewsSerializer(get_object_or_404(_published(News.objects), slug=slug)).data)
+        rows = _published(News.objects.select_related("event"))
+        return Response(PublicNewsSerializer(get_object_or_404(rows, slug=slug)).data)
 
 
 @PUBLIC_CACHE
@@ -568,6 +569,24 @@ class DeletionRequestViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = DeletionRequestSerializer
     queryset = DeletionRequest.objects.select_related("requested_by", "decided_by")
     filterset_fields = ["state", "kind"]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "decidable", bool, description="Only those waiting for the caller's own decision."
+            )
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        if self.action == "list" and self.request.query_params.get("decidable") in ("1", "true"):
+            from . import deletions
+
+            queryset = deletions.decidable(self.request.user, queryset)
+        return queryset
 
     def get_permissions(self):
         # A head asks and follows their own requests; deciding is the approvers'.

@@ -16,7 +16,7 @@ import {
   splitCode,
 } from "../../components/ui";
 import { api, ok } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { homeBack, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { when, count, N } from "../../lib/format";
 import { lectureGoesWith, useLectures } from "../../lib/learning";
@@ -110,7 +110,7 @@ export function DepartmentLectures() {
     <PortalShell
       title={`المحاضرات · ${num(total.length)}`}
       subtitle={`${department?.name_ar ?? ""} · ${num(total.filter((l) => l.is_published).length)} منشورة`}
-      back={{ label: "لوحة القسم", to: "/department" }}
+      back={homeBack(me.data)}
     >
       <DepartmentSwitch />
       <div className="tile-tints mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">

@@ -144,6 +144,7 @@ CASES = frozenset(
     }
 )
 ONLY_STUDENT = frozenset({R.STUDENT})
+INQUIRY_READERS = frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER, R.HEAD_REGISTRAR, R.REGISTRAR})
 ADMISSIONS = frozenset(
     {
         R.PROGRAM_MANAGER,
@@ -338,14 +339,15 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
         EVERYONE - ONLY_STUDENT,
     ),
     # Live, content, inquiries
-    "live-session-list": ("/api/v1/live-sessions", EVERYONE, frozenset()),
-    "live-session-detail": ("/api/v1/live-sessions/{live}", LEARNING, OUTSIDERS),
+    "live-session-list": ("/api/v1/live-sessions", LEARNING, frozenset()),
+    "live-session-detail": ("/api/v1/live-sessions/{live}", LEARNING, SHUT),
     "announcement-list": ("/api/v1/announcements", EVERYONE, frozenset()),
-    "inquiry-list": ("/api/v1/inquiries", EVERYONE, frozenset()),
+    # Closed to whoever has no inquiries to read: 403, not an empty list (review 2026-12-23).
+    "inquiry-list": ("/api/v1/inquiries", INQUIRY_READERS, frozenset()),
     "inquiry-detail": (
         "/api/v1/inquiries/{inquiry}",
         frozenset({R.SYSTEM_ADMIN, R.SITE_MANAGER}),
-        EVERYONE - {R.SYSTEM_ADMIN, R.SITE_MANAGER},
+        frozenset({R.HEAD_REGISTRAR, R.REGISTRAR}),  # a general one is not theirs
     ),
     "page-list": (
         "/api/v1/content/pages",
@@ -408,11 +410,15 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     "case-detail": ("/api/v1/cases/{case}", CASES, frozenset()),
     "my-case-list": ("/api/v1/me/cases", EVERYONE, frozenset()),
     "my-case-detail": ("/api/v1/me/cases/{case}", ONLY_STUDENT, EVERYONE - ONLY_STUDENT),
-    "misconduct-report-list": ("/api/v1/misconduct-reports", EVERYONE, frozenset()),
+    "misconduct-report-list": (
+        "/api/v1/misconduct-reports",
+        CASES | {R.TEACHER, R.TA},
+        frozenset(),
+    ),
     "misconduct-report-detail": (
         "/api/v1/misconduct-reports/{report}",
         CASES | {R.TEACHER},
-        EVERYONE - CASES - {R.TEACHER},
+        frozenset({R.TA}),  # a TA reads their own reports, not another's
     ),
     "hr-notice-detail": (
         "/api/v1/hr-notices/{hr_notice}",

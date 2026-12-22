@@ -22,6 +22,7 @@ const CAPABILITY: Record<string, string> = {
   "courses.view": "عرض المواد",
   "courses.manage": "المواد والتعيينات",
   "courses.delete": "حذف المواد",
+  "programs.delete": "حذف برنامج",
   "courses.unassign": "إزالة تعيينات المواد",
   "membership.manage": "إضافة أعضاء القسم",
   "membership.remove": "إزالة أعضاء القسم",
@@ -33,6 +34,7 @@ const CAPABILITY: Record<string, string> = {
   "students.manage": "إضافة سجلات الطلاب وتعديلها",
   "students.delete": "حذف سجل طالب أُضيف خطأً",
   "students.status": "تغيير حالة الطالب",
+  "students.promote": "ترقية الطلاب إلى الفصل التالي",
   "students.finish": "تسجيل «متخرج» أو «منسحب»",
   "registration.approve": "اعتماد طلبات التسجيل",
   "enrollment.manage": "التسجيل في المواد",
@@ -62,11 +64,28 @@ const CAPABILITY: Record<string, string> = {
   "users.create": "إنشاء حساب موظف",
   "roles.grant": "منح الأدوار وسحبها",
   "deletions.approve": "الموافقة على طلبات الحذف",
+  "deletions.approve_records": "الموافقة على حذف الطلاب والمواد والبرامج",
+  "records.delete_all": "حذف سجل مع كل ما يتبعه",
+  "backups.download": "تنزيل نسخة احتياطية",
+  "backups.restore": "استعادة نسخة احتياطية",
   "staff_profiles.moderate": "حجب صورة أو مؤهل من «الكوادر»",
   "site_staff.manage": "كوادر الموقع: الإضافة والتصنيف",
 };
 const GROUPS: [string, string[]][] = [
-  ["النظام", ["settings", "structure", "users", "roles", "deletions", "audit"]],
+  [
+    "النظام",
+    [
+      "settings",
+      "structure",
+      "programs",
+      "users",
+      "roles",
+      "deletions",
+      "records",
+      "backups",
+      "audit",
+    ],
+  ],
   ["القسم والتدريس", ["courses", "membership", "learning"]],
   ["الطلاب والتسجيل", ["students", "registration", "enrollment"]],
   ["النتائج", ["results"]],
@@ -75,6 +94,13 @@ const GROUPS: [string, string[]][] = [
   ["التقارير والموارد البشرية", ["reports", "hr"]],
   ["الموقع", ["content", "news", "events", "site_staff", "staff_profiles"]],
 ];
+
+type Scoped = { department_scoped: boolean; program_scoped: boolean };
+/** Where a role holds what it holds: its programme, its department, or everywhere. */
+const scopeMark = (r: Scoped) =>
+  r.program_scoped ? "برنامجه" : r.department_scoped ? "قسمه" : "✓";
+const scopeName = (r: Scoped) =>
+  r.program_scoped ? "برنامج واحد (إلزامي)" : r.department_scoped ? "قسم واحد (إلزامي)" : "الكلية";
 
 /**
  * «الأدوار والصلاحيات» (review 2026-09-29 PR 7, board DesktopRolesMatrix): read-only — the
@@ -102,7 +128,7 @@ export function Roles() {
       ["الصلاحية", ...roles.map((r) => r.label)],
       caps.map((c) => [
         CAPABILITY[c.key] ?? c.key,
-        ...roles.map((r) => (c.roles.includes(r.key) ? (r.department_scoped ? "قسمه" : "✓") : "")),
+        ...roles.map((r) => (c.roles.includes(r.key) ? scopeMark(r) : "")),
       ]),
     );
   return (
@@ -135,7 +161,7 @@ export function Roles() {
                       {role.key}
                     </bdi>,
                   ],
-                  ["النطاق", role.department_scoped ? "قسم واحد (إلزامي)" : "الكلية"],
+                  ["النطاق", scopeName(role)],
                   ["المستخدمون", num(role.users)],
                   ["الصلاحيات", num(mine.length)],
                 ].map(([k, v]) => (
@@ -229,9 +255,9 @@ export function Roles() {
                           >
                             {has ? (
                               <span
-                                className={`inline-grid min-w-6 place-items-center rounded-sm px-1 py-0.5 font-bold ${r.department_scoped ? "bg-info-soft text-info-strong" : "bg-success-soft text-success-strong"}`}
+                                className={`inline-grid min-w-6 place-items-center rounded-sm px-1 py-0.5 font-bold ${scopeMark(r) !== "✓" ? "bg-info-soft text-info-strong" : "bg-success-soft text-success-strong"}`}
                               >
-                                {r.department_scoped ? "قسمه" : "✓"}
+                                {scopeMark(r)}
                               </span>
                             ) : (
                               <span className="text-control-off" aria-label="لا">
@@ -249,7 +275,8 @@ export function Roles() {
           </ScrollRegion>
         </Card>
         <p className="mt-2 hidden text-xs text-text-muted lg:block">
-          ✓ في كل الكلية · «قسمه» داخل قسمه فقط · — لا يملكها. اختر عمود دور لترى تفاصيله.
+          ✓ في كل الكلية · «قسمه» داخل قسمه فقط · «برنامجه» داخل برنامجه فقط · — لا يملكها. اختر
+          عمود دور لترى تفاصيله.
         </p>
       </WithSide>
     </PortalShell>

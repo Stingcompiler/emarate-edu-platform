@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from audit.services import RequestMeta
+from core.permissions import capability_or_participant
 
 from . import services
 from .models import LiveSession
@@ -22,7 +23,7 @@ class LiveSessionViewSet(
     """Live sessions the caller may see. The join link is never listed; ask /join."""
 
     serializer_class = LiveSessionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, capability_or_participant("learning.view")]
     lookup_field = "public_id"
     filterset_fields = ["offering", "status", "scope"]
     http_method_names = ["get", "post", "patch", "head", "options"]

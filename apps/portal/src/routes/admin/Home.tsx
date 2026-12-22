@@ -22,6 +22,7 @@ import { actionLabel } from "../department/Audit";
 import { useMe } from "../../lib/auth";
 import { useCurrentTerm } from "../../lib/department";
 import { when, count, N } from "../../lib/format";
+import { can } from "../../lib/nav";
 import { num } from "../../lib/reports";
 import { ALL } from "../../components/Pager";
 import { Inbox, type InboxItem, inboxState } from "../homes/Inbox";
@@ -30,6 +31,7 @@ const GROUPS: { label: string; roles: string[] }[] = [
   { label: "طلاب", roles: ["student"] },
   { label: "أساتذة ومعيدون", roles: ["teacher", "ta"] },
   { label: "مديرو ومشرفو الأقسام", roles: ["department_manager", "department_supervisor"] },
+  { label: "رؤساء ومشرفو البرامج", roles: ["program_manager", "program_supervisor"] },
   { label: "مسجلون وقبول", roles: ["head_registrar", "registrar"] },
   {
     label: "أدوار إدارية أخرى",
@@ -92,19 +94,26 @@ export function AdminHome() {
   const byRole = new Map(
     GROUPS.flatMap((g) => g.roles).map((r) => [r, counts.data?.[r] ?? 0] as const),
   );
+  // People, not roles: one who teaches and heads a department is one user of two roles.
+  const users = useQuery({
+    queryKey: ["users", "count"],
+    queryFn: async () =>
+      ok(await api.GET("/api/v1/users", { params: { query: { page_size: 1 } } }))?.count ?? 0,
+  });
   const audit = useQuery({
     queryKey: ["audit", "recent"],
     queryFn: async () =>
       ok(await api.GET("/api/v1/audit-logs", { params: { query: { page_size: 6 } } }))?.results ??
       [],
   });
-  // Deletion requests waiting for the admin or supervisor (owner, 2026-11-05).
+  // Deletion requests waiting for the reader's own decision (owner, 2026-11-05): records are
+  // the system admin's alone, and no one decides what they asked for.
   const deletions = useQuery({
     queryKey: ["deletion-requests", "pending", "count"],
     queryFn: async () =>
       ok(
         await api.GET("/api/v1/deletion-requests", {
-          params: { query: { state: "pending", page_size: 1 } as never },
+          params: { query: { decidable: true, page_size: 1 } },
         }),
       )?.count ?? 0,
   });
@@ -122,7 +131,6 @@ export function AdminHome() {
     cache: health.data?.cache ?? "",
   };
   const healthy = health.data?.status === "ok";
-  const total = [...byRole.values()].reduce((a, b) => a + b, 0);
   const latest = status.data?.backups.latest;
   const backupDays = latest
     ? Math.floor((Date.now() - new Date(latest).getTime()) / 86_400_000)
@@ -133,7 +141,9 @@ export function AdminHome() {
     {
       n: deletions.data ?? 0,
       title: "طلبات حذف تنتظر قرارك",
-      meta: "إعلانات وإشعارات طلب أصحابها حذفها",
+      meta: can(me.data, "deletions.approve_records")
+        ? "إعلانات وإشعارات وسجلات طُلب حذفها"
+        : "إعلانات وإشعارات طلب أصحابها حذفها",
       to: "/system/deletions",
       action: "طلبات الحذف",
     },
@@ -248,7 +258,7 @@ export function AdminHome() {
             </Link>
           </Panel>
           <Panel
-            title={`المستخدمون · ${num(total)}`}
+            title={users.isSuccess ? `المستخدمون · ${num(users.data)}` : "المستخدمون"}
             icon={Users}
             more={{ label: "إدارة", to: "/system/users" }}
           >

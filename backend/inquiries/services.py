@@ -66,6 +66,14 @@ def handlers_q(inquiry_type: str, department_id: int | None) -> Q:
     return Q(role_assignments__role=Role.SITE_MANAGER)
 
 
+def reads_inquiries(user) -> bool:
+    """Whoever ``visible_q`` can show something: the others get 403, not an empty list
+    (docs/roles-matrix.md «-»; review 2026-12-23)."""
+    return rbac.is_admin(user) or rbac.has_role(
+        user, Role.SITE_MANAGER, Role.HEAD_REGISTRAR, Role.REGISTRAR
+    )
+
+
 def visible_q(user) -> Q:
     """Inquiries a staff user may see (docs/03 §7 «استفسارات»)."""
     roles = rbac.roles_of(user)
