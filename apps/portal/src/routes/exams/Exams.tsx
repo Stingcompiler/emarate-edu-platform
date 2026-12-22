@@ -14,6 +14,7 @@ import {
   splitCode,
 } from "../../components/ui";
 import { api, everyPage } from "../../lib/api";
+import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
@@ -50,7 +51,7 @@ function attemptsUsedUp(exam: Exam): boolean {
 /** Student: upcoming, open and done exams. Staff: exams of their courses. Desktop board: DesktopDeptExams. */
 export function Exams() {
   const me = useMe();
-  const staff = !me.data?.student;
+  const staff = !me.data?.student || teaching(me.data);
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>

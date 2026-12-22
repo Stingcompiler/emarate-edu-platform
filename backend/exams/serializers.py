@@ -62,28 +62,30 @@ class ExamSerializer(serializers.ModelSerializer):
     def get_questions_count(self, obj) -> int:
         return obj.questions.count()
 
-    def _for_monitor(self) -> bool:
+    def _for_monitor(self, obj) -> bool:
         view = self.context.get("view")
-        return (
-            getattr(view, "action", None) == "retrieve"
-            and self.context.get("student_record") is None
-        )
+        return getattr(view, "action", None) == "retrieve" and not self._studied(obj)
+
+    def _studied(self, obj) -> bool:
+        """Whether the caller sits this exam: an employee who studies elsewhere is its staff."""
+        return obj.offering_id in self.context.get("studied", ())
 
     def get_students_count(self, obj) -> int | None:
-        if not self._for_monitor():
+        if not self._for_monitor(obj):
             return None
         return Enrollment.objects.filter(
             offering_id=obj.offering_id, status=Enrollment.Status.ACTIVE
         ).count()
 
     def get_started_count(self, obj) -> int | None:
-        if not self._for_monitor():
+        if not self._for_monitor(obj):
             return None
         return obj.attempts.values("student_record").distinct().count()
 
     def get_my_attempts(self, obj) -> list[dict] | None:
+        """The caller's attempts at an exam of a course they study; null in any other."""
         record_ = self.context.get("student_record")
-        if record_ is None:
+        if record_ is None or not self._studied(obj):
             return None
         attempts = getattr(obj, "my_attempts_list", None)
         if attempts is None:  # a single exam fetched outside the list

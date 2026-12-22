@@ -145,6 +145,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
     link_fields = LinkFieldSerializer(many=True, required=False)
     course_code = serializers.CharField(source="offering.course.code", read_only=True)
     course_name = serializers.CharField(source="offering.course.name_ar", read_only=True)
+    studied = serializers.SerializerMethodField()
     mine = serializers.SerializerMethodField()
     can = serializers.SerializerMethodField()
 
@@ -155,6 +156,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
             "offering",
             "course_code",
             "course_name",
+            "studied",
             "mine",
             "can",
             "lecture",
@@ -179,6 +181,10 @@ class AssignmentSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["public_id", "status", "created_at"]
+
+    def get_studied(self, obj) -> bool:
+        """Whether the caller studies the course, so the assignment is theirs to hand in."""
+        return obj.offering_id in self.context.get("studied", ())
 
     @extend_schema_field(MySubmissionSummarySerializer(allow_null=True))
     def get_mine(self, obj):

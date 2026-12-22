@@ -128,6 +128,7 @@ const Structure = page(() => import("./routes/admin/Structure"), "Structure");
 const AdminUser = page(() => import("./routes/admin/User"), "AdminUser");
 const AdminUsers = page(() => import("./routes/admin/Users"), "AdminUsers");
 const Activate = page(() => import("./routes/Activate"), "Activate");
+const TeacherToday = page(() => import("./routes/learning/TeacherToday"), "TeacherToday");
 const Home = page(() => import("./routes/Home"), "Home");
 const AcademicHome = page(() => import("./routes/homes/AcademicHome"), "AcademicHome");
 const StaffProfiles = page(() => import("./routes/homes/StaffProfiles"), "StaffProfiles");
@@ -239,6 +240,7 @@ const router = createBrowserRouter([
     element: signedIn(<AssignmentEditor />, "/assignments/:id/edit"),
   },
   { path: "/submissions/:id", element: signedIn(<Grade />, "/submissions/:id") },
+  { path: "/teaching", element: signedIn(<TeacherToday />, "/teaching") },
   { path: "/grading", element: signedIn(<Grading />, "/grading") },
   { path: "/tasks", element: signedIn(<Tasks />, "/tasks") },
   { path: "/me", element: signedIn(<Me />, "/me") },

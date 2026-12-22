@@ -24,9 +24,10 @@ const either =
   (me) =>
     rules.some((rule) => rule(me));
 
-const teaching = either(role("teacher", "ta"), cap("learning.manage"));
+/** Adds coursework: a course's teacher or TA, or whoever runs its department. */
+export const teaching = either(role("teacher", "ta"), cap("learning.manage"));
 const learning = either(student, role("teacher", "ta"), cap("learning.view"));
-const announcers = role(
+export const announcers = role(
   "system_admin",
   "system_supervisor",
   "head_registrar",
@@ -72,6 +73,8 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   "/assignments/:id/edit": teaching,
   "/submissions/:id": either(role("teacher", "ta"), cap("learning.view")),
   "/grading": either(role("teacher", "ta"), cap("learning.manage")),
+  // The teacher's day, for one whose home is the student's.
+  "/teaching": role("teacher", "ta"),
   "/tasks": student,
   "/me": student,
   "/me/status": student,

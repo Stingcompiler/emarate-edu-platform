@@ -36,10 +36,10 @@ export function Tasks() {
   });
   const now = Date.now();
   const list = (assignments.data ?? [])
-    .filter((a) => a.status !== "draft")
+    .filter((a) => a.studied && a.status !== "draft")
     .sort((a, b) => a.due_at.localeCompare(b.due_at));
   const upcomingExams = (exams.data ?? []).filter(
-    (e) => e.status === "published" && examPhase(e, now).key !== "closed",
+    (e) => !!e.my_attempts && e.status === "published" && examPhase(e, now).key !== "closed",
   );
   const open = list.filter((a) => !["submitted", "graded"].includes(taskState(a)));
   return (

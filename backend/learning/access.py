@@ -101,6 +101,18 @@ def student_offerings_q(user, field: str = "offering") -> Q:
     return Q(**{f"{field}_id__in": enrolled})
 
 
+def studied_offerings(user) -> frozenset[int]:
+    """The courses ``user`` studies now. One who also teaches or runs others sees both kinds in
+    one list, and only these ask them to hand in, or to sit the exam (docs/03 §2: rights add up)."""
+    return frozenset(
+        Enrollment.objects.filter(
+            student_record__user=user,
+            student_record__status=_STUDYING,
+            status=Enrollment.Status.ACTIVE,
+        ).values_list("offering_id", flat=True)
+    )
+
+
 # ─── File and video policies (files.access) ───────────────────────────────
 
 

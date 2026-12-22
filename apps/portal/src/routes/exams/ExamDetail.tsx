@@ -43,7 +43,8 @@ export function ExamDetail() {
     onSuccess: (attempt) => navigate(`/exam-attempts/${attempt.public_id}`),
   });
   const e = exam.data;
-  const student = !!me.data?.student;
+  // By the course, not by the person: a TA who studies elsewhere runs this exam (docs/03 §2).
+  const student = e ? !!e.my_attempts : !!me.data?.student;
   const mine = (e?.my_attempts ?? []) as {
     public_id: string;
     status: string;
