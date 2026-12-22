@@ -298,8 +298,17 @@ class StaffApplicationSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         if not self._reviewer(instance):
-            for key in ("answers", "email", "phone_e164", "messages", "staff_answers"):
+            # Names and counts only (docs/03 §3.6): what the reviewers wrote stays with them.
+            for key in (
+                "answers",
+                "email",
+                "phone_e164",
+                "messages",
+                "staff_answers",
+                "decision_note",
+            ):
                 data[key] = None
+            data["history"] = [{**step, "note": ""} for step in data["history"]]
         return data
 
 
@@ -316,6 +325,7 @@ class ApplicantApplicationSerializer(serializers.ModelSerializer):
     history = serializers.SerializerMethodField()
     messages = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
+    decision_note = serializers.SerializerMethodField()
     # The college's fields the registrar released, with their values (owner, 2026-11-01).
     released = serializers.SerializerMethodField()
 
@@ -381,6 +391,11 @@ class ApplicantApplicationSerializer(serializers.ModelSerializer):
 
     def get_can_edit(self, obj) -> bool:
         return obj.status in services.OPEN_FOR_APPLICANT
+
+    def get_decision_note(self, obj) -> str:
+        """The reason of a refusal, which the e-mail gives as well. A note on any other
+        decision is the reviewers' own."""
+        return obj.decision_note if obj.status == Application.Status.REJECTED else ""
 
 
 class ApplicationUpdateSerializer(serializers.Serializer):

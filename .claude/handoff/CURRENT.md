@@ -5,7 +5,9 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Access hardening (owner, 2026-12-22, «ابدا»)** — branch `fix/access-hardening`. Five rules from the roles and data audit of 2026-12-21. The audit's report is local only, in `Claude outputs/audit-roles-data/REPORT.md`: **never copy its open items into git, a PR or an issue (public repo)**.
+- **Audit, high-severity round (owner, 2026-12-22, «yes»)** — in batches, one PR each, in the report's order (RD-006 onward).
+  - Batch 1, branch `fix/first-sign-in-and-review-notes`: `accounts.authentication.refuse_temporary_password` answers 403 `password_change_required` on every endpoint but `GET /me`, sign-in and change-password (the Django admin too, `accounts/admin_site.py`); an applicant reads the note of a document request and of a refusal only; department and programme readers get no review notes. Tests: `backend/tests/permissions/test_first_sign_in_and_notes.py`.
+- **Access hardening (owner, 2026-12-22, «ابدا»)** — merged (#379) and deployed 2026-12-22 04:16. Five rules from the roles and data audit of 2026-12-21. The audit's report is local only, in `Claude outputs/audit-roles-data/REPORT.md`: **never copy its open items into git, a PR or an issue (public repo)**.
   - `rbac.teaching(user)` is the one way to ask which courses someone acts on: assignments whose role they still hold. Revoking teacher/TA also deletes their open assignments (audited).
   - `accounts.services.may_disable`: an identity report disables the account only if the decider may; a staff account otherwise loses the student record only.
   - After publishing, a TA changes an exam's name and description only (`exams.services.save_exam`).

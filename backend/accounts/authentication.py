@@ -9,7 +9,27 @@ from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils.translation import gettext
 from rest_framework import exceptions
+from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
+
+# What an account with a temporary password still reaches: signing in and choosing its own
+# password. Refresh and logout read the cookies themselves, without this authentication.
+_BEFORE_PASSWORD_CHANGE = frozenset({"auth-login", "auth-change-password"})
+
+
+def refuse_temporary_password(request, user) -> None:
+    """An administrator gave this account a temporary password: nothing opens until it is
+    changed (docs/03 §3.1). Enforced here, for every endpoint, not only by the portal's guard.
+    The anonymous site content stays readable, as it is for anyone."""
+    if not user.must_change_password or request.path.startswith("/api/public/"):
+        return
+    match = request.resolver_match
+    name = match.url_name if match else None
+    if name in _BEFORE_PASSWORD_CHANGE or (name == "me" and request.method == "GET"):
+        return
+    raise exceptions.PermissionDenied(
+        gettext("Change your temporary password first."), code="password_change_required"
+    )
 
 
 class _CSRFCheck(CsrfViewMiddleware):
@@ -35,6 +55,7 @@ class CookieJWTAuthentication(JWTAuthentication):
             # issued before a backup was restored (review 2026-11-15, R115).
             raise exceptions.AuthenticationFailed(gettext("Session expired."), code="token_revoked")
         self._enforce_csrf(request)
+        refuse_temporary_password(request, user)
         return user, validated
 
     def authenticate_header(self, request):
@@ -51,3 +72,13 @@ class CookieJWTAuthentication(JWTAuthentication):
             raise exceptions.PermissionDenied(
                 gettext("CSRF failed: %(reason)s") % {"reason": reason}
             )
+
+
+class AdminSessionAuthentication(SessionAuthentication):
+    """The Django admin's session on the API, under the same rule for temporary passwords."""
+
+    def authenticate(self, request):
+        signed = super().authenticate(request)
+        if signed is not None:
+            refuse_temporary_password(request, signed[0])
+        return signed

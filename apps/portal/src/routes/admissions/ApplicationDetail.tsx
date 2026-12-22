@@ -360,8 +360,12 @@ export function ApplicationDetail() {
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="ملاحظة الانتقال (إلزامية لطلب مستندات)"
                     aria-label="ملاحظة الانتقال"
+                    aria-describedby="note-reader"
                     className="block min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
                   />
+                  <p id="note-reader" className="text-xs text-text-muted">
+                    يقرؤها المتقدم عند طلب مستندات أو عند الرفض، وتبقى داخلية في غيرهما.
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {a.allowed_transitions.map((t) => (
                       <Button
