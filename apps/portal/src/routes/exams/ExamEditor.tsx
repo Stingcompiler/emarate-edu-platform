@@ -156,10 +156,7 @@ export function ExamEditor() {
   const editable = creating || e?.status === "draft" || e?.status === "published";
   // Publishing is the teacher's or the department's; once published, so are the settings, and
   // the course's TA keeps the name only (docs/03 §3.9). The server refuses the rest.
-  const assists =
-    !creating &&
-    !can(me.data, "learning.manage") &&
-    course.data?.my_role === "ta";
+  const assists = !creating && !can(me.data, "learning.manage") && course.data?.my_role === "ta";
   const settable = editable && !(assists && e?.status === "published");
   const total = (questions.data ?? []).reduce((sum, q) => sum + Number(q.marks ?? 0), 0);
 
