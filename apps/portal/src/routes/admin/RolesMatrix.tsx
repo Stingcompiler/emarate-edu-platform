@@ -33,6 +33,7 @@ const CAPABILITY: Record<string, string> = {
   "students.manage": "إضافة سجلات الطلاب وتعديلها",
   "students.delete": "حذف سجل طالب أُضيف خطأً",
   "students.status": "تغيير حالة الطالب",
+  "students.finish": "تسجيل «متخرج» أو «منسحب»",
   "registration.approve": "اعتماد طلبات التسجيل",
   "enrollment.manage": "التسجيل في المواد",
   "results.manage": "رفع النتائج ونشرها",

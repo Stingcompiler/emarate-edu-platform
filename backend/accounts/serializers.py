@@ -229,6 +229,7 @@ class DetailSerializer(serializers.Serializer):
 class UserPowersSerializer(serializers.Serializer):
     set_active = serializers.BooleanField()
     reset_password = serializers.BooleanField()
+    change_roles = serializers.BooleanField()
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -267,6 +268,7 @@ class UserSerializer(serializers.ModelSerializer):
         return {
             "set_active": services.may_set_active(actor, user),
             "reset_password": services.may_reset_password(actor, user),
+            "change_roles": services.may_change_roles(actor, user),
         }
 
     def get_is_student(self, user) -> bool:

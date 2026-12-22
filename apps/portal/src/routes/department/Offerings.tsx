@@ -38,6 +38,8 @@ import {
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
 
+type TaPermission = { ta_can_grade: boolean } | { ta_can_notify: boolean };
+
 /** Board: DesktopDeptDashboard «المواد والتعيينات» — assign teachers from the same screen (docs/02 §4.15). */
 export function Offerings() {
   const confirm = useConfirm();
@@ -123,12 +125,14 @@ export function Offerings() {
     onSuccess: refresh,
     onError: setError,
   });
-  const toggleTaGrading = useMutation({
-    mutationFn: async ({ offering, value }: { offering: number; value: boolean }) => {
-      const { data, error } = await api.PATCH("/api/v1/offerings/{id}", {
-        params: { path: { id: offering } },
-        body: { ta_can_grade: value } as never,
-      });
+  // What the course's TA may do: grade, and announce to its students.
+  const toggleTa = useMutation({
+    mutationFn: async ({ offering, ...body }: { offering: number } & TaPermission) => {
+      const params = { path: { id: offering } };
+      const { data, error } =
+        "ta_can_grade" in body
+          ? await api.POST("/api/v1/offerings/{id}/ta-grading", { params, body })
+          : await api.POST("/api/v1/offerings/{id}/ta-announcing", { params, body });
       if (!data) throw error;
     },
     onSuccess: refresh,
@@ -354,17 +358,30 @@ export function Offerings() {
                   }
                 />
                 {ta && (
-                  <label className="mt-1 flex items-center gap-1.5 text-xs text-text-muted">
-                    <input
-                      type="checkbox"
-                      checked={!!o.ta_can_grade}
-                      disabled={toggleTaGrading.isPending}
-                      onChange={(e) =>
-                        toggleTaGrading.mutate({ offering: o.id, value: e.target.checked })
-                      }
-                    />
-                    تفويض التصحيح
-                  </label>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={!!o.ta_can_grade}
+                        disabled={toggleTa.isPending}
+                        onChange={(e) =>
+                          toggleTa.mutate({ offering: o.id, ta_can_grade: e.target.checked })
+                        }
+                      />
+                      تفويض التصحيح
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={!!o.ta_can_notify}
+                        disabled={toggleTa.isPending}
+                        onChange={(e) =>
+                          toggleTa.mutate({ offering: o.id, ta_can_notify: e.target.checked })
+                        }
+                      />
+                      إذن الإعلان
+                    </label>
+                  </div>
                 )}
               </div>
               {/* Phones: students, lectures and actions share one row (compact cards,

@@ -42,6 +42,17 @@ class StudentRecordSerializer(serializers.ModelSerializer):
         return obj.user_id is not None
 
 
+class StudentFinishSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=[
+            StudentRecord.Status.GRADUATED,
+            StudentRecord.Status.WITHDRAWN,
+            StudentRecord.Status.ACTIVE,
+        ]
+    )
+    reason = serializers.CharField(max_length=500)
+
+
 class StudentRecordWriteSerializer(serializers.ModelSerializer):
     """Add or correct a record by hand (owner 2026-09-29). Blank number = issue the next one."""
 

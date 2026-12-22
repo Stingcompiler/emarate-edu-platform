@@ -5,7 +5,13 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Audit, medium-severity round (owner, 2026-12-22, «اصلحها»)** — three stacked PRs, merged in this order; two gaps wait for the owner's decision (local report, section 4, decisions 3 and 6). After it: the low ones.
+- **Three owner decisions (2026-12-23, «نعم»)** — branch `fix/owner-decisions`. They close the medium round.
+  - `students.finish` (new matrix row; system admins and head registrar): `POST /students/{id}/finish` with `graduated`, `withdrawn` or `active` (undo) and a reason; buttons on the student's record. A suspended student is reinstated by student affairs first; a record whose account moved on stays closed. Tests: `backend/students/tests/test_finish.py`.
+  - Every role of a system admin's account is changed by a system admin only: `accounts.services.may_change_roles`, `can.change_roles` on `/users`.
+  - `ta_can_notify` is given where `ta_can_grade` is: `POST /offerings/{id}/ta-announcing`, on the course page and in «المواد».
+  - Seen on the way, not done: suspending and reinstating (`POST /students/{id}/status`, student affairs) has no screen in the portal.
+  - **Next:** the local report's low gaps, then the rest of the owner's questions (its section 4).
+- **Audit, medium-severity round (owner, 2026-12-22, «اصلحها»)** — three PRs merged and deployed 2026-12-23 00:19 (`40785cd`); two gaps wait for the owner's decision (local report, section 4, decisions 3 and 6). After it: the low ones.
   - Batch 1, #385, branch `fix/medium-permissions-privacy`: `POST /offerings/{id}/ta-grading` and the switch on the course page; `exams.services.require_readable`; `PublicAnnouncementSerializer`; the public intake answers while it accepts only. Tests: `backend/academic/tests/test_ta_grading.py`.
   - Batch 2, #386, branch `fix/medium-numbers-and-notices`: `reports.metrics.current_term()` = current, else the last begun; a combined department + programme report; `content.services.department_q`/`may_delete_announcement` and the field `can_delete`; events `exam_graded`, `exam_results_released`; `useMyWork` (this term's work). Tests: `backend/reports/tests/test_same_numbers_everywhere.py`.
   - Batch 3, #387, branch `fix/medium-links-and-buttons`: `mayOpen(me, path)` in `lib/access.ts` answers from `ROUTE_ACCESS`; `PortalShell` sends a reader who may not open `back` to the home page; `isBuiltPath` reads `ROUTE_ACCESS` (no second list); `/users` rows carry `can` (`set_active`, `reset_password`), read by the page and the write from one rule in `accounts.services`; `useScopeDepartments(capability)`; the department menu gained applications, records, cases and regulations (appended, D20). Tests: `lib/access.test.ts`, `lib/nav.test.ts`, `accounts/tests/test_accounts.py`.

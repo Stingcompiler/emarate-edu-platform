@@ -130,6 +130,12 @@ WRITES = {
         {"status": "suspended", "reason": "x"},
         ADMINS | {R.STUDENT_AFFAIRS},
     ),
+    "student-finish": (
+        "post",
+        "/api/v1/students/{student}/finish",
+        {"status": "graduated", "reason": "x"},
+        ADMINS | {R.HEAD_REGISTRAR},
+    ),
     "own-name": ("patch", "/api/v1/me/name", {"full_name_ar": "اسم مصحّح"}, STAFF),
     # Someone else's sent notification: nobody's but the sender's (and the admins').
     "sent-hide": ("post", "/api/v1/notifications/sent/{sent}/hide", {}, ADMINS),

@@ -64,6 +64,42 @@ def test_a_disabled_admin_account_is_still_the_admins(api, users, make_user):
     assert supervisor.patch(url, {"full_name_ar": "اسم"}, format="json").status_code == 403
 
 
+def test_every_role_of_an_admins_account_is_an_admins_to_change(api, users, make_user):
+    """Owner, 2026-12-23: the protection of the account covers its lower roles."""
+    from accounts.models import RoleAssignment
+    from accounts.rbac import Role
+
+    admin = make_user(Role.SYSTEM_ADMIN, Role.TEACHER, Role.HR)
+    teacher = make_user(Role.TEACHER)
+    rows = {r.role: r.pk for r in admin.role_assignments.all()}
+
+    def grant(actor, user, role):
+        body = {"user": str(user.public_id), "role": role}
+        return api(users[actor]).post("/api/v1/role-assignments", body, format="json").status_code
+
+    def revoke(actor, pk):
+        return api(users[actor]).delete(f"/api/v1/role-assignments/{pk}").status_code
+
+    def can(actor, user):
+        return api(users[actor]).get(f"/api/v1/users/{user.public_id}").data["can"]["change_roles"]
+
+    for disabled in (False, True):  # a disabled admin's account is protected all the same
+        type(admin).objects.filter(pk=admin.pk).update(is_active=not disabled)
+        assert revoke(Role.SYSTEM_SUPERVISOR, rows["hr"]) == 403
+        assert revoke(Role.ACADEMIC_AFFAIRS, rows["teacher"]) == 403
+        assert grant(Role.SYSTEM_SUPERVISOR, admin, "site_manager") == 403
+        assert grant(Role.ACADEMIC_AFFAIRS, admin, "ta") == 403
+        assert not can(Role.SYSTEM_SUPERVISOR, admin) and not can(Role.ACADEMIC_AFFAIRS, admin)
+    assert RoleAssignment.objects.filter(user=admin).count() == 3
+
+    # Another account's roles are given and taken as before.
+    assert can(Role.ACADEMIC_AFFAIRS, teacher)
+    assert grant(Role.ACADEMIC_AFFAIRS, teacher, "ta") == 201
+    assert revoke(Role.SYSTEM_SUPERVISOR, teacher.role_assignments.get(role="teacher").pk) == 204
+    # And the admin changes an admin's.
+    assert revoke(Role.SYSTEM_ADMIN, rows["hr"]) == 204
+
+
 def test_the_list_of_accounts_asks_no_more_for_more_people(users, make_user, count_queries):
     from accounts.rbac import Role
 

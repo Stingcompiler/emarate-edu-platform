@@ -171,3 +171,60 @@ def delete_record(meta: RequestMeta, obj: StudentRecord) -> None:
             ),
             code="has_history",
         ) from error
+
+
+FINISHED = frozenset({StudentRecord.Status.GRADUATED, StudentRecord.Status.WITHDRAWN})
+
+
+def set_finished(
+    meta: RequestMeta, student: StudentRecord, *, status: str, reason: str
+) -> StudentRecord:
+    """Record that a student graduated or withdrew, or that this was recorded by mistake
+    (``active``): the head registrar's (owner, 2026-12-23). Suspending and reinstating stay with
+    student affairs (``student_affairs.services.set_student_status``), so a suspended student is
+    reinstated there first: nobody lifts a suspension by way of this."""
+    from notifications import events
+
+    if not rbac.can(meta.actor, "students.finish"):
+        raise PermissionDenied()
+    if status not in FINISHED | {StudentRecord.Status.ACTIVE}:
+        raise ValidationError({"status": [gettext("Choose graduated, withdrawn or active.")]})
+    if not reason.strip():
+        raise ValidationError({"reason": [gettext("A reason is required.")]})
+    with transaction.atomic():
+        # Locked: the student may be moving the account to a new record right now
+        # (accounts.services._check_move reads this status under the same lock).
+        student = (
+            StudentRecord.objects.select_for_update(of=("self",))
+            .select_related("program", "department")
+            .get(pk=student.pk)
+        )
+        old = student.status
+        if old == status:
+            raise Conflict(gettext("The student already has this status."), code="no_change")
+        if old == StudentRecord.Status.SUSPENDED:
+            raise Conflict(
+                gettext("The student is suspended. Student affairs reinstates them first."),
+                code="suspended",
+            )
+        if student.account_moved_at is not None:
+            raise Conflict(
+                gettext("The student's account has moved to a newer record; this one is closed."),
+                code="account_moved",
+            )
+        student.status = status
+        student.save(update_fields=["status", "updated_at"])
+        record(
+            meta,
+            "students.finish" if status in FINISHED else "students.finish_undo",
+            student,
+            old={"status": old},
+            new={"status": status, "reason": reason},
+            department_id=student.department_id,
+        )
+        title = {
+            StudentRecord.Status.GRADUATED: "سُجّل تخرّج طالب لديكم",
+            StudentRecord.Status.WITHDRAWN: "سُجّل انسحاب طالب لديكم",
+        }.get(status, "أُعيد طالب لديكم إلى «منتظم»")
+        events.student_matter(student, title, f"/students/{student.public_id}", by=meta.actor)
+    return student
