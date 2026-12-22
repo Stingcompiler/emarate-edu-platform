@@ -13,7 +13,7 @@ import {
   problemMessage,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { hasRole, useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
@@ -42,7 +42,7 @@ export function AnnouncementNew() {
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
     enabled: can(me.data, "learning.manage"),
   });
   const options = useMemo<Option[]>(() => {

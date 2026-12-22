@@ -17,7 +17,7 @@ import { Link } from "react-router";
 import { PortalShell } from "../../components/PortalShell";
 import { Panel, QuickLinks } from "../../components/dashboard";
 import { Card, Switch } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { actionLabel } from "../department/Audit";
 import { useMe } from "../../lib/auth";
 import { useCurrentTerm } from "../../lib/department";
@@ -76,13 +76,14 @@ export function AdminHome() {
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
   });
   const programs = useQuery({
     queryKey: ["programs", "all"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { page_size: 100 } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { page_size: 100, page } as never } }),
+      ),
   });
   const counts = useQuery({
     queryKey: ["role-counts"],

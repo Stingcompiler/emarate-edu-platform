@@ -14,7 +14,7 @@ import {
   STATUS_LABELS,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import { count, N } from "../../lib/format";
@@ -33,7 +33,7 @@ export function Regulations() {
   const list = useQuery({
     queryKey: ["regulations"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/regulations", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/regulations", { params: { query: { ...ALL, page } } })),
   });
   const items = list.data ?? [];
   const needed = items.filter((r) => r.requires_acknowledgement && r.acknowledged === false);

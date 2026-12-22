@@ -25,7 +25,7 @@ import {
   StatusBadge,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { when } from "../../lib/format";
 import { num } from "../../lib/reports";
 import { Inbox, type InboxItem, inboxState } from "../homes/Inbox";
@@ -39,12 +39,14 @@ export function SiteHome() {
   const pages = useQuery({
     queryKey: ["site", "pages"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/pages", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/pages", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const news = useQuery({
     queryKey: ["site", "news"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/news", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/content/news", { params: { query: { ...ALL, page } } })),
   });
   const drafts = [...(pages.data ?? []), ...(news.data ?? [])].filter(
     (x) => x.status !== "published",

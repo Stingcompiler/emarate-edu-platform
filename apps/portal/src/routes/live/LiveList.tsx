@@ -16,7 +16,7 @@ import {
   WithSide,
   problemMessage,
 } from "../../components/ui";
-import { api, ok, openAfter } from "../../lib/api";
+import { api, openAfter, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
 import { ALL } from "../../components/Pager";
@@ -38,7 +38,9 @@ export function LiveList() {
   const sessions = useQuery({
     queryKey: ["live"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/live-sessions", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const join = useMutation({
     mutationFn: (id: string) =>

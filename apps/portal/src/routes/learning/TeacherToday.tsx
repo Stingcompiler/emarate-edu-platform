@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { AckBanner, NextStepCard, Panel } from "../../components/dashboard";
 import { PortalShell } from "../../components/PortalShell";
 import { COURSE_TONES, Card, CodeTile, ListStatus, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import {
   courseTone,
@@ -47,17 +47,19 @@ export function TeacherToday() {
   const live = useQuery({
     queryKey: ["live"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/live-sessions", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/exams", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/exams", { params: { query: { ...ALL, page } } })),
   });
   const notices = useQuery({
     queryKey: ["hr-notices", "mine"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/hr-notices", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/hr-notices", { params: { query: { ...ALL, page } } })),
   });
   const dueSources = [assignments, live, exams];
   const retryDue = () => dueSources.filter((q) => q.isError).forEach((q) => void q.refetch());

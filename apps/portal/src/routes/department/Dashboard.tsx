@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { DepartmentSwitch } from "../../components/DepartmentSwitch";
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, CodeTile, SectionLabel, Summary, splitCode } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { ROUTE_ACCESS } from "../../lib/access";
 import { hasRole, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
@@ -46,11 +46,11 @@ export function DepartmentDashboard() {
   const batches = useQuery({
     queryKey: ["result-imports", "validated", id],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/result-imports", {
-          params: { query: { ...ALL, status: "validated" } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/result-imports", {
+          params: { query: { ...ALL, page, status: "validated" } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   // A programme's head or supervisor reads the same page about their programme (owner,
   // 2026-11-13): the server counts the programme only; pages still built by department alone

@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Card, EmptyState, StatusBadge } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { when } from "../../lib/format";
 
 const KIND: Record<string, string> = { student: "طلاب", course: "مادة", program: "برنامج" };
@@ -22,11 +22,11 @@ export function MyDeletionRequests() {
   const list = useQuery({
     queryKey: ["deletion-requests", "mine"],
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/deletion-requests/mine", {
-          params: { query: { page_size: 100 } as never },
+      everyPage((page) =>
+        api.GET("/api/v1/deletion-requests/mine", {
+          params: { query: { page_size: 100, page } as never },
         }),
-      )?.results ?? [],
+      ),
   });
   const rows = list.data ?? [];
   return (

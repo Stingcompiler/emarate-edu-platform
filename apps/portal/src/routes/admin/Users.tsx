@@ -18,7 +18,7 @@ import {
   SelectField,
   StatusBadge,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { initials, num, useDepartments } from "../../lib/reports";
@@ -344,8 +344,9 @@ function NewUser() {
     queryKey: ["programs", "all"],
     enabled: PROGRAM_ROLES.has(role),
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { page_size: 100 } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { page_size: 100, page } as never } }),
+      ),
   });
   const create = useMutation({
     mutationFn: async () => {

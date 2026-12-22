@@ -162,5 +162,5 @@ export function useLocalPages<T>(items: T[], reset: unknown = null) {
   return { shown, page: current, setPage, count: items.length };
 }
 
-/** The query for a whole set (selects, summaries): the API's maximum page. */
+/** The API's largest page. For a whole set (selects, summaries) read it with everyPage(). */
 export const ALL = { page_size: 100 } as const;

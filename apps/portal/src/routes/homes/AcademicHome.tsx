@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { ActionLinks, Avatar, Card, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { useCurrentTerm } from "../../lib/department";
 import { initials, useDepartments } from "../../lib/reports";
@@ -34,11 +34,11 @@ export function AcademicHome() {
         role:
           "department_manager" | "department_supervisor" | "program_manager" | "program_supervisor",
       ) =>
-        ok(
-          await api.GET("/api/v1/role-assignments", {
-            params: { query: { role, page_size: 100 } },
+        everyPage((page) =>
+          api.GET("/api/v1/role-assignments", {
+            params: { query: { role, page_size: 100, page } },
           }),
-        )?.results ?? [];
+        );
       return [
         ...(await get("department_manager")),
         ...(await get("department_supervisor")),
@@ -55,11 +55,11 @@ export function AcademicHome() {
     queryKey: ["offerings", "college", term.data?.id],
     enabled: !!term.data,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/offerings", {
-          params: { query: { term: term.data!.id, page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/offerings", {
+          params: { query: { term: term.data!.id, page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const has = (id: number, role: string) =>
     (leaders.data ?? []).some((r) => r.role === role && r.department === id);
@@ -69,8 +69,9 @@ export function AcademicHome() {
   const programs = useQuery({
     queryKey: ["programs", "all"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { page_size: 100 } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { page_size: 100, page } as never } }),
+      ),
   });
   const headed = (program: number) =>
     (leaders.data ?? []).some((r) => r.role === "program_manager" && r.program === program);

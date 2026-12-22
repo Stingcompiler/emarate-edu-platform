@@ -14,7 +14,7 @@ import {
   SectionLabel,
   StatusBadge,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { type Upload as UploadItem, UploadStatus } from "../../components/UploadStatus";
 import { can } from "../../lib/nav";
 import { formData, postWithProgress } from "../../lib/upload";
@@ -55,8 +55,9 @@ export function AdminUser() {
     queryKey: ["programs", "all"],
     enabled: PROGRAM_ROLES.has(picked),
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { page_size: 100 } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { page_size: 100, page } as never } }),
+      ),
   });
   const toast = useToast();
   const grant = useMutation({

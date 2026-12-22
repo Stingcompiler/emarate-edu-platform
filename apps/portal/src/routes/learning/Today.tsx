@@ -7,7 +7,7 @@ import { LiveBanner } from "../../components/LiveBanner";
 import { PortalShell } from "../../components/PortalShell";
 import { AckBanner, NextStepCard, Panel } from "../../components/dashboard";
 import { Card, CourseCode, ListStatus, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when, count, N, score } from "../../lib/format";
 import { num } from "../../lib/reports";
@@ -31,12 +31,14 @@ export function Today() {
   const live = useQuery({
     queryKey: ["live"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/live-sessions", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/exams", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/exams", { params: { query: { ...ALL, page } } })),
   });
   // Board StudentToday: «نتائج منشورة» and the department's and teachers' announcements sit with
   // what is new. Both lists are the student's own (no new endpoint).
@@ -47,12 +49,14 @@ export function Today() {
   const announcements = useQuery({
     queryKey: ["announcements"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/announcements", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/announcements", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const regulations = useQuery({
     queryKey: ["regulations"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/regulations", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/regulations", { params: { query: { ...ALL, page } } })),
   });
   const dueSources = [assignments, live, exams];
   const dueLoading = dueSources.some((q) => q.isLoading);

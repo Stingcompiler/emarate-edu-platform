@@ -17,7 +17,7 @@ import { Link, useNavigate } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { isStandalone } from "../../lib/push";
 import { useMe, useSignOut } from "../../lib/auth";
 import { initials, num } from "../../lib/reports";
@@ -57,12 +57,12 @@ export function Me() {
   const regulations = useQuery({
     queryKey: ["regulations"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/regulations", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/regulations", { params: { query: { ...ALL, page } } })),
   });
   const cases = useQuery({
     queryKey: ["me", "cases"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/me/cases", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/me/cases", { params: { query: { ...ALL, page } } })),
   });
   const s = me.data?.student;
   const pendingAck = (regulations.data ?? []).filter(
@@ -174,7 +174,7 @@ export function MyStatus() {
   const cases = useQuery({
     queryKey: ["me", "cases"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/me/cases", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/me/cases", { params: { query: { ...ALL, page } } })),
   });
   const s = me.data?.student;
   const hours = (courses.data ?? []).reduce((n, c) => n + c.credit_hours, 0);

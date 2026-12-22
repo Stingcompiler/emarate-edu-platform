@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, Notice, problemMessage, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { initials, num, useDepartments } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { useConfirm } from "../../components/Confirm";
@@ -18,11 +18,11 @@ export function Registrars() {
     queryKey: ["users", "registrars"],
     queryFn: async () =>
       // Registrars only, filtered by the server (not the first 100 accounts of every role).
-      ok(
-        await api.GET("/api/v1/users", {
-          params: { query: { is_active: true, role: "registrar", page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/users", {
+          params: { query: { is_active: true, role: "registrar", page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
   const load = useQuery({
     queryKey: ["applications", "load"],

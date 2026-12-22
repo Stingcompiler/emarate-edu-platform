@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 
-import { api, ok } from "../lib/api";
+import { api, everyPage } from "../lib/api";
 import { planSemester, planSemesters } from "../lib/format";
 import { ALL } from "./Pager";
 import { Select } from "./Select";
@@ -29,11 +29,11 @@ export function useProgramLevelFilter(department: number | undefined) {
     queryKey: ["programs", department],
     enabled: !!department,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/programs", {
-          params: { query: { ...ALL, department: department! } },
+      everyPage((page) =>
+        api.GET("/api/v1/programs", {
+          params: { query: { ...ALL, page, department: department! } },
         }),
-      )?.results ?? [],
+      ),
   });
   const list = programs.data ?? [];
   const asked = params.get("program");

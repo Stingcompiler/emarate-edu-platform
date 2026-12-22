@@ -15,7 +15,7 @@ import {
   SectionLabel,
 } from "../../components/ui";
 import { isWide } from "../../lib/media";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
@@ -244,8 +244,9 @@ function AddMember({ department }: { department: number }) {
   const programs = useQuery({
     queryKey: ["programs", department],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { ...ALL, department } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { ...ALL, page, department } as never } }),
+      ),
   });
   const [picked, setPicked] = useState("");
   const program = picked || (programs.data?.length === 1 ? String(programs.data[0]!.id) : "");

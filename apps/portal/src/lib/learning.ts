@@ -1,7 +1,7 @@
 import type { Schemas } from "@ecst/api";
 import { useQuery } from "@tanstack/react-query";
 
-import { api, ok, openAfter } from "./api";
+import { api, ok, openAfter, everyPage } from "./api";
 import { count, N } from "./format";
 
 export type Assignment = Schemas["Assignment"];
@@ -95,8 +95,9 @@ export function useAssignments(offering?: number) {
   return useQuery({
     queryKey: ["assignments", offering ?? "all"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/assignments", { params: { query: { offering, page_size: 100 } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/assignments", { params: { query: { offering, page_size: 100, page } } }),
+      ),
   });
 }
 
@@ -108,11 +109,11 @@ export function useLectures(offering?: number | "all") {
     queryKey: ["lectures", all ? "all" : offering],
     enabled: all || !!offering,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/lectures", {
-          params: { query: { offering: all ? undefined : offering, page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/lectures", {
+          params: { query: { offering: all ? undefined : offering, page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Button, Card, Notice, SectionLabel, Switch } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { ALL } from "../../components/Pager";
 
 type Display = Schemas["DisplaySettings"];
@@ -30,18 +30,21 @@ export function ResultSettings() {
   const terms = useQuery({
     queryKey: ["terms"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/terms", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/terms", { params: { query: { ...ALL, page } } })),
   });
   const releases = useQuery({
     queryKey: ["results", "releases"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/results/term-releases", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/results/term-releases", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const scales = useQuery({
     queryKey: ["results", "scales"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/results/grading-scales", { params: { query: ALL } }))?.results ??
-      [],
+      everyPage((page) =>
+        api.GET("/api/v1/results/grading-scales", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const [notice, setNotice] = useState("");
   useEffect(() => setNotice(settings.data?.notice_text ?? ""), [settings.data?.notice_text]);

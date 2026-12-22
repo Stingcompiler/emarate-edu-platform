@@ -21,7 +21,7 @@ import {
 } from "../../components/ui";
 import type { Schemas } from "@ecst/api";
 
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { isWide } from "../../lib/media";
 import { hasRole, useMe } from "../../lib/auth";
 import { ALL } from "../../components/Pager";
@@ -319,7 +319,9 @@ function AddPerson({ onAdded }: { onAdded: () => void }) {
     queryKey: ["site", "media"],
     enabled: mode === "person",
     queryFn: async () =>
-      ok(await api.GET("/api/v1/content/media", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/content/media", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const add = useMutation({
     mutationFn: async (body: Schemas["StaffEntryWriteRequest"]) => {

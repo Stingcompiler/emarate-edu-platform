@@ -15,7 +15,7 @@ import {
   StatusBadge,
   problemMessage,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { when } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { useOfflineQueue } from "../../lib/offlineQueue";
@@ -54,7 +54,7 @@ export function Inquiries() {
   const list = useQuery({
     queryKey: ["inquiries"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/inquiries", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/inquiries", { params: { query: { ...ALL, page } } })),
   });
   const all = list.data ?? [];
   const shown = all.filter((i) =>

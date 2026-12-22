@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 
-import { api, ok } from "./api";
+import { api, everyPage } from "./api";
 import { useMe } from "./auth";
 import { ALL } from "../components/Pager";
 
@@ -21,7 +21,7 @@ export function useDepartment() {
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
   });
   const fromUrl = Number(params.get("department")) || undefined;
   const allowed =
@@ -42,9 +42,9 @@ export function useCurrentTerm() {
   return useQuery({
     queryKey: ["terms", "current"],
     queryFn: async () => {
-      const list =
-        ok(await api.GET("/api/v1/terms", { params: { query: { ...ALL, is_current: true } } }))
-          ?.results ?? [];
+      const list = await everyPage((page) =>
+        api.GET("/api/v1/terms", { params: { query: { ...ALL, page, is_current: true } } }),
+      );
       return list[0] ?? null;
     },
   });
@@ -55,10 +55,10 @@ export function useOfferings(department?: number, term?: number) {
     queryKey: ["offerings", department, term],
     enabled: !!department && !!term,
     queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/offerings", {
-          params: { query: { course__department: department, term, page_size: 100 } },
+      everyPage((page) =>
+        api.GET("/api/v1/offerings", {
+          params: { query: { course__department: department, term, page_size: 100, page } },
         }),
-      )?.results ?? [],
+      ),
   });
 }

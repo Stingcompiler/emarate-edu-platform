@@ -55,9 +55,11 @@ class RegulationViewSet(
         queryset = Regulation.objects.select_related("file")
         if rbac.can(self.request.user, "regulations.manage"):
             # GROUP BY drops the model ordering; restate it for pagination.
-            return queryset.annotate(acknowledgements_count=Count("acknowledgements")).order_by(
-                "-published_at", "-created_at", "-id"
-            )
+            # Active students only, like the report they are compared with.
+            active = Q(acknowledgements__student_record__status=StudentRecord.Status.ACTIVE)
+            return queryset.annotate(
+                acknowledgements_count=Count("acknowledgements", filter=active)
+            ).order_by("-published_at", "-created_at", "-id")
         return queryset.filter(status=Regulation.Status.PUBLISHED)
 
     def get_serializer_context(self):
@@ -121,7 +123,13 @@ class CaseViewSet(
     serializer_class = CaseSerializer
     permission_classes = [IsAuthenticated]
     lookup_field = "public_id"
-    filterset_fields = ["kind", "status", "published_to_student", "student_record__public_id"]
+    filterset_fields = {
+        "kind": ["exact"],
+        "status": ["exact"],
+        "published_to_student": ["exact"],
+        "student_record__public_id": ["exact"],
+        "created_at": ["lt"],  # the home counts the cases open for too long
+    }
     search_fields = ["title", "student_record__university_number", "student_record__full_name_ar"]
 
     def get_queryset(self):

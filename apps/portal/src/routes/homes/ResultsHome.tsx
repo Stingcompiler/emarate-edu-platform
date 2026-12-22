@@ -21,6 +21,17 @@ export function ResultsHome() {
       ok(await api.GET("/api/v1/result-imports", { params: { query: { page_size: 20 } } }))
         ?.results ?? [],
   });
+  // What waits is counted by the server, status by status: a batch that waits longer than the
+  // twenty newest is still counted (audit 2026-12-21).
+  const waiting = (status: "has_errors" | "validated" | "committed", page_size: number) => ({
+    queryKey: ["result-imports", "home", status],
+    queryFn: async () =>
+      ok(await api.GET("/api/v1/result-imports", { params: { query: { status, page_size } } })) ??
+      null,
+  });
+  const faulty = useQuery(waiting("has_errors", 5));
+  const ready = useQuery(waiting("validated", 1));
+  const unpublished = useQuery(waiting("committed", 1));
   const corrections = useQuery({
     queryKey: ["result-corrections", "pending"],
     queryFn: async () =>
@@ -49,25 +60,22 @@ export function ResultsHome() {
           <Inbox
             title="يحتاج إجراءً"
             icon={ListTodo}
-            {...inboxState(batches, corrections)}
+            {...inboxState(faulty, ready, unpublished, corrections)}
             items={[
               {
-                n: list.filter((b) => b.status === "has_errors").length,
+                n: faulty.data?.count ?? 0,
                 title: "دفعات بها أخطاء",
-                meta: list
-                  .filter((b) => b.status === "has_errors")
-                  .map((b) => fileName(b.file_name))
-                  .join(" · "),
+                meta: (faulty.data?.results ?? []).map((b) => fileName(b.file_name)).join(" · "),
                 to: "/result-imports",
                 tone: "danger",
               },
               {
-                n: list.filter((b) => b.status === "validated").length,
+                n: ready.data?.count ?? 0,
                 title: "دفعات جاهزة للاعتماد",
                 to: "/result-imports",
               },
               {
-                n: list.filter((b) => b.status === "committed").length,
+                n: unpublished.data?.count ?? 0,
                 title: "دفعات معتمدة بانتظار النشر",
                 to: "/result-imports",
                 tone: "info",

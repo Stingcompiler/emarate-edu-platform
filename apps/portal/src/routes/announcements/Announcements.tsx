@@ -18,7 +18,7 @@ import {
   StatusBadge,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
 import { useConfirm } from "../../components/Confirm";
 import { when } from "../../lib/format";
@@ -40,7 +40,9 @@ export function Announcements() {
   const feed = useQuery({
     queryKey: ["announcements"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/announcements", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/announcements", { params: { query: { ...ALL, page } } }),
+      ),
   });
   // «إعلاناتي»: what one wrote stays here, to read again or ask to delete (owner, 2026-11-05).
   const items = (feed.data ?? []).filter(

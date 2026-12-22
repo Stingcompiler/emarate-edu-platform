@@ -20,7 +20,7 @@ import {
 } from "../../components/ui";
 import { useMe } from "../../lib/auth";
 import { can, canDelete } from "../../lib/nav";
-import { api, ok } from "../../lib/api";
+import { api, ok, everyPage } from "../../lib/api";
 import { num } from "../../lib/reports";
 import { count, DEGREE, N, SEMESTERS, fmtDate, termName } from "../../lib/format";
 import { ALL } from "../../components/Pager";
@@ -56,43 +56,49 @@ export function Structure() {
   const colleges = useQuery({
     queryKey: ["colleges"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/colleges", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/colleges", { params: { query: { ...ALL, page } } })),
   });
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/departments", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
   });
   const programs = useQuery({
     queryKey: ["programs", "all"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/programs", { params: { query: { page_size: 100 } as never } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/programs", { params: { query: { page_size: 100, page } as never } }),
+      ),
   });
   const terms = useQuery({
     queryKey: ["terms"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/terms", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) => api.GET("/api/v1/terms", { params: { query: { ...ALL, page } } })),
   });
   const years = useQuery({
     queryKey: ["academic-years"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/academic-years", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/academic-years", { params: { query: { ...ALL, page } } }),
+      ),
   });
   // The admission cycle applicants see now, and which programmes it offers: a programme added
   // here can be opened for applying at once (owner 2026-11-02, «تظهر مباشرة»).
   const cycles = useQuery({
     queryKey: ["admissions", "cycles"],
     queryFn: async () =>
-      ok(await api.GET("/api/v1/admission-cycles", { params: { query: ALL } }))?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/admission-cycles", { params: { query: { ...ALL, page } } }),
+      ),
   });
   const cycle = cycles.data?.find((c) => c.is_active);
   const intakes = useQuery({
     queryKey: ["admissions", "intakes", cycle?.id],
     enabled: !!cycle,
     queryFn: async () =>
-      ok(await api.GET("/api/v1/intakes", { params: { query: { ...ALL, cycle: cycle!.id } } }))
-        ?.results ?? [],
+      everyPage((page) =>
+        api.GET("/api/v1/intakes", { params: { query: { ...ALL, page, cycle: cycle!.id } } }),
+      ),
   });
   const intakeOf = (program: number) => intakes.data?.find((i) => i.program === program);
   const [saved, setSaved] = useState<false | "saved" | "deleted">(false);
