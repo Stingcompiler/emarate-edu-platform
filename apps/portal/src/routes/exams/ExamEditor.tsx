@@ -268,6 +268,7 @@ export function ExamEditor() {
                 <Chip
                   key={key}
                   active={form.result_visibility === key}
+                  // ui-allow: the sentence under the chips says why the settings are locked
                   disabled={!settable}
                   onClick={() => set({ result_visibility: key })}
                 >
@@ -275,9 +276,11 @@ export function ExamEditor() {
                 </Chip>
               ))}
             </div>
-            {editable && !settable && (
+            {e && !settable && (
               <p className="mt-3 text-sm text-text-muted">
-                نُشر الاختبار؛ يغيّر إعداداته أستاذ المادة أو القسم، ولك تعديل اسمه.
+                {editable
+                  ? "نُشر الاختبار؛ يغيّر إعداداته أستاذ المادة أو القسم، ولك تعديل اسمه."
+                  : "أُغلق الاختبار؛ لا تتغير إعداداته."}
               </p>
             )}
             {save.isError && (
