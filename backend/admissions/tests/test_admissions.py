@@ -277,6 +277,9 @@ def test_limits_duplicates_and_windows(
     assert client.post("/api/visitor/applications", {"intake": other.pk}).status_code == 400
     public = api().get("/api/public/intakes").data
     assert [i["program_code"] for i in public] == ["BIT"]
+    # One that is closed is not opened by its number either, though the open one is.
+    assert api().get(f"/api/public/intakes/{intake.pk}").status_code == 200
+    assert api().get(f"/api/public/intakes/{other.pk}").status_code == 404
 
 
 def test_withdraw_delegation_and_expiry(

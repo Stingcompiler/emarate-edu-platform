@@ -701,3 +701,28 @@ def test_the_deploy_sees_a_student_writing_an_exam(api, classroom, exam):
     assert stopped.value.code == 3
     assert student.post(f"{ATT}/{attempt['public_id']}/submit").status_code == 200
     call_command("maintenance", "--exams-running")
+
+
+def test_a_suspended_student_no_longer_reads_their_attempts_questions(api, classroom, exam):
+    """docs/03 §3.14: the exams are closed to them, the questions of a started one too."""
+    student = api(classroom.student)
+    attempt = student.post(f"{URL}/{exam.public_id}/start").data
+    url = f"/api/v1/exam-attempts/{attempt['public_id']}"
+    assert student.get(url).status_code == 200
+
+    enrollment = classroom.record.enrollments.get()
+    enrollment.status = "dropped"
+    enrollment.save()
+    assert student.get(url).status_code == 403  # left the course while it runs
+    enrollment.status = "active"
+    enrollment.save()
+    assert student.get(url).status_code == 200
+
+    classroom.record.status = "suspended"
+    classroom.record.save()
+    refused = student.get(url)
+    assert refused.status_code == 403 and "questions" not in refused.data
+    # Nor once it is handed in; the course's staff still open it.
+    ExamAttempt.objects.filter(public_id=attempt["public_id"]).update(status="auto_submitted")
+    assert student.get(url).status_code == 403
+    assert api(classroom.teacher).get(url).status_code == 200

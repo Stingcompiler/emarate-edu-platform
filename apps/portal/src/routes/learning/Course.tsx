@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpDown, FileText, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -9,10 +9,13 @@ import {
   Button,
   Card,
   EmptyState,
+  Notice,
+  problemMessage,
   QuietTab,
   SectionLabel,
   StatusBadge,
   Summary,
+  Switch,
   WithSide,
 } from "../../components/ui";
 import { api, everyPage } from "../../lib/api";
@@ -34,6 +37,45 @@ const TABS = [
   { key: "news", label: "الإعلانات" },
   { key: "grades", label: "درجاتي" },
 ] as const;
+
+/** «تفويض التصحيح»: the course's teacher lets its TAs grade (docs/03 §1). The department has
+ *  the same choice in «المواد»; whoever runs the department sees it here too. */
+function TaGrading({ course }: { course: NonNullable<ReturnType<typeof useCourse>["data"]> }) {
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: async (value: boolean) => {
+      const { data, error } = await api.POST("/api/v1/offerings/{id}/ta-grading", {
+        params: { path: { id: course.offering_id } },
+        body: { ta_can_grade: value },
+      });
+      if (!data) throw error;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["me", "courses"] }),
+  });
+  if (course.my_role !== "teacher" && course.my_role !== "manager") return null;
+  if (!course.instructors.some((i) => i.role === "ta")) return null;
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-text">السماح للمعيد بالتصحيح</p>
+          <p className="text-xs text-text-muted">في هذه المادة فقط</p>
+        </div>
+        <Switch
+          checked={course.ta_can_grade}
+          disabled={save.isPending}
+          onChange={(value) => save.mutate(value)}
+          label="السماح للمعيد بالتصحيح"
+        />
+      </div>
+      {save.isError && (
+        <div className="mt-3">
+          <Notice>{problemMessage(save.error)}</Notice>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 /** Board: StudentCourse / TeacherCourse (phone); desktop derived — tabs over a two-column body. */
 export function Course() {
@@ -159,6 +201,7 @@ export function Course() {
           )}
         </Card>
       )}
+      {course && <TaGrading course={course} />}
     </>
   );
   return (

@@ -306,6 +306,22 @@ def own_attempt(user, public_id) -> ExamAttempt:
     return attempt
 
 
+def require_readable(attempt: ExamAttempt) -> None:
+    """The student's own copy of the questions: closed with the exams while they are suspended
+    (docs/03 §3.14), and once a course they left has their attempt still running."""
+    if attempt.student_record.status != StudentRecord.Status.ACTIVE:
+        raise PermissionDenied(gettext("Your student record is suspended."))
+    if (
+        attempt.status == A.IN_PROGRESS
+        and not Enrollment.objects.filter(
+            offering_id=attempt.exam.offering_id,
+            student_record=attempt.student_record,
+            status=Enrollment.Status.ACTIVE,
+        ).exists()
+    ):
+        raise PermissionDenied(gettext("You are no longer enrolled in this course."))
+
+
 def _open_for_writing(attempt: ExamAttempt, now) -> None:
     if attempt.status != A.IN_PROGRESS:
         raise Conflict(gettext("This attempt was already submitted."), code="submitted")

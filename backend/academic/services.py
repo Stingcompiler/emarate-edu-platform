@@ -195,6 +195,30 @@ def remove_instructor(meta: RequestMeta, instructor: OfferingInstructor) -> None
         instructor.delete()
 
 
+def set_ta_grading(meta: RequestMeta, offering: CourseOffering, allowed: bool) -> CourseOffering:
+    """Whether the course's TAs may grade in it: its teacher decides, or whoever runs its
+    department or programme (docs/03 §1, ``ta_can_grade``)."""
+    course = offering.course
+    teaches = rbac.teaching(meta.actor).filter(offering=offering, role="teacher").exists()
+    if not teaches:
+        _require(meta, "courses.manage", course.department_id, course.program_id)
+    if offering.ta_can_grade == allowed:
+        return offering
+    with transaction.atomic():
+        old = {"ta_can_grade": offering.ta_can_grade}
+        offering.ta_can_grade = allowed
+        offering.save(update_fields=["ta_can_grade", "updated_at"])
+        record(
+            meta,
+            "offering.ta_grading",
+            offering,
+            old=old,
+            new={"ta_can_grade": allowed},
+            department_id=course.department_id,
+        )
+    return offering
+
+
 # ─── Enrollment ───────────────────────────────────────────────────────────
 
 

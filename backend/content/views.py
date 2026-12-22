@@ -47,6 +47,7 @@ from .serializers import (
     MenuSerializer,
     NewsSerializer,
     PageSerializer,
+    PublicAnnouncementSerializer,
     RecordDeletionRequestSerializer,
     RedirectSerializer,
     SiteSettingsSerializer,
@@ -498,13 +499,11 @@ class PublicEventDetail(_PublicRead):
 @extend_schema(tags=["public"])
 class PublicAnnouncementList(_PublicRead):
     @extend_schema(
-        operation_id="public_announcements_list", responses=AnnouncementSerializer(many=True)
+        operation_id="public_announcements_list", responses=PublicAnnouncementSerializer(many=True)
     )
     def get(self, request):
-        rows = Announcement.objects.filter(services.public_q()).select_related(
-            "cover", "created_by"
-        )[:30]
-        return Response(AnnouncementSerializer(rows, many=True).data)
+        rows = Announcement.objects.filter(services.public_q()).select_related("cover")[:30]
+        return Response(PublicAnnouncementSerializer(rows, many=True).data)
 
 
 @PUBLIC_CACHE

@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -434,6 +435,9 @@ class PublicIntakeView(_Public):
         intake = get_object_or_404(
             ProgramIntake.objects.select_related("program__department", "cycle"), pk=pk
         )
+        # Like the list: one that is closed or not open yet is not public.
+        if not intake.accepting():
+            raise Http404
         return Response(PublicIntakeSerializer(intake, context={"with_form": True}).data)
 
 

@@ -9,6 +9,13 @@ import { count, N } from "../../lib/format";
 import { initials } from "../../lib/reports";
 import { useGradingQueue } from "./Grading";
 
+/** What the reader is in the course, on its card: the strongest of their roles there. */
+const ROLE_LABEL: Record<string, string> = {
+  teacher: "أستاذ",
+  ta: "معيد",
+  manager: "مسؤول المادة",
+};
+
 /** Boards: StudentCourses, TeacherCourses (phone); desktop derived. A card per course, two
  *  across on large screens: name and details, who teaches it, its figures in words, and the
  *  next thing to do; no tinted tiles (owner, 2026-10-29) — details added 2026-10-30. */
@@ -102,7 +109,7 @@ export function Courses() {
                   <span className="min-w-0 truncate">
                     {student
                       ? (teacher ?? "بلا أستاذ")
-                      : `${c.my_role === "ta" ? "معيد" : "أستاذ"}${tas && c.my_role !== "ta" ? ` · ${count(tas, N.ta)}` : ""}`}
+                      : `${ROLE_LABEL[c.my_role] ?? "أستاذ"}${tas && c.my_role !== "ta" ? ` · ${count(tas, N.ta)}` : ""}`}
                   </span>
                 </span>
                 <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border-soft pt-3 text-xs text-text-muted">
