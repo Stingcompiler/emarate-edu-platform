@@ -20,6 +20,7 @@ import { useMe } from "../../lib/auth";
 import { when, ltr } from "../../lib/format";
 import { can } from "../../lib/nav";
 import { EVENTS, KIND, KindTile } from "./Cases";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 
 /** Board: StudentAffairsStudent (case timeline) — phone; desktop derived: details beside actions. */
 export function CaseDetail() {
@@ -35,6 +36,7 @@ export function CaseDetail() {
   const [note, setNote] = useState("");
   const [decision, setDecision] = useState("");
   const [sanction, setSanction] = useState("");
+  useUnsavedChanges(!!(note.trim() || decision.trim() || sanction.trim()));
 
   const act = useMutation({
     mutationFn: async (kind: "note" | "decide" | "publish" | "close" | "reopen") => {
@@ -50,8 +52,12 @@ export function CaseDetail() {
       const { error, response } = await call;
       if (!response.ok) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, kind) => {
       setNote("");
+      if (kind === "decide") {
+        setDecision("");
+        setSanction("");
+      }
       void client.invalidateQueries({ queryKey: ["cases"] });
     },
   });

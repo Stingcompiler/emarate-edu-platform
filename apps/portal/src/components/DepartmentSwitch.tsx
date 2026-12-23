@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { useDepartment } from "../lib/department";
 import { Picker } from "../lib/reports";
@@ -11,6 +11,7 @@ import { Picker } from "../lib/reports";
 export function DepartmentSwitch() {
   const { id, choices } = useDepartment();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   if (choices.length < 2) return null;
   return (
     <div className="mb-3">
@@ -23,7 +24,7 @@ export function DepartmentSwitch() {
           const next = new URLSearchParams(params);
           if (value) next.set("department", String(value));
           else next.delete("department");
-          setParams(next, { replace: true });
+          setParams(next, { replace: true, state });
         }}
       />
     </div>

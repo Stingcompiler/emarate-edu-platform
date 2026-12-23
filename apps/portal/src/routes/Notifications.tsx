@@ -22,6 +22,7 @@ import { DAY_LABELS, type DayGroup, dayGroup, when } from "../lib/format";
 import { isBuiltPath } from "../lib/links";
 import { canCompose } from "../lib/nav";
 import { SentNotifications } from "./SentNotifications";
+import { WhenEmpty } from "../components/WhenEmpty";
 
 type Item = Schemas["InboxItem"];
 type Filter = "all" | "unread" | "course" | "college" | "results" | "ops" | "sent";
@@ -159,12 +160,14 @@ export function Notifications() {
 
         {filter === "sent" ? (
           <SentNotifications />
-        ) : list.isPending ? (
+        ) : list.isLoading ? (
           <ListSkeleton />
         ) : items.length === 0 ? (
-          <EmptyState icon={<BellOff size={24} aria-hidden />} title="لا إشعارات هنا">
-            {filter === "unread" ? "قرأت كل شيء." : "ستظهر هنا إشعارات موادك والكلية والنتائج."}
-          </EmptyState>
+          <WhenEmpty of={list}>
+            <EmptyState icon={<BellOff size={24} aria-hidden />} title="لا إشعارات هنا">
+              {filter === "unread" ? "قرأت كل شيء." : "ستظهر هنا إشعارات موادك والكلية والنتائج."}
+            </EmptyState>
+          </WhenEmpty>
         ) : (
           groups.map(([group, rows]) => (
             <section key={group} aria-labelledby={`g-${group}`}>

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ChevronLeft } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
@@ -17,6 +16,8 @@ import {
 import { api, ok } from "../../lib/api";
 import { score, when } from "../../lib/format";
 import { initials } from "../../lib/reports";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Status = "pending" | "suggested" | "late" | "done";
 
@@ -31,7 +32,12 @@ export function useGradingQueue(status: Status = "pending", enabled = true) {
 
 /** Board: TeacherGrading (phone); desktop derived — groups side by side. Oldest first, one request. */
 export function Grading() {
-  const [filter, setFilter] = useState<Status>("pending");
+  const [filter, setFilter] = useKept<Status>("show", "pending", [
+    "pending",
+    "suggested",
+    "late",
+    "done",
+  ]);
   const queue = useGradingQueue(filter);
   const q = queue.data;
   const counts = q?.counts ?? { pending: 0, suggested: 0, late: 0, done: 0 };
@@ -50,7 +56,11 @@ export function Grading() {
   return (
     <PortalShell
       title="التصحيح"
-      subtitle={`${counts.pending.toLocaleString("ar-u-nu-latn")} بانتظارك · ${counts.suggested.toLocaleString("ar-u-nu-latn")} باقتراح آلي جاهز للاعتماد`}
+      subtitle={
+        q
+          ? `${counts.pending.toLocaleString("ar-u-nu-latn")} بانتظارك · ${counts.suggested.toLocaleString("ar-u-nu-latn")} باقتراح آلي جاهز للاعتماد`
+          : undefined
+      }
       titleAction={
         counts.done + counts.pending > 0 ? (
           <ProgressRing
@@ -74,7 +84,7 @@ export function Grading() {
             ] as const
           ).map(([k, l]) => (
             <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>
-              {l} {counts[k].toLocaleString("ar-u-nu-latn")}
+              {l} {q ? counts[k].toLocaleString("ar-u-nu-latn") : ""}
             </Chip>
           ))}
         </div>
@@ -137,9 +147,11 @@ export function Grading() {
           </section>
         ))}
       </div>
-      {q && !q.groups.length && (
+      {!q?.groups.length && (
         <Card className="mt-4">
-          <EmptyState icon={<CheckCircle2 size={24} aria-hidden />} title="لا شيء هنا" />
+          <WhenEmpty of={queue}>
+            <EmptyState icon={<CheckCircle2 size={24} aria-hidden />} title="لا شيء هنا" />
+          </WhenEmpty>
         </Card>
       )}
     </PortalShell>

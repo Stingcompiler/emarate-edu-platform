@@ -26,6 +26,7 @@ import { isWide } from "../../lib/media";
 import { hasRole, useMe } from "../../lib/auth";
 import { ALL } from "../../components/Pager";
 import { num } from "../../lib/reports";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Group = Schemas["StaffGroup"];
 type Row = Schemas["StaffRow"];
@@ -75,9 +76,11 @@ export function SiteStaff() {
           {board.isPending ? (
             <Card className="p-4 text-sm text-text-muted">جارٍ التحميل…</Card>
           ) : rows.length === 0 ? (
-            <EmptyState icon={<UserPlus size={24} aria-hidden />} title="لا أحد في الصفحة بعد">
-              أضف موظفًا أو شخصًا من الأعلى.
-            </EmptyState>
+            <WhenEmpty of={board}>
+              <EmptyState icon={<UserPlus size={24} aria-hidden />} title="لا أحد في الصفحة بعد">
+                أضف موظفًا أو شخصًا من الأعلى.
+              </EmptyState>
+            </WhenEmpty>
           ) : (
             <Matrix groups={groups} rows={rows} onChange={refresh} />
           )}

@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Card, ListStatus, Notice, SectionLabel, ScrollRegion } from "../../components/ui";
@@ -17,6 +16,7 @@ import {
 } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { useKeptNumber } from "../../lib/kept";
 
 const KIND: Record<string, string> = {
   exam_misconduct: "غش",
@@ -35,8 +35,8 @@ export function AffairsReport() {
         api.GET("/api/v1/academic-years", { params: { query: { ...ALL, page } } }),
       ),
   });
-  const [year, setYear] = useState<number>();
-  const [department, setDepartment] = useState<number>();
+  const [year, setYear] = useKeptNumber("year");
+  const [department, setDepartment] = useKeptNumber("department");
   const report = useQuery({
     queryKey: ["reports", "affairs", year, department],
     queryFn: async () =>

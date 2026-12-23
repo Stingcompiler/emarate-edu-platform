@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Card, Notice, problemMessage, SectionLabel } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
-import { initials, num, useDepartments } from "../../lib/reports";
+import { initials, counted, useDepartments } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
@@ -62,7 +62,7 @@ export function Registrars() {
   }));
   return (
     <PortalShell
-      title={`المسجلون · ${num(registrars.length)}`}
+      title={counted("المسجلون", users.data && registrars.length)}
       subtitle="الربط بالأقسام يحدد ما يراه المسجل وما يُوزَّع عليه تلقائيًا. الحسابات تُنشأ من مدير النظام."
       back={{ label: "لوحة القبول", to: "/registrar" }}
     >

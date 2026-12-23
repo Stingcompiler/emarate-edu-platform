@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { useConfirm } from "../../components/Confirm";
 import { DataTable, type Sort, orderingOf } from "../../components/DataTable";
@@ -21,26 +21,29 @@ import {
 import { api, ok, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
-import { initials, num, useDepartments } from "../../lib/reports";
+import { initials, counted, num, useDepartments } from "../../lib/reports";
 import { DEPARTMENT_ROLES, PROGRAM_ROLES, ROLE_LABEL } from "./roles";
-import { Pager } from "../../components/Pager";
+import { Pager, useLastPage } from "../../components/Pager";
 import { Select } from "../../components/Select";
+import { useKept, useKeptPage, useKeptText } from "../../lib/kept";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Board: SystemAdminUsers (phone); desktop derived — list beside "new staff account". */
 export function AdminUsers() {
   const me = useMe();
   const admin = hasRole(me.data, "system_admin", "system_supervisor");
-  const [search, setSearch] = useState("");
-  const [active, setActive] = useState<boolean | undefined>(true);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useKeptText();
+  const [shown, setShown] = useKept("show", "active", ["active", "disabled", "all"]);
+  const active = shown === "all" ? undefined : shown === "active";
+  const [page, setPage] = useKeptPage();
   const [sort, setSort] = useState<Sort>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const confirm = useConfirm();
   const client = useQueryClient();
   // The role filter, with each role's count (review 2026-09-29 PR 7); kept in the address so
   // «من يحمل هذا الدور» on the roles page lands here filtered.
-  const [params, setParams] = useSearchParams();
-  const role = params.get("role") ?? "";
+  const [role, setRole] = useKept<string>("role", "");
   const counts = useQuery({
     queryKey: ["role-assignments", "counts"],
     queryFn: async () =>
@@ -67,6 +70,7 @@ export function AdminUsers() {
         }),
       ) ?? null,
   });
+  useLastPage(list.error, page, setPage);
   const rows = list.data?.results ?? [];
   // Enabling or disabling several accounts at once (system admin): the same call as the user's
   // own page, once per account, each logged; one's own account is never in it.
@@ -103,7 +107,7 @@ export function AdminUsers() {
   };
   return (
     <PortalShell
-      title={`المستخدمون · ${num(list.data?.count ?? 0)}`}
+      title={counted("المستخدمون", list.data?.count)}
       subtitle={
         admin
           ? "الأدوار الإدارية تُنشأ هنا · الطلاب من القبول · الأساتذة من الشؤون العلمية"
@@ -130,7 +134,7 @@ export function AdminUsers() {
                 <Chip
                   active={active === true}
                   onClick={() => {
-                    setActive(true);
+                    setShown("active");
                     setPage(1);
                   }}
                 >
@@ -139,7 +143,7 @@ export function AdminUsers() {
                 <Chip
                   active={active === false}
                   onClick={() => {
-                    setActive(false);
+                    setShown("disabled");
                     setPage(1);
                   }}
                 >
@@ -148,7 +152,7 @@ export function AdminUsers() {
                 <Chip
                   active={active === undefined}
                   onClick={() => {
-                    setActive(undefined);
+                    setShown("all");
                     setPage(1);
                   }}
                 >
@@ -159,10 +163,7 @@ export function AdminUsers() {
                 <Select
                   value={role}
                   onChange={(e) => {
-                    const next = new URLSearchParams(params);
-                    if (e.target.value) next.set("role", e.target.value);
-                    else next.delete("role");
-                    setParams(next, { replace: true });
+                    setRole(e.target.value);
                     setPage(1);
                   }}
                   aria-label="الدور"
@@ -212,7 +213,11 @@ export function AdminUsers() {
                   />
                 </Link>
               ))}
-              {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>}
+              {!rows.length && (
+                <WhenEmpty of={list}>
+                  <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>
+                </WhenEmpty>
+              )}
             </Card>
           </div>
           {/* Large screens: a table, with bulk actions for the system admin (design review B7). */}
@@ -309,6 +314,13 @@ export function AdminUsers() {
               },
             ]}
           />
+          {!rows.length && (
+            <Card className="mt-2 hidden lg:block">
+              <WhenEmpty of={list}>
+                <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>
+              </WhenEmpty>
+            </Card>
+          )}
           {bulk.isError && (
             <div className="mt-2">
               <Notice>{problemMessage(bulk.error)}</Notice>
@@ -336,6 +348,7 @@ function NewUser() {
     department: "",
     program: "",
   });
+  useUnsavedChanges(!!(f.full_name_ar.trim() || f.email.trim()));
   // Never default to the most powerful role; the admin picks it deliberately.
   const offered = Object.keys(ROLE_LABEL).filter((k) => allowed.includes(k));
   const role = f.role || offered.find((k) => k !== "system_admin") || offered[0] || "";

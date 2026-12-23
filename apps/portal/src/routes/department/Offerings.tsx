@@ -1,7 +1,7 @@
 import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { useState } from "react";
 
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
@@ -25,7 +25,7 @@ import { api, ok, everyPage } from "../../lib/api";
 import { homeBack, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
-import { num } from "../../lib/reports";
+import { counted, num } from "../../lib/reports";
 import { ALL } from "../../components/Pager";
 import {
   count,
@@ -38,6 +38,8 @@ import {
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
 import { branches, TrackPick } from "../../components/TrackPick";
+import { useKept, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type TaPermission = { ta_can_grade: boolean } | { ta_can_notify: boolean };
 
@@ -156,19 +158,14 @@ export function Offerings() {
     ).values(),
   ];
   // Search and filters above the table; on large screens they stay under the top bar.
-  const [q, setQ] = useState("");
+  const [q, setQ] = useKeptText();
   // ?filter= (teacher | ta | behind), so the dashboard's «بلا أستاذ» row opens this list filtered.
-  const [params, setParams] = useSearchParams();
-  const fromUrl = params.get("filter");
-  const filter = (
-    fromUrl === "teacher" || fromUrl === "ta" || fromUrl === "behind" ? fromUrl : "all"
-  ) as keyof typeof FILTERS;
-  const setFilter = (key: keyof typeof FILTERS) => {
-    const next = new URLSearchParams(params);
-    if (key === "all") next.delete("filter");
-    else next.set("filter", key);
-    setParams(next, { replace: true });
-  };
+  const [filter, setFilter] = useKept<keyof typeof FILTERS>("filter", "all", [
+    "all",
+    "teacher",
+    "ta",
+    "behind",
+  ]);
   const behind = (o: (typeof rows)[number]) => {
     const s = stats.get(o.public_id);
     return !!s && s.lectures < s.planned / 2;
@@ -197,7 +194,7 @@ export function Offerings() {
   const manage = can(me.data, "courses.manage") && id && term.data;
   return (
     <PortalShell
-      title={`المواد والتعيينات · ${num(all.length)}`}
+      title={counted("المواد والتعيينات", offerings.data?.length)}
       subtitle={`${department?.name_ar ?? ""}${term.data ? ` · ${term.data.name_ar}` : ""}`}
       back={homeBack(me.data)}
     >
@@ -446,7 +443,9 @@ export function Offerings() {
           );
         })}
         {!all.length ? (
-          <p className="px-4 py-5 text-sm text-text-muted">لا مواد في هذا الفصل.</p>
+          <WhenEmpty of={offerings}>
+            <p className="px-4 py-5 text-sm text-text-muted">لا مواد في هذا الفصل.</p>
+          </WhenEmpty>
         ) : (
           !shown.length && (
             <p className="px-4 py-5 text-sm text-text-muted">لا مواد تطابق البحث أو التصفية.</p>

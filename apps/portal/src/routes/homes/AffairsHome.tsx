@@ -8,7 +8,7 @@ import { ActionLinks, Avatar, ListStatus } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when, count, N } from "../../lib/format";
-import { num } from "../../lib/reports";
+import { counted, num } from "../../lib/reports";
 import { Inbox, inboxState } from "./Inbox";
 import { ALL } from "../../components/Pager";
 
@@ -131,7 +131,7 @@ export function AffairsHome() {
           />
         </div>
         <aside className="mt-6 lg:mt-0">
-          <Panel title={`الحالات المفتوحة · ${num(open.data?.count ?? 0)}`} icon={FolderOpen}>
+          <Panel title={counted("الحالات المفتوحة", open.data?.count)} icon={FolderOpen}>
             {cases.map((c) => (
               <Link
                 key={c.public_id}

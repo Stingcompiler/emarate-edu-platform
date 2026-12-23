@@ -10,6 +10,7 @@ import { api, ok } from "../../lib/api";
 import { N, count, levelSemester, when } from "../../lib/format";
 import { Picker, num, useDepartments } from "../../lib/reports";
 import { matches } from "../../lib/search";
+import { useKeptNumber, useKeptText } from "../../lib/kept";
 
 type Row = {
   public_id: string;
@@ -33,8 +34,8 @@ export function Promotion() {
   const toast = useToast();
   const client = useQueryClient();
   const departments = useDepartments();
-  const [department, setDepartment] = useState<number>();
-  const [search, setSearch] = useState("");
+  const [department, setDepartment] = useKeptNumber("department");
+  const [search, setSearch] = useKeptText();
   const [kept, setKept] = useState<Set<string>>(new Set());
   const preview = useQuery({
     queryKey: ["student-promotion", department],

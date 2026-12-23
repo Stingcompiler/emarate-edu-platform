@@ -19,6 +19,9 @@ import { api, everyPage } from "../../lib/api";
 import { when } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { useOfflineQueue } from "../../lib/offlineQueue";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 
 type Inquiry = Schemas["Inquiry"];
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -50,7 +53,7 @@ const late = (i: Inquiry) =>
 export function Inquiries() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [tab, setTab] = useState("open");
+  const [tab, setTab] = useKept<string>("tab", "open");
   const list = useQuery({
     queryKey: ["inquiries"],
     queryFn: async () =>
@@ -89,7 +92,9 @@ export function Inquiries() {
           </FilterBar>
           {!shown.length ? (
             <Card className="mt-4">
-              <EmptyState icon={<Inbox size={24} aria-hidden />} title="لا استفسارات هنا" />
+              <WhenEmpty of={list}>
+                <EmptyState icon={<Inbox size={24} aria-hidden />} title="لا استفسارات هنا" />
+              </WhenEmpty>
             </Card>
           ) : (
             <Card className="mt-4 divide-y divide-border-soft">
@@ -143,6 +148,7 @@ function InquiryDetail({ inquiry: i }: { inquiry: Inquiry }) {
   const client = useQueryClient();
   const [body, setBody] = useState("");
   const [internal, setInternal] = useState(false);
+  useUnsavedChanges(!!body.trim());
   const done = () => {
     setBody("");
     void client.invalidateQueries({ queryKey: ["inquiries"] });

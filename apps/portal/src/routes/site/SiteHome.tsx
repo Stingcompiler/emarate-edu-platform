@@ -10,7 +10,6 @@ import {
   UsersRound,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { Panel, QuickLinks } from "../../components/dashboard";
@@ -30,12 +29,13 @@ import { when } from "../../lib/format";
 import { num } from "../../lib/reports";
 import { Inbox, type InboxItem, inboxState } from "../homes/Inbox";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
+import { useKept } from "../../lib/kept";
 
 const LABEL: Record<string, string> = { draft: "مسودة", published: "منشور", archived: "مؤرشف" };
 
 /** Boards: SiteManagerHome (phone), DesktopSiteCMS page list (desktop). */
 export function SiteHome() {
-  const [tab, setTab] = useState<"pages" | "news">("pages");
+  const [tab, setTab] = useKept("tab", "pages", ["pages", "news"]);
   const pages = useQuery({
     queryKey: ["site", "pages"],
     queryFn: async () =>
@@ -88,7 +88,7 @@ export function SiteHome() {
     (list ?? []).filter((x) => x.status === "published" && x.has_content !== false).length;
   const waiting = drafts + hiddenPages.length;
   const pagedPages = useLocalPages(pages.data ?? []);
-  const pagedNews = useLocalPages(news.data ?? []);
+  const pagedNews = useLocalPages(news.data ?? [], null, "news");
   return (
     <PortalShell
       title="محتوى الموقع"

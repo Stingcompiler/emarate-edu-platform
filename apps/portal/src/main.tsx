@@ -7,7 +7,7 @@ import "./app.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { type ComponentType, lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 
 import { RequireAuth } from "./lib/auth";
 import { Login } from "./routes/Login";
@@ -19,6 +19,8 @@ import { QueryErrorBanner } from "./components/QueryErrorBanner";
 import { ROUTE_ACCESS } from "./lib/access";
 import { queryClient } from "./lib/queryClient";
 import { listenForInstallOffer } from "./lib/install";
+import { useTrail } from "./lib/kept";
+import { LeaveGuard } from "./lib/useUnsavedChanges";
 
 /**
  * Pages load on demand, one chunk each (review 2026-10-04 D2: one 1 MB bundle held every
@@ -216,7 +218,18 @@ const signedIn = (element: React.ReactNode, path: string) => (
   </RequireAuth>
 );
 
-const router = createBrowserRouter([
+/** Around every page: asks before leaving unsaved work, and remembers the pages behind it. */
+function Root() {
+  useTrail();
+  return (
+    <>
+      <LeaveGuard />
+      <Outlet />
+    </>
+  );
+}
+
+const pages = [
   { path: "/login", element: <Login /> },
   { path: "/register", element: <Register /> },
   { path: "/forgot-password", element: <ForgotPassword /> },
@@ -360,7 +373,9 @@ const router = createBrowserRouter([
   { path: "/system/deletions", element: signedIn(<Deletions />, "/system/deletions") },
   { path: "/audit", element: signedIn(<Audit />, "/audit") },
   { path: "*", element: <NotFound /> },
-]);
+];
+
+const router = createBrowserRouter([{ element: <Root />, children: pages }]);
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element missing from index.html");

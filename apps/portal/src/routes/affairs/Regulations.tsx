@@ -19,6 +19,7 @@ import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 const date = new Intl.DateTimeFormat("ar-u-nu-latn", {
   day: "numeric",
@@ -89,9 +90,11 @@ export function Regulations() {
           </>
         }
       >
-        {!items.length && !list.isPending && (
+        {!items.length && (
           <Card>
-            <EmptyState icon={<ScrollText size={24} aria-hidden />} title="لا لوائح منشورة" />
+            <WhenEmpty of={list}>
+              <EmptyState icon={<ScrollText size={24} aria-hidden />} title="لا لوائح منشورة" />
+            </WhenEmpty>
           </Card>
         )}
         {needed.length > 0 && (

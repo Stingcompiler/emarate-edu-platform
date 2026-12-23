@@ -20,6 +20,7 @@ import { api, everyPage, ok } from "../../lib/api";
 import { count, N, semesterName } from "../../lib/format";
 import { hasRole, useMe } from "../../lib/auth";
 import { num, Picker } from "../../lib/reports";
+import { useKept, useKeptNumber, useKeptText } from "../../lib/kept";
 
 /**
  * «اختيار التخصص» (owner, 2026-12-23): the students whose programme branches and who have no
@@ -32,9 +33,9 @@ export function Tracks() {
   const client = useQueryClient();
   const confirm = useConfirm();
   const toast = useToast();
-  const [state, setState] = useState<"waiting" | "chosen">("waiting");
-  const [asked, setProgram] = useState<number>();
-  const [search, setSearch] = useState("");
+  const [state, setState] = useKept("state", "waiting", ["waiting", "chosen"]);
+  const [asked, setProgram] = useKeptNumber("program");
+  const [search, setSearch] = useKeptText();
   const [picked, setPicked] = useState<Map<string, number | null>>(new Map());
   const programs = useQuery({
     queryKey: ["programs", "all"],
@@ -43,14 +44,15 @@ export function Tracks() {
   });
   const branching = (programs.data ?? []).filter((p) => p.tracks.length > 0);
   const program = branching.find((p) => p.id === asked) ?? branching[0];
-  const list = useServerPages(["track-choices", program?.id, state, search], async (page) =>
-    program
-      ? ok(
-          await api.GET("/api/v1/track-choices", {
-            params: { query: { program: program.id, state, search: search || undefined, page } },
-          }),
-        )
-      : { count: 0, results: [] },
+  const list = useServerPages(
+    ["track-choices", program?.id, state, search],
+    async (page) =>
+      ok(
+        await api.GET("/api/v1/track-choices", {
+          params: { query: { program: program!.id, state, search: search || undefined, page } },
+        }),
+      ),
+    { enabled: !!program },
   );
   const clear = () => setPicked(new Map());
   const toggle = (id: string, wish: number | null) =>

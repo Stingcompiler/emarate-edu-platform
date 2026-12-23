@@ -21,6 +21,7 @@ import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Session = Schemas["LiveSession"];
 const time = new Intl.DateTimeFormat("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
@@ -104,9 +105,11 @@ export function LiveList() {
         }
       >
         {join.isError && <Notice>{problemMessage(join.error)}</Notice>}
-        {!rows.length && !sessions.isPending && (
+        {!rows.length && (
           <Card>
-            <EmptyState icon={<Radio size={24} aria-hidden />} title="لا جلسات قادمة" />
+            <WhenEmpty of={sessions}>
+              <EmptyState icon={<Radio size={24} aria-hidden />} title="لا جلسات قادمة" />
+            </WhenEmpty>
           </Card>
         )}
         {live.map((s) => (

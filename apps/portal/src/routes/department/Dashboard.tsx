@@ -10,7 +10,7 @@ import { ROUTE_ACCESS } from "../../lib/access";
 import { hasRole, programmeOnly, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
-import { days, initials, num } from "../../lib/reports";
+import { days, initials, counted, num } from "../../lib/reports";
 import { ALL } from "../../components/Pager";
 import { count, N, fileName } from "../../lib/format";
 import { Inbox, inboxState, type InboxItem } from "../homes/Inbox";
@@ -115,7 +115,7 @@ export function DepartmentDashboard() {
   ].filter(Boolean) as InboxItem[];
   // The department's pages, kept (docs/02 D20) as one quiet list of links.
   const sections = [
-    { to: "/department/courses", label: "المواد", note: `${num(list.length)}` },
+    { to: "/department/courses", label: "المواد", note: `${num(offerings.data && list.length)}` },
     {
       to: "/department/lectures",
       label: "المحاضرات",
@@ -124,12 +124,12 @@ export function DepartmentDashboard() {
     {
       to: "/department/teachers",
       label: "الأساتذة",
-      note: `${num(teachers.data?.summary.members ?? 0)}`,
+      note: `${num(teachers.data?.summary.members)}`,
     },
     {
       to: "/department/students",
       label: programme ? "طلاب البرنامج" : "طلاب القسم",
-      note: `${num(k?.students ?? 0)}`,
+      note: `${num(k?.students)}`,
     },
     { to: "/reports", label: "التقارير", note: "" },
     { to: "/result-imports", label: "النتائج", note: "رفع ملف" },
@@ -185,23 +185,29 @@ export function DepartmentDashboard() {
             rows={[
               {
                 label: "طلاب منتظمون",
-                value: num(k?.students ?? 0),
+                value: num(k?.students),
                 note: k ? `${num(k.enrolled_percent ?? 0)}٪ مسجلون في مواد` : "",
               },
               {
                 label: "مواد مفتوحة",
-                value: between ? "—" : num(list.length),
+                value: num(offerings.data && list.length),
                 note: between
                   ? "لا فصل دراسي حاليًا"
                   : noTeacher.length
                     ? `${num(noTeacher.length)} بلا أستاذ`
-                    : "كلها بأساتذة",
+                    : offerings.data
+                      ? "كلها بأساتذة"
+                      : "",
                 tone: noTeacher.length ? "bad" : "good",
               },
               {
                 label: "الأساتذة والمعيدون",
-                value: num(teachers.data?.summary.members ?? 0),
-                note: slow.length ? `${num(slow.length)} تحت الحد` : "ضمن الحدود",
+                value: num(teachers.data?.summary.members),
+                note: !teachers.data
+                  ? ""
+                  : slow.length
+                    ? `${num(slow.length)} تحت الحد`
+                    : "ضمن الحدود",
                 tone: slow.length ? "bad" : "good",
               },
               {
@@ -235,7 +241,7 @@ export function DepartmentDashboard() {
           )}
         </aside>
         <div className="order-3 space-y-4 lg:col-start-1 lg:row-start-2">
-          <SectionLabel>المواد والتعيينات · {num(list.length)}</SectionLabel>
+          <SectionLabel>{counted("المواد والتعيينات", offerings.data && list.length)}</SectionLabel>
           <Card className="divide-y divide-border-soft">
             {list.slice(0, 8).map((o) => {
               const teacher = o.instructors.find((i) => i.role === "teacher");

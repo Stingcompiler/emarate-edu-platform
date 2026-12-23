@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { FolderLock, Plus } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import {
@@ -20,6 +20,8 @@ import { when, count, N } from "../../lib/format";
 import { can } from "../../lib/nav";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { Select } from "../../components/Select";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 export const KIND = {
   exam_misconduct: { short: "غش", label: "غش امتحان" },
@@ -44,9 +46,8 @@ export function Cases() {
   const me = useMe();
   const manager = can(me.data, "cases.manage");
   // A misconduct report's notification opens «البلاغات» (?tab=reports).
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(params.get("tab") === "reports" ? "reports" : "open");
-  const [kind, setKind] = useState<string>("");
+  const [tab, setTab] = useKept<Tab>("tab", "open", ["open", "closed", "reports"]);
+  const [kind, setKind] = useKept<string>("kind", "");
   const cases = useQuery({
     queryKey: ["cases"],
     queryFn: async () =>
@@ -75,7 +76,7 @@ export function Cases() {
   return (
     <PortalShell
       title="الحالات"
-      subtitle={`${open.length.toLocaleString("ar-u-nu-latn")} مفتوحة · سرية — لا يراها إلا المخوَّلون والطالب المعني بعد النشر`}
+      subtitle={`${cases.data ? `${open.length.toLocaleString("ar-u-nu-latn")} مفتوحة · ` : ""}سرية — لا يراها إلا المخوَّلون والطالب المعني بعد النشر`}
       titleAction={
         manager ? (
           <Link to="/cases/new">
@@ -121,7 +122,9 @@ export function Cases() {
           <SectionLabel>بلاغات جديدة من الأساتذة</SectionLabel>
           {!reports.data?.length ? (
             <Card>
-              <EmptyState icon={<FolderLock size={24} aria-hidden />} title="لا بلاغات جديدة" />
+              <WhenEmpty of={reports}>
+                <EmptyState icon={<FolderLock size={24} aria-hidden />} title="لا بلاغات جديدة" />
+              </WhenEmpty>
             </Card>
           ) : (
             <Card className="divide-y divide-border-soft">
@@ -162,7 +165,9 @@ export function Cases() {
         </>
       ) : !shown.length ? (
         <Card className="mt-4">
-          <EmptyState icon={<FolderLock size={24} aria-hidden />} title="لا حالات هنا" />
+          <WhenEmpty of={cases}>
+            <EmptyState icon={<FolderLock size={24} aria-hidden />} title="لا حالات هنا" />
+          </WhenEmpty>
         </Card>
       ) : (
         <>

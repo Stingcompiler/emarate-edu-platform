@@ -18,6 +18,7 @@ import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Exam = Schemas["Exam"];
 const when = new Intl.DateTimeFormat("ar-u-nu-latn", {
@@ -98,9 +99,11 @@ export function Exams() {
         </div>
       )}
       <div>
-        {!list.length && !exams.isPending && (
+        {!list.length && (
           <Card>
-            <EmptyState icon={<ClipboardList size={24} aria-hidden />} title="لا اختبارات بعد" />
+            <WhenEmpty of={exams}>
+              <EmptyState icon={<ClipboardList size={24} aria-hidden />} title="لا اختبارات بعد" />
+            </WhenEmpty>
           </Card>
         )}
         {groups.map((g) => {

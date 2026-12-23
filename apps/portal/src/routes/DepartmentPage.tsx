@@ -9,8 +9,9 @@ import { ROUTE_ACCESS } from "../lib/access";
 import { api, ok, everyPage } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { count, DEGREE, N } from "../lib/format";
-import { initials, num } from "../lib/reports";
+import { initials, counted, num } from "../lib/reports";
 import { siteLink, siteUrl } from "../lib/site";
+import { WhenEmpty } from "../components/WhenEmpty";
 
 const LEADS = [
   { role: "department_manager", label: "مدير القسم" },
@@ -127,7 +128,7 @@ export function DepartmentPage() {
             </section>
             <section aria-labelledby="dept-programs">
               <SectionLabel>
-                <span id="dept-programs">البرامج · {num(programs.data?.length ?? 0)}</span>
+                <span id="dept-programs">{counted("البرامج", programs.data?.length)}</span>
               </SectionLabel>
               <Card className="divide-y divide-border-soft">
                 {(programs.data ?? []).map((p) => (
@@ -149,7 +150,9 @@ export function DepartmentPage() {
                   </Link>
                 ))}
                 {!programs.data?.length && (
-                  <p className="px-4 py-3 text-sm text-text-muted">لا برامج بعد.</p>
+                  <WhenEmpty of={programs}>
+                    <p className="px-4 py-3 text-sm text-text-muted">لا برامج بعد.</p>
+                  </WhenEmpty>
                 )}
               </Card>
               <p className="mt-2 text-xs text-text-muted">
@@ -159,7 +162,7 @@ export function DepartmentPage() {
             </section>
             <section aria-labelledby="dept-staff">
               <SectionLabel>
-                <span id="dept-staff">هيئة التدريس · {num(staff.length)}</span>
+                <span id="dept-staff">{counted("هيئة التدريس", members.data && staff.length)}</span>
               </SectionLabel>
               <Card className="divide-y divide-border-soft">
                 {staff.map((m) => (
@@ -174,7 +177,9 @@ export function DepartmentPage() {
                   </div>
                 ))}
                 {!staff.length && (
-                  <p className="px-4 py-3 text-sm text-text-muted">لا أعضاء في القسم بعد.</p>
+                  <WhenEmpty of={members}>
+                    <p className="px-4 py-3 text-sm text-text-muted">لا أعضاء في القسم بعد.</p>
+                  </WhenEmpty>
                 )}
               </Card>
               {manageMembers && (

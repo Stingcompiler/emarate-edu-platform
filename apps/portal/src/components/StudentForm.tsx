@@ -7,6 +7,7 @@ import { DEGREE, fromPlanSemester, planSemester, planSemesters } from "../lib/fo
 import { ALL } from "./Pager";
 import { Select } from "./Select";
 import { Button, Card, Field, Notice, problemMessage } from "./ui";
+import { useUnsavedChanges } from "../lib/useUnsavedChanges";
 
 type Student = Schemas["StudentRecord"];
 type Program = Schemas["Program"];
@@ -65,6 +66,7 @@ export function StudentForm({
   // A department's form starts on its first programme; the college-wide one waits for a pick.
   const chosen = f.program || (collegeWide ? "" : String(list[0]?.id ?? ""));
   const program = list.find((p) => String(p.id) === chosen);
+  const unsaved = useUnsavedChanges();
   const save = useMutation({
     mutationFn: async () => {
       const body = { ...f, program: Number(chosen), full_name_en: f.full_name_en.trim() };
@@ -77,7 +79,10 @@ export function StudentForm({
       if (!data) throw error;
       return data as Student;
     },
-    onSuccess: onSaved,
+    onSuccess: (data) => {
+      unsaved.saved();
+      onSaved(data);
+    },
   });
   const errors = (save.error as { errors?: Record<string, string[]> } | null)?.errors ?? {};
   const submit = (event: FormEvent) => {
@@ -97,7 +102,7 @@ export function StudentForm({
     </option>
   );
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} onInput={unsaved.onInput}>
       {heading && (
         <p className="mb-2 text-sm font-semibold text-text">
           {student ? `تعديل سجل ${student.full_name_ar}` : "طالب جديد"}
@@ -214,7 +219,14 @@ export function StudentForm({
         >
           {save.isPending ? "جارٍ الحفظ…" : student ? "حفظ التعديل" : "إضافة الطالب"}
         </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            unsaved.saved();
+            onCancel();
+          }}
+        >
           إلغاء
         </Button>
       </div>

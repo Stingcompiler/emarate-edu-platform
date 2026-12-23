@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronRight, LogOut, type LucideIcon, Menu } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router";
+import { NavLink, useLocation, useNavigate } from "react-router";
 
+import { stepsBackTo } from "../lib/kept";
 import { useSiteLogo } from "../lib/site";
 import { SignOutButton, useSignOutAction } from "./SignOutButton";
 import { PageSearch } from "./PageSearch";
@@ -40,6 +41,25 @@ type AppShellProps = {
   titleAction?: ReactNode;
   children: ReactNode;
 };
+
+/** The page's way back: to the list as it was left when it is behind us, else a plain link. */
+function WayBack({ to, ...props }: { to: string; className: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <NavLink
+      {...props}
+      to={to}
+      onClick={(event) => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
+        const steps = stepsBackTo(to);
+        if (!steps) return;
+        event.preventDefault();
+        void navigate(-steps);
+      }}
+    />
+  );
+}
 
 /**
  * Portal shell — one component, two layouts (docs/06 §9, skill responsive-page):
@@ -94,13 +114,13 @@ export function AppShell({
       <header className="px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
         <div className="flex min-h-10 items-center justify-between gap-3">
           {back ? (
-            <NavLink
+            <WayBack
               to={back.to}
               className="-ms-2 inline-flex min-h-11 items-center gap-1 px-2 text-[15px] text-primary"
             >
               <ChevronRight size={20} aria-hidden className="ltr:rotate-180" />
               {back.label}
-            </NavLink>
+            </WayBack>
           ) : (
             <p className="text-xs font-semibold text-text-muted">{eyebrow}</p>
           )}
@@ -154,13 +174,13 @@ export function AppShell({
                 {/* Large screens get the way back too (review 2026-09-29): a detail page
                     otherwise leaves no trace of where it sits. */}
                 {back && (
-                  <NavLink
+                  <WayBack
                     to={back.to}
                     className="mb-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
                   >
                     <ChevronRight size={16} aria-hidden className="ltr:rotate-180" />
                     {back.label}
-                  </NavLink>
+                  </WayBack>
                 )}
                 <h1 className="text-2xl font-bold text-text">{title}</h1>
                 {subtitle && <p className="mt-1 text-sm text-text-muted">{subtitle}</p>}

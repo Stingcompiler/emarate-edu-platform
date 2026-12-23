@@ -112,6 +112,7 @@ export function useMyWork() {
   return {
     data: courses.data && all.data?.filter((a) => a.studied && studied.has(a.offering)),
     isLoading: all.isLoading || courses.isLoading,
+    isPending: all.isPending || courses.isPending,
     isError: all.isError || courses.isError,
     refetch: () => Promise.all([all.refetch(), courses.refetch()]),
   };

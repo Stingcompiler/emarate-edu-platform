@@ -19,11 +19,13 @@ export function readDraft<T>(id: string): LocalDraft<T> | null {
   }
 }
 
-export function writeDraft<T>(id: string, value: T, pending: boolean): void {
+/** Returns whether this device kept it. */
+export function writeDraft<T>(id: string, value: T, pending: boolean): boolean {
   try {
     localStorage.setItem(key(id), JSON.stringify({ value, at: Date.now(), pending }));
+    return true;
   } catch {
-    /* no storage: the server copy is the only one */
+    return false; // no storage: the server copy is the only one
   }
 }
 

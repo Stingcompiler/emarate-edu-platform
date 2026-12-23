@@ -11,6 +11,7 @@ import { initials } from "../../lib/reports";
 import { openFile } from "../../lib/learning";
 import { ALL } from "../../components/Pager";
 import { useToast } from "../../components/Toast";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 
 /** Boards: TeacherGradeSubmission (phone), DesktopTeacherGrading — the assignment's queue, the
  *  work, and the grade panel side by side on wide screens. */
@@ -62,6 +63,11 @@ export function Grade() {
       setFeedback("");
     }
   }, [s]);
+  const unsaved = useUnsavedChanges(
+    !!s &&
+      (feedback !== (s.grade?.feedback ?? "") ||
+        score !== (s.grade ? String(Number(s.grade.score)) : "")),
+  );
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["submission", id] });
     void client.invalidateQueries({ queryKey: ["assignment"] });
@@ -83,6 +89,7 @@ export function Grade() {
     },
     onSuccess: (andNext) => {
       toast("حُفظت الدرجة");
+      unsaved.saved();
       refresh();
       if (andNext && next) navigate(`/submissions/${next.public_id}`);
     },

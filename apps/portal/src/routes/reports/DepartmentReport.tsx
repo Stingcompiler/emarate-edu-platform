@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Card, ListStatus, SectionLabel } from "../../components/ui";
@@ -21,6 +20,7 @@ import {
   useTerms,
   weeklyTitle,
 } from "../../lib/reports";
+import { useKeptNumber } from "../../lib/kept";
 
 /** Board: DesktopDeptReports (desktop); phone derived — KPIs 2×n, course cards, chart. */
 export function DepartmentReport() {
@@ -28,8 +28,8 @@ export function DepartmentReport() {
   const collegeWide = !!me.data?.capabilities?.["reports.department"]?.everything;
   const terms = useTerms();
   const departments = useDepartments();
-  const [term, setTerm] = useState<number>();
-  const [department, setDepartment] = useState<number>();
+  const [term, setTerm] = useKeptNumber("term");
+  const [department, setDepartment] = useKeptNumber("department");
   const report = useQuery({
     queryKey: ["reports", "department", term, department],
     queryFn: async () => {

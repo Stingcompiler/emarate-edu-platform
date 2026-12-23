@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { DataTable, type Sort, orderingOf } from "../../components/DataTable";
 import { Pager, useServerPages } from "../../components/Pager";
@@ -22,6 +22,9 @@ import { api, ok, everyPage } from "../../lib/api";
 import { when, count, N } from "../../lib/format";
 import { STATUS_LABEL, STATUS_TONE } from "../../lib/visitor";
 import { Select } from "../../components/Select";
+import { useKept, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
+import { num } from "../../lib/reports";
 
 const FILTERS = [
   { key: "", label: "الكل" },
@@ -38,17 +41,9 @@ export function Applications() {
   const client = useQueryClient();
   const head = can(me.data, "admissions.manage");
   // Filters live in the URL, so home-page rows link straight to them (?status=, ?who=).
-  const [params, setParams] = useSearchParams();
-  const status = params.get("status") ?? "";
-  const who = params.get("who") ?? ""; // "unassigned" | "mine"
-  const setFilter = (key: "status" | "who", value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next, { replace: true });
-  };
-  const setStatus = (value: string) => setFilter("status", value);
-  const [search, setSearch] = useState("");
+  const [status, setStatus] = useKept<string>("status", "");
+  const [who, setWho] = useKept("who", "", ["", "unassigned", "mine"]);
+  const [search, setSearch] = useKeptText();
   const [sort, setSort] = useState<Sort>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState("");
@@ -165,9 +160,7 @@ export function Applications() {
           ["accepted", "مقبولة"],
         ].map(([k, l]) => (
           <Card key={k} className="px-4 py-3">
-            <p className="text-2xl font-bold text-text">
-              {(s?.by_status[k!] ?? 0).toLocaleString("ar-u-nu-latn")}
-            </p>
+            <p className="text-2xl font-bold text-text">{num(s && (s.by_status[k!] ?? 0))}</p>
             <p className="text-xs text-text-muted">{l}</p>
           </Card>
         ))}
@@ -182,15 +175,12 @@ export function Applications() {
           {head ? (
             <Chip
               active={who === "unassigned"}
-              onClick={() => setFilter("who", who === "unassigned" ? "" : "unassigned")}
+              onClick={() => setWho(who === "unassigned" ? "" : "unassigned")}
             >
-              غير موزعة {(s?.unassigned ?? 0).toLocaleString("ar-u-nu-latn")}
+              غير موزعة {num(s?.unassigned)}
             </Chip>
           ) : (
-            <Chip
-              active={who === "mine"}
-              onClick={() => setFilter("who", who === "mine" ? "" : "mine")}
-            >
+            <Chip active={who === "mine"} onClick={() => setWho(who === "mine" ? "" : "mine")}>
               طلباتي
             </Chip>
           )}
@@ -210,7 +200,9 @@ export function Applications() {
       )}
       {!list.items.length ? (
         <Card className="mt-4">
-          <EmptyState icon={<FileText size={24} aria-hidden />} title="لا طلبات هنا" />
+          <WhenEmpty of={list.query}>
+            <EmptyState icon={<FileText size={24} aria-hidden />} title="لا طلبات هنا" />
+          </WhenEmpty>
         </Card>
       ) : (
         <>

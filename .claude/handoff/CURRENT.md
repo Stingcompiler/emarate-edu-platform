@@ -5,6 +5,12 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
+- **UX audit, first round: lost work, false «nothing here», lost searches (owner, 2026-12-23, «اصلح»)** — branch `fix/ux-lost-work`. The report is local: `Claude outputs/ux-audit/REPORT.md` (20 notes, U1–U20); this round is U1–U3.
+  - Unsaved work: `LeaveGuard` (one router blocker, at the root route in `main.tsx`) and `useUnsavedChanges()` in every form, several on a page allowed. A new form with text calls it. A student's written answer is kept on the device until handed in (`localDraft`, per person).
+  - Lists: `lib/kept.ts` — `useKept`, `useKeptNumber`, `useKeptPage` (in the address) and `useKeptText` (a typed search: in the history entry, never in the address, it names people). Use them instead of `useState` for a list's filters. The page's own «back» returns to the list as it was left (`stepsBackTo`).
+  - Empty lists: wrap the empty text in `<WhenEmpty of={query}>`; figures use `num(undefined)` = «—» and `counted(title, n)`, never `?? 0`.
+  - Tests: `lib/kept.test.tsx`, `components/WhenEmpty.test.tsx`, `e2e/tests/lost-work.spec.ts`.
+  - **Next:** U4 (the phone's «المزيد»), U6, U7, U8, then the rest of the report.
 - **Tracks inside a programme (owner, 2026-12-23, his guide `program-branching.md` and four answers)** — #392, merged 2026-12-23 (`c3f4c30`), brought from the owner's METC repo (its #49) and fitted here. Any programme branches from its own semester; for now «العلوم الإدارية» (BHADS) and «نظم معلومات متخصصة» (B SIS) will, both from semester 5; the diplomas stand alone.
   - One rule everywhere: `academic.models.for_track` (common courses + the student's track; none decided → common only). Used by `bulk_enroll`, `placement.enroll_in_place`/`follow_courses`, `results.plan_progress`. Wish and decision: `students/tracks.py`. Decided by `students.manage`; no automatic condition, the average is shown.
   - Screens: `ProgramTracks` inside «تعديل البرنامج» (/system/structure), `TrackPick` in the course forms, `TrackWish` (student's Today and Me), `/students/tracks`, the public programme page. Tests: `backend/tests/permissions/test_programme_tracks.py`, `e2e/tests/programme-tracks.spec.ts`.

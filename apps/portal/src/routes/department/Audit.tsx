@@ -10,7 +10,9 @@ import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { downloadCsv } from "../../lib/reports";
 import { count, N } from "../../lib/format";
-import { Pager } from "../../components/Pager";
+import { Pager, useLastPage } from "../../components/Pager";
+import { useKeptPage, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Arabic wording for audit actions; unknown ones fall back to "<object>: <verb>". */
 const ACTIONS: Record<string, string> = {
@@ -316,8 +318,8 @@ export function Audit() {
   const dept = useDepartment();
   const id = everything || domain ? undefined : dept.id;
   const department = everything || domain ? undefined : dept.department;
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useKeptText();
+  const [page, setPage] = useKeptPage();
   const [picked, setPicked] = useState<number | null>(null);
   const list = useQuery({
     queryKey: ["audit", id, search, page],
@@ -328,6 +330,7 @@ export function Audit() {
         }),
       ) ?? null,
   });
+  useLastPage(list.error, page, setPage);
   const rows = list.data?.results ?? [];
   // Large screens show the newest entry beside the list until another is chosen.
   const shown = rows.find((r) => r.id === picked) ?? (isWide() ? rows[0] : undefined);
@@ -447,8 +450,10 @@ export function Audit() {
               </Card>
             </section>
           ))}
-          {!rows.length && !list.isPending && (
-            <Card className="p-4 text-sm text-text-muted">لا عمليات مطابقة.</Card>
+          {!rows.length && (
+            <WhenEmpty of={list}>
+              <Card className="p-4 text-sm text-text-muted">لا عمليات مطابقة.</Card>
+            </WhenEmpty>
           )}
         </div>
       </WithSide>

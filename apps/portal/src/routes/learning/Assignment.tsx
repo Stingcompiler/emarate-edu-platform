@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Paperclip, Pencil, Trash2, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useConfirm } from "../../components/Confirm";
@@ -20,6 +20,10 @@ import { formData, postWithProgress } from "../../lib/upload";
 import { type Upload as UploadItem, UploadStatus } from "../../components/UploadStatus";
 import { ALL } from "../../components/Pager";
 import { useToast } from "../../components/Toast";
+import { clearDraft, readDraft, writeDraft } from "../../lib/localDraft";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
+import { WhenEmpty } from "../../components/WhenEmpty";
+import { useMe } from "../../lib/auth";
 
 const absolute = (iso: string) =>
   new Date(iso).toLocaleString("ar-u-nu-latn", {
@@ -294,6 +298,7 @@ function StudentView({ a }: { a: A }) {
       <aside className="mt-6 lg:mt-0">
         {canSubmit ? (
           <SubmitForm
+            key={a.public_id}
             a={a}
             again={!!s}
             onDone={() => {
@@ -316,9 +321,25 @@ function StudentView({ a }: { a: A }) {
 }
 
 function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => void }) {
-  const [content, setContent] = useState("");
+  // What is written stays on this device until it is handed in (UX audit 2026-12-23): leaving
+  // the page, a closed tab or a lost connection no longer loses an answer. Per person: college
+  // computers are shared.
+  const me = useMe();
+  const draftId = `submission:${me.data?.public_id}:${a.public_id}`;
+  const [draft] = useState(
+    () => readDraft<{ content: string; links: Record<string, string> }>(draftId)?.value,
+  );
+  const [content, setContent] = useState(draft?.content ?? "");
   const [files, setFiles] = useState<File[]>([]);
-  const [links, setLinks] = useState<Record<string, string>>({});
+  const [links, setLinks] = useState<Record<string, string>>(draft?.links ?? {});
+  const written = !!content.trim() || Object.values(links).some((v) => v.trim());
+  const [stored, setStored] = useState(true);
+  useEffect(() => {
+    if (written) setStored(writeDraft(draftId, { content, links }, true));
+    else clearDraft(draftId);
+  }, [draftId, written, content, links]);
+  // Chosen files cannot be kept: leaving asks first.
+  const unsaved = useUnsavedChanges(files.length > 0 || (written && !stored));
   const input = useRef<HTMLInputElement>(null);
   const types = a.submission_types ?? [];
   const toast = useToast();
@@ -356,6 +377,7 @@ function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => 
     },
     onSuccess: () => {
       toast("سُلِّم الواجب");
+      unsaved.saved();
       setContent("");
       setFiles([]);
       setLinks({});
@@ -429,16 +451,19 @@ function SubmitForm({ a, again, onDone }: { a: A; again: boolean; onDone: () => 
           className="mt-1 block min-h-24 w-full rounded-md border border-border bg-surface p-2 text-sm"
         />
       </label>
+      {written && stored && (
+        <p className="text-xs text-text-muted">
+          ما كتبته محفوظ على هذا الجهاز حتى تسلّمه
+          {files.length ? "، والملفات تُختار من جديد إن غادرت" : ""}.
+        </p>
+      )}
       {/* A file's failure is said on its own line above; this is for the rest. */}
       {submit.isError && !uploads.some((u) => u.state === "error") && (
         <Notice>{problemMessage(submit.error)}</Notice>
       )}
       <Button
         className="w-full"
-        disabled={
-          submit.isPending ||
-          (!files.length && !content.trim() && !Object.values(links).some((v) => v.trim()))
-        }
+        disabled={submit.isPending || (!files.length && !written)}
         onClick={() => submit.mutate()}
       >
         {submit.isPending
@@ -541,7 +566,11 @@ function Submissions({ id, max, deletes }: { id: string; max: string; deletes: b
             )}
           </div>
         ))}
-        {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا تسليمات بعد.</p>}
+        {!rows.length && (
+          <WhenEmpty of={list}>
+            <p className="px-4 py-4 text-sm text-text-muted">لا تسليمات بعد.</p>
+          </WhenEmpty>
+        )}
       </Card>
     </>
   );

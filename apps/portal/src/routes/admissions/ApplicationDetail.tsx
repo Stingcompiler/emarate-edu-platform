@@ -21,6 +21,7 @@ import { StaffFields } from "./StaffFields";
 import { useConfirm } from "../../components/Confirm";
 import { useToast } from "../../components/Toast";
 import { Select } from "../../components/Select";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 
 const ACTION: Record<string, string> = {
   under_review: "بدء المراجعة",
@@ -44,6 +45,7 @@ export function ApplicationDetail() {
   });
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
+  useUnsavedChanges(!!(note.trim() || message.trim()));
   // Where the new student starts in the level: the registrar picks it (owner, 2026-11-05).
   const [startSemester, setStartSemester] = useState<1 | 2>(1);
   const done = () => {

@@ -11,6 +11,7 @@ import { initials, num } from "../../lib/reports";
 import { useToast } from "../../components/Toast";
 import { useConfirm } from "../../components/Confirm";
 import { placeOf } from "../../components/SemesterPicker";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Board: AdminApprovals (phone); desktop derived — cards in two columns. */
 export function Approvals() {
@@ -291,8 +292,10 @@ export function Approvals() {
           </Card>
         ))}
       </div>
-      {!rows.length && !list.isPending && (
-        <Card className="p-5 text-sm text-text-muted">لا طلبات بانتظار الاعتماد.</Card>
+      {!rows.length && (
+        <WhenEmpty of={list}>
+          <Card className="p-5 text-sm text-text-muted">لا طلبات بانتظار الاعتماد.</Card>
+        </WhenEmpty>
       )}
     </PortalShell>
   );
