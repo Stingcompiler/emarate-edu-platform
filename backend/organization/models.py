@@ -59,6 +59,9 @@ class Program(BilingualNameModel, TimestampedModel):
     careers_ar = models.TextField(blank=True)
     careers_en = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    # The plan's semester (1–10) from which the students branch into the programme's tracks;
+    # before it they all study together (owner, 2026-12-23). Empty: the programme has none.
+    tracks_from_semester = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["department__name_ar", "name_ar"]
@@ -75,6 +78,21 @@ class Program(BilingualNameModel, TimestampedModel):
                 | models.Q(total_credit_hours__gte=1, total_credit_hours__lte=300),
                 name="program_total_credit_hours_range",
             ),
+        ]
+
+
+class ProgramTrack(BilingualNameModel, TimestampedModel):
+    """A specialisation inside a programme: administrative sciences studies semesters 1–4
+    together, then branches into management and accounting (owner, 2026-12-23). The student stays
+    in the programme — number, account and results are the same — and takes its common courses
+    and their track's."""
+
+    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="tracks")
+
+    class Meta:
+        ordering = ["program", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["program", "name_ar"], name="uniq_program_track_name"),
         ]
 
 

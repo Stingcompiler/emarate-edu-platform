@@ -1,7 +1,7 @@
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
-from .models import College, Department, Program, SystemSettings
+from .models import College, Department, Program, ProgramTrack, SystemSettings
 
 
 class CollegeSerializer(serializers.ModelSerializer):
@@ -18,8 +18,45 @@ class DepartmentSerializer(serializers.ModelSerializer):
         read_only_fields = ["name"]
 
 
+class TrackBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProgramTrack
+        fields = ["id", "name_ar", "name_en"]
+
+
+class ProgramTrackSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProgramTrack
+        fields = ["id", "program", "name_ar", "name_en"]
+        # The generated validator of the unique name would not know the programme on an edit.
+        validators = []
+
+    def validate_name_ar(self, value):
+        value = " ".join(value.split())
+        if not value:
+            raise serializers.ValidationError(_("Enter the name."))
+        return value
+
+    def validate(self, attrs):
+        program = attrs.get("program", getattr(self.instance, "program", None))
+        if self.instance is not None and program != self.instance.program:
+            raise serializers.ValidationError({"program": [_("A track stays in its programme.")]})
+        if program.tracks_from_semester is None:
+            raise serializers.ValidationError(
+                {"program": [_("Choose first the semester the tracks start from.")]}
+            )
+        name = attrs.get("name_ar", getattr(self.instance, "name_ar", ""))
+        same = program.tracks.filter(name_ar=name).exclude(pk=getattr(self.instance, "pk", None))
+        if same.exists():
+            raise serializers.ValidationError(
+                {"name_ar": [_("This programme already has a track with this name.")]}
+            )
+        return attrs
+
+
 class ProgramSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source="department.name_ar", read_only=True)
+    tracks = TrackBriefSerializer(many=True, read_only=True)
 
     class Meta:
         model = Program
@@ -44,6 +81,8 @@ class ProgramSerializer(serializers.ModelSerializer):
             "careers_ar",
             "careers_en",
             "is_active",
+            "tracks_from_semester",
+            "tracks",
         ]
         read_only_fields = ["name"]
         extra_kwargs = {
@@ -55,7 +94,40 @@ class ProgramSerializer(serializers.ModelSerializer):
             "total_credit_hours": {"min_value": 1, "max_value": 300},
             "annual_fee_sdg": {"min_value": 1},
             "annual_fee_usd": {"min_value": 1},
+            # From the second: a programme that splits from its first semester is two programmes.
+            "tracks_from_semester": {"min_value": 2, "max_value": 10},
         }
+
+    def _check_tracks(self, attrs, levels) -> None:
+        """Where the tracks start agrees with the plan, and with the courses already in them."""
+        program = self.instance
+        start = attrs.get("tracks_from_semester", getattr(program, "tracks_from_semester", None))
+        if start is None:
+            if program is not None and program.tracks.exists():
+                raise serializers.ValidationError(
+                    {"tracks_from_semester": [_("The programme has tracks. Delete them first.")]}
+                )
+            return
+        if levels is not None and start > 2 * levels:
+            raise serializers.ValidationError(
+                {"tracks_from_semester": [_("The programme has no such semester.")]}
+            )
+        if program is None or start == program.tracks_from_semester:
+            return
+        before = [
+            c
+            for c in program.courses.filter(tracks__isnull=False).distinct()
+            if 2 * (c.default_level - 1) + c.default_term_order < start
+        ]
+        if before:
+            raise serializers.ValidationError(
+                {
+                    "tracks_from_semester": [
+                        _("%(courses)s courses of the tracks are in an earlier semester.")
+                        % {"courses": len(before)}
+                    ]
+                }
+            )
 
     def validate(self, attrs):
         # A level is a year of two semesters: the semesters are twice the levels, whatever
@@ -80,6 +152,7 @@ class ProgramSerializer(serializers.ModelSerializer):
                         ]
                     }
                 )
+        self._check_tracks(attrs, levels)
         return attrs
 
     def validate_department(self, value):

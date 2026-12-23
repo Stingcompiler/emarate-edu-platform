@@ -139,6 +139,7 @@ const MyStatus = page(() => import("./routes/learning/Me"), "MyStatus");
 const RegistrarHome = page(() => import("./routes/registrar/Home"), "RegistrarHome");
 const StudentImportDetail = page(() => import("./routes/registrar/Imports"), "StudentImportDetail");
 const StudentImports = page(() => import("./routes/registrar/Imports"), "StudentImports");
+const Tracks = page(() => import("./routes/registrar/Tracks"), "Tracks");
 const Promotion = page(() => import("./routes/registrar/Promotion"), "Promotion");
 const Registrars = page(() => import("./routes/registrar/Registrars"), "Registrars");
 const StudentRecord = page(() => import("./routes/registrar/StudentRecord"), "StudentRecord");
@@ -304,6 +305,7 @@ const router = createBrowserRouter([
   { path: "/students/new", element: signedIn(<NewStudent />, "/students/new") },
   { path: "/students/:id", element: signedIn(<StudentRecord />, "/students/:id") },
   { path: "/student-imports", element: signedIn(<StudentImports />, "/student-imports") },
+  { path: "/students/tracks", element: signedIn(<Tracks />, "/students/tracks") },
   { path: "/student-promotion", element: signedIn(<Promotion />, "/student-promotion") },
   {
     path: "/student-imports/:id",

@@ -193,6 +193,11 @@ export const DEGREE: Record<string, string> = {
   phd: "دكتوراه",
 };
 
+/** «العلوم الإدارية، تخصص المحاسبة»: a student's programme with their track, if any. */
+export function programTrack(program: string, track: string | null | undefined): string {
+  return track ? `${program}، تخصص ${track}` : program;
+}
+
 export const SEMESTERS = [
   { value: 1, label: "الفصل الدراسي الأول" },
   { value: 2, label: "الفصل الدراسي الثاني" },
@@ -229,6 +234,12 @@ export function fromPlanSemester(n: number): { level: number; semester: 1 | 2 } 
 export function semester(level: number | null | undefined, order: number | null | undefined) {
   const n = planSemester(level, order);
   return `الفصل ${ORDINALS[n - 1] ?? n.toLocaleString("ar-u-nu-latn")}`;
+}
+
+/** The same, from the plan's own number: 5 → «الفصل الخامس». */
+export function semesterName(n: number) {
+  const at = fromPlanSemester(n);
+  return semester(at.level, at.semester);
 }
 
 /** The plan's semesters of a programme with ``levels`` levels, for a select. */

@@ -49,3 +49,6 @@ def test_stored_numbers_are_cleaned_and_a_clash_is_left():
         apps.get_model("organization", "Program").objects.all().delete()
         apps.get_model("organization", "Department").objects.all().delete()
         apps.get_model("organization", "College").objects.all().delete()
+        # Back where the suite expects the schema: later migrations add columns (0010).
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())

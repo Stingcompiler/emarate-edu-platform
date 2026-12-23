@@ -191,6 +191,11 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     ),
     "program-list": ("/api/v1/programs", STRUCTURE, frozenset()),
     "program-detail": ("/api/v1/programs/{program}", STRUCTURE, frozenset()),
+    # The tracks a programme branches into (owner, 2026-12-23).
+    "program-track-list": ("/api/v1/program-tracks", STRUCTURE, frozenset()),
+    "program-track-detail": ("/api/v1/program-tracks/{track}", STRUCTURE, frozenset()),
+    # Who waits for a track, for whoever manages the students (students.manage).
+    "track-choices": ("/api/v1/track-choices", ENROLLMENT, frozenset()),
     "academic-year-list": ("/api/v1/academic-years", STRUCTURE, frozenset()),
     "academic-year-detail": ("/api/v1/academic-years/{year}", STRUCTURE, frozenset()),
     "term-list": ("/api/v1/terms", STRUCTURE, frozenset()),
@@ -553,6 +558,9 @@ COVERED_ELSEWHERE = {
     # A student's own semester of the plan (owner, 2026-12-06): POST only.
     "me-semester": "accounts.tests.test_registration_semester::"
     + "test_only_a_student_with_a_record_sets_a_semester",
+    # The track a student asks for (owner, 2026-12-23): PUT only.
+    "me-track": "tests.permissions.test_programme_tracks::"
+    + "test_a_student_asks_for_a_track_when_it_is_time",
     "me-email": _PROFILE + "test_a_student_changes_their_email_with_a_code",
     "me-email-confirm": _PROFILE
     + "test_a_taken_address_gets_no_code_and_a_code_is_for_one_account",
@@ -739,6 +747,7 @@ def world(users, college, it_dept, it_program, term, it_offering, make_student, 
         "college": college.pk,
         "dept": it_dept.pk,
         "program": it_program.pk,
+        "track": it_program.tracks.create(name_ar="محاسبة").pk,
         "year": term.academic_year_id,
         "term": term.pk,
         "course": it_offering.course_id,

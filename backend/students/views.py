@@ -1,7 +1,7 @@
 import django_filters
 from django.utils.translation import gettext
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
@@ -14,19 +14,24 @@ from audit.services import RequestMeta
 from core.errors import Conflict
 from core.idempotency import run_once
 from core.permissions import capability
+from results.services import cumulative_gpas
 
-from . import importer, promotion, services
+from . import importer, promotion, services, tracks
 from .models import StudentImportBatch, StudentRecord
 from .serializers import (
     ImportBatchSerializer,
     ImportRowSerializer,
     ImportUploadSerializer,
+    MyTrackSerializer,
     PromotionPreviewSerializer,
     PromotionRequestSerializer,
     PromotionResultSerializer,
     StudentFinishSerializer,
     StudentRecordSerializer,
     StudentRecordWriteSerializer,
+    TrackChoiceSerializer,
+    TrackDecisionResultSerializer,
+    TrackDecisionSerializer,
 )
 
 
@@ -40,7 +45,7 @@ class StudentRecordFilter(django_filters.FilterSet):
 
     class Meta:
         model = StudentRecord
-        fields = ["program", "department", "level", "semester", "status", "has_account"]
+        fields = ["program", "department", "level", "semester", "track", "status", "has_account"]
 
 
 class StudentRecordViewSet(
@@ -67,7 +72,7 @@ class StudentRecordViewSet(
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        queryset = StudentRecord.objects.select_related("program", "department")
+        queryset = StudentRecord.objects.select_related("program", "department", "track")
         return rbac.scope_for(self.request.user, "students.view").filter(
             queryset, "department", "program"
         )
@@ -211,3 +216,66 @@ class StudentPromotionView(APIView):
             exclude=data.validated_data["exclude"],
         )
         return Response(PromotionResultSerializer(done).data)
+
+
+@extend_schema(tags=["me"])
+class MyTrackView(APIView):
+    """The track a student asks for, until it is decided (owner, 2026-12-23)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=MyTrackSerializer, responses={204: None})
+    def put(self, request):
+        data = MyTrackSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record_ = StudentRecord.objects.filter(user=request.user).first()
+        tracks.wish(RequestMeta.from_request(request), record_, data.validated_data["track"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["students"])
+class TrackChoicesView(generics.GenericAPIView):
+    """Who waits for a track, and deciding it for one student or many (owner, 2026-12-23)."""
+
+    serializer_class = TrackChoiceSerializer
+    permission_classes = [IsAuthenticated, capability("students.manage")]
+
+    def get_queryset(self):
+        return StudentRecord.objects.none()  # for the schema; the list is tracks.listed
+
+    @extend_schema(
+        operation_id="track_choices_list",
+        parameters=[
+            OpenApiParameter("program", int, required=False),
+            OpenApiParameter("state", str, required=False, enum=["waiting", "chosen"]),
+            OpenApiParameter("search", str, required=False),
+        ],
+        responses=TrackChoiceSerializer(many=True),
+    )
+    def get(self, request):
+        query = request.query_params
+        program = query.get("program", "")
+        rows = tracks.listed(
+            request.user,
+            program=int(program) if program.isdecimal() else None,
+            state="chosen" if query.get("state") == "chosen" else "waiting",
+            search=query.get("search", "").strip(),
+        )
+        page = self.paginate_queryset(rows)
+        # Everyone who manages a student reads their results (rbac), and only then the average.
+        seen = [s for s in page if rbac.can_for(request.user, "results.view", s)]
+        context = {**self.get_serializer_context(), "gpas": cumulative_gpas(seen)}
+        return self.get_paginated_response(
+            TrackChoiceSerializer(page, many=True, context=context).data
+        )
+
+    @extend_schema(request=TrackDecisionSerializer, responses=TrackDecisionResultSerializer)
+    def post(self, request):
+        data = TrackDecisionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        changed = tracks.decide(
+            RequestMeta.from_request(request),
+            data.validated_data["students"],
+            data.validated_data["track"],
+        )
+        return Response({"changed": changed})

@@ -6,7 +6,8 @@ from rest_framework import serializers
 
 from files.models import StoredFile
 from organization.models import Department, Program
-from students import placement
+from organization.serializers import TrackBriefSerializer
+from students import placement, tracks
 
 from . import rbac
 from .models import (
@@ -66,6 +67,11 @@ class MeStudentSerializer(serializers.Serializer):
     levels_count = serializers.IntegerField()
     semester_asked = serializers.BooleanField()
     semester_changeable = serializers.BooleanField()
+    # The programme's track they study (owner, 2026-12-23); while they may ask for one, what
+    # there is to choose from and what they asked for.
+    track = serializers.CharField(allow_null=True)
+    track_options = TrackBriefSerializer(many=True)
+    track_wish = serializers.IntegerField(allow_null=True)
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -147,6 +153,13 @@ class MeSerializer(serializers.ModelSerializer):
             "levels_count": record_.program.levels_count,
             "semester_asked": placement.asked(record_),
             "semester_changeable": placement.may_change(record_),
+            "track": record_.track.name_ar if record_.track_id else None,
+            "track_options": (
+                TrackBriefSerializer(record_.program.tracks.all(), many=True).data
+                if tracks.may_wish(record_)
+                else []
+            ),
+            "track_wish": record_.track_wish_id,
         }
 
 

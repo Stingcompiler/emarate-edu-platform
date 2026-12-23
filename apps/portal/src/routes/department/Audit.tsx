@@ -111,6 +111,8 @@ const ACTIONS: Record<string, string> = {
   "results.scale_create": "أنشأ سلّم تقديرات",
   "results.scale_update": "عدّل سلّم تقديرات",
   "results.settings": "عدّل إعدادات النتائج",
+  "students.track": "حدّد تخصص طالب",
+  "students.track_wish": "سجّل رغبته في التخصص",
   "students.import_validate": "تحقق من ملف طلاب",
   "students.import_commit": "استورد سجل طلاب",
   "students.import_reject": "رفض ملف طلاب",

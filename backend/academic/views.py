@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts import rbac
-from audit.services import RequestMeta, record
+from audit.services import RequestMeta, record, snapshot
 from core.permissions import capability
 from core.viewsets import ScopedModelViewSet
 from learning.access import for_offering
@@ -101,7 +101,7 @@ class TermViewSet(ScopedModelViewSet):
 class CourseViewSet(ScopedModelViewSet):
     """Course catalogue. Department roles see and edit their own department."""
 
-    queryset = Course.objects.select_related("department", "program")
+    queryset = Course.objects.select_related("department", "program").prefetch_related("tracks")
     serializer_class = CourseSerializer
     program_lookup = "program"
     read_capability = "courses.view"
@@ -111,6 +111,9 @@ class CourseViewSet(ScopedModelViewSet):
     filterset_fields = ["department", "program", "default_level", "default_term_order", "is_active"]
     search_fields = ["code", "name_ar", "name_en"]
     ordering_fields = ["code", "default_level", "default_term_order"]
+
+    def snapshot_of(self, obj):
+        return {**snapshot(obj), "tracks": list(obj.tracks.values_list("name_ar", flat=True))}
 
 
 class OfferingViewSet(ScopedModelViewSet):
@@ -129,7 +132,7 @@ class OfferingViewSet(ScopedModelViewSet):
     def get_queryset(self):
         self.queryset = (
             CourseOffering.objects.select_related("course", "term")
-            .prefetch_related(_INSTRUCTORS)
+            .prefetch_related(_INSTRUCTORS, "course__tracks")
             .annotate(enrolled_count=Count("enrollments", filter=Q(enrollments__status="active")))
             # GROUP BY drops the model's default ordering; restate it for pagination.
             .order_by("course__code", "section", "id")
@@ -352,7 +355,8 @@ class EnrollmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
         ).prefetch_related(
             Prefetch(
                 "offering__instructors", queryset=OfferingInstructor.objects.select_related("user")
-            )
+            ),
+            "offering__course__tracks",
         )
         scope = rbac.scope_for(self.request.user, "enrollment.manage")
         return scope.filter(queryset, "offering__course__department", "offering__course__program")

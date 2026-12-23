@@ -21,8 +21,9 @@ import { api, ok, everyPage } from "../../lib/api";
 import { isStandalone } from "../../lib/push";
 import { useMe, useSignOut } from "../../lib/auth";
 import { initials, num } from "../../lib/reports";
-import { count, N, levelSemester } from "../../lib/format";
+import { count, N, levelSemester, programTrack } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { TrackWish } from "../../components/TrackWish";
 
 function Row({
   to,
@@ -77,7 +78,7 @@ export function Me() {
           <b className="block text-lg text-text">{me.data?.full_name_ar}</b>
           {s && (
             <span className="text-sm text-text-muted">
-              {s.program} · {levelSemester(s.level, s.semester)}
+              {programTrack(s.program, s.track)} · {levelSemester(s.level, s.semester)}
             </span>
           )}
         </span>
@@ -88,6 +89,11 @@ export function Me() {
           </span>
         )}
       </Card>
+      {s && s.track_options.length > 0 && (
+        <div className="mt-4">
+          <TrackWish student={s} />
+        </div>
+      )}
       <div className="mt-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         <div>
           <SectionLabel>الأكاديمي</SectionLabel>

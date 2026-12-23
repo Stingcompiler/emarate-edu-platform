@@ -22,7 +22,7 @@ import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import { initials, num } from "../../lib/reports";
 import { STUDENT_STATUS } from "./StudentRecords";
-import { count, N, levelSemester, ltr } from "../../lib/format";
+import { count, N, levelSemester, ltr, programTrack } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 
 type Change = "suspended" | "reinstated" | "graduated" | "withdrawn" | "active";
@@ -197,7 +197,7 @@ export function StudentRecord() {
       title={s?.full_name_ar ?? "ملف طالب"}
       subtitle={
         s
-          ? `${ltr(s.university_number)} · ${s.program_name} · ${levelSemester(s.level, s.semester)}`
+          ? `${ltr(s.university_number)} · ${programTrack(s.program_name, s.track_name)} · ${levelSemester(s.level, s.semester)}`
           : undefined
       }
       back={{ label: "سجل الطلاب", to: "/students" }}

@@ -70,10 +70,48 @@ const planSemesterName = (lang: Lang, n: number) =>
     ? `الفصل الدراسي ${ORDINALS_AR[n - 1] ?? n}`
     : `${ORDINALS_EN[n - 1] ?? `Semester ${n}`}${ORDINALS_EN[n - 1] ? " semester" : ""}`;
 const dept = pick(lang, p.department_name, p.department_name_en);
-const planHours = p.plan.reduce(
-  (sum, level) => sum + level.courses.reduce((n, c) => n + (c.credit_hours || 0), 0),
-  0,
+type Course = ProgramDetail["plan"][number]["courses"][number];
+const hoursOf = (courses: Course[]) => courses.reduce((n, c) => n + (c.credit_hours || 0), 0);
+// A programme that branches (owner, 2026-12-23): its students study the first semesters
+// together, then each takes a track: its own courses and the common ones of those semesters.
+const start = p.tracks?.length ? (p.tracks_from_semester ?? null) : null;
+const placed = p.plan.flatMap((level) =>
+  level.courses.map((course) => ({
+    level: level.level,
+    n: (level.level - 1) * 2 + (course.semester ?? 1),
+    course,
+  })),
 );
+const together = p.plan
+  .map((level) => ({
+    level: level.level,
+    courses: placed
+      .filter((x) => x.level === level.level && (start === null || x.n < start))
+      .map((x) => x.course),
+  }))
+  .filter((level) => level.courses.length > 0);
+const tracks =
+  start === null
+    ? []
+    : p.tracks!.map((track) => {
+        const taken = placed.filter(
+          (x) => x.n >= start && (!x.course.tracks?.length || x.course.tracks.includes(track.id)),
+        );
+        return {
+          name: pick(lang, track.name_ar, track.name_en),
+          hours: hoursOf(taken.map((x) => x.course)),
+          // Only the common courses so far: its own are not entered yet.
+          entered: taken.some((x) => x.course.tracks?.length),
+          semesters: [...new Set(taken.map((x) => x.n))]
+            .sort((a, b) => a - b)
+            .map((n) => ({ n, courses: taken.filter((x) => x.n === n).map((x) => x.course) })),
+        };
+      });
+const trackNames = tracks.map((x) => x.name).join(lang === "ar" ? "، " : ", ");
+// What one student studies: the common part and one track, the shortest when they differ.
+const planHours =
+  together.reduce((sum, level) => sum + hoursOf(level.courses), 0) +
+  (tracks.length ? Math.min(...tracks.map((x) => x.hours)) : 0);
 const kind = degree(lang, p.degree, p.degree_label);
 const closes = open ? fmtDate(lang, p.intake!.closes_at) : "";
 const outcomes = (lang === "en" && p.outcomes_en?.length ? p.outcomes_en : p.outcomes_ar) ?? [];
@@ -132,6 +170,17 @@ const faq: [string, string][] = [
           p.required_documents
             .map((d) => `${d.label}${d.required ? "" : L(" (اختياري)", " (optional)")}`)
             .join(L("، ", ", ")),
+        ],
+      ] as [string, string][])
+    : []),
+  ...(start !== null
+    ? ([
+        [
+          L("ما التخصصات داخل البرنامج؟", "Which tracks does the programme have?"),
+          L(
+            `${trackNames}. يدرس الطلاب معًا أولًا، ثم يتوزعون على التخصصات من ${planSemesterName(lang, start)}.`,
+            `${trackNames}. Students study together first, then take a track from the ${planSemesterName(lang, start).toLowerCase()}.`,
+          ),
         ],
       ] as [string, string][])
     : []),
@@ -284,6 +333,12 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
               </a>
             </dd>
           </div>
+          {start !== null && (
+            <div class="flex justify-between gap-3 py-2">
+              <dt class="shrink-0 text-text-muted">{L("التخصصات", "Tracks")}</dt>
+              <dd class="text-end font-semibold">{trackNames}</dd>
+            </div>
+          )}
           {fees.length > 0 && (
             <div class="flex justify-between gap-3 py-2">
               <dt class="text-text-muted">{L("الرسوم السنوية", "Yearly fee")}</dt>
@@ -453,9 +508,17 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
         <h2 id="plan" class="font-display text-2xl font-bold">
           {t(lang, "plan")}
         </h2>
+        {start !== null && (
+          <p class="mt-2 text-sm leading-6 text-text-muted">
+            {L(
+              `يدرس طلاب البرنامج معًا، ثم يتوزعون من ${planSemesterName(lang, start)} على التخصصات: ${trackNames}.`,
+              `Students study together, then take a track from the ${planSemesterName(lang, start).toLowerCase()}: ${trackNames}.`,
+            )}
+          </p>
+        )}
         <ol class="mt-4 space-y-3">
-          {p.plan.map((level) => {
-            const hours = level.courses.reduce((sum, c) => sum + (c.credit_hours || 0), 0);
+          {together.map((level) => {
+            const hours = hoursOf(level.courses);
             return (
               <li class="break-inside-avoid card-soft p-4">
                 <p class="flex items-baseline justify-between gap-3 text-sm font-bold text-primary">
@@ -501,6 +564,73 @@ const feesPage = (await pages()).some((page) => page.path === "admissions/fees")
             <li class="text-sm text-text-muted">{L("تُنشر الخطة قريبًا.", "Plan coming soon.")}</li>
           )}
         </ol>
+        {start !== null && (
+          <section aria-labelledby="tracks" class="mt-6" data-tracks>
+            <h3 id="tracks" class="flex items-center gap-2 text-lg font-bold">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="shrink-0 text-primary"
+              >
+                <path d="M12 3v6M12 9c0 4-7 3-7 9M12 9c0 4 7 3 7 9M2.5 15.5L5 18l2.5-2.5M16.5 15.5L19 18l2.5-2.5" />
+              </svg>
+              {L(
+                `التخصصات من ${planSemesterName(lang, start)}`,
+                `Tracks from the ${planSemesterName(lang, start).toLowerCase()}`,
+              )}
+            </h3>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
+              {tracks.map((track) => (
+                <li class="break-inside-avoid card-soft p-4">
+                  <h4 class="flex items-baseline justify-between gap-3 text-sm font-bold text-primary">
+                    <span>{L(`تخصص ${track.name}`, track.name)}</span>
+                    {track.entered && track.hours > 0 && (
+                      <span class="shrink-0 text-xs font-semibold text-text-muted">
+                        {count(lang, track.hours, N.hour)}
+                      </span>
+                    )}
+                  </h4>
+                  {track.semesters.map((semester) => (
+                    <div class="mt-3">
+                      <p class="text-xs font-semibold text-text-muted">
+                        {planSemesterName(lang, semester.n)}
+                      </p>
+                      <ul class="mt-1.5 flex flex-wrap gap-2">
+                        {semester.courses.map((c) => (
+                          <li class="rounded-lg bg-surface-alt px-3 py-1.5 text-sm">
+                            {pick(lang, c.name_ar, c.name_en)}
+                            {c.credit_hours > 0 && (
+                              <span class="ms-1 text-xs text-text-muted">
+                                · {num(lang, c.credit_hours)}
+                              </span>
+                            )}
+                            {!c.tracks?.length && (
+                              <span class="ms-1 text-xs text-text-muted">
+                                · {L("لكل التخصصات", "all tracks")}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  {!track.entered && (
+                    <p class="mt-3 text-sm text-text-muted">
+                      {L("تُنشر مواد التخصص قريبًا.", "The track's courses are coming soon.")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {
           // A plan that does not add up to the programme's credit hours is a sample, not the
           // plan (design review U03): say so rather than let it stand for the whole degree.

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { LiveBanner } from "../../components/LiveBanner";
 import { PortalShell } from "../../components/PortalShell";
+import { TrackWish } from "../../components/TrackWish";
 import { AckBanner, NextStepCard, Panel } from "../../components/dashboard";
 import { Card, CourseCode, ListStatus, SectionLabel } from "../../components/ui";
 import { api, ok, everyPage } from "../../lib/api";
@@ -238,6 +239,7 @@ export function Today() {
           />
         </div>
       )}
+      {me.data?.student && <TrackWish student={me.data.student} />}
       {pendingAck.map((r) => (
         <div key={r.public_id} className="mb-4">
           <AckBanner

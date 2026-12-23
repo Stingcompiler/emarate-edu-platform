@@ -10,7 +10,7 @@ import { Avatar, Button, Card, Notice, problemMessage, SectionLabel } from "../c
 import { ROUTE_ACCESS } from "../lib/access";
 import { api, ok, everyPage } from "../lib/api";
 import { useMe } from "../lib/auth";
-import { count, DEGREE, N } from "../lib/format";
+import { count, DEGREE, N, semesterName } from "../lib/format";
 import { can } from "../lib/nav";
 import { initials, num } from "../lib/reports";
 import { siteLink, siteUrl } from "../lib/site";
@@ -122,6 +122,12 @@ export function ProgramPage() {
                   المستويات: {num(p.levels_count)} · الفصول: {num(p.duration_terms)}
                   {p.total_credit_hours ? ` · الساعات: ${num(p.total_credit_hours)}` : ""}
                 </p>
+                {p.tracks_from_semester != null && p.tracks.length > 0 && (
+                  <p>
+                    <b>التخصصات</b> من {semesterName(p.tracks_from_semester)}:{" "}
+                    {p.tracks.map((t) => t.name_ar).join("، ")}
+                  </p>
+                )}
                 <p className={p.description_ar ? "leading-7" : "text-text-muted"}>
                   {p.description_ar || "لا وصف بعد."}
                 </p>
@@ -158,6 +164,15 @@ export function ProgramPage() {
                     </span>
                     <span className="shrink-0 text-xs text-text-muted">
                       المستوى {num(c.default_level ?? 1)}
+                      {(c.tracks ?? []).length > 0 && (
+                        <span className="block font-semibold text-text">
+                          تخصص{" "}
+                          {p.tracks
+                            .filter((t) => c.tracks!.includes(t.id))
+                            .map((t) => t.name_ar)
+                            .join(" و")}
+                        </span>
+                      )}
                     </span>
                   </div>
                 ))}

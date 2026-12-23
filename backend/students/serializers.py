@@ -1,10 +1,11 @@
 import phonenumbers
 from django.utils.translation import gettext
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts import rbac
 from core.text import DELETED_ACCOUNT, clean_number
-from organization.models import Program
+from organization.models import Program, ProgramTrack
 
 from .models import StudentImportBatch, StudentImportRow, StudentRecord
 
@@ -13,6 +14,7 @@ class StudentRecordSerializer(serializers.ModelSerializer):
     program_code = serializers.CharField(source="program.code", read_only=True)
     program_name = serializers.CharField(source="program.name_ar", read_only=True)
     department_name = serializers.CharField(source="department.name_ar", read_only=True)
+    track_name = serializers.CharField(source="track.name_ar", read_only=True, default=None)
     has_account = serializers.SerializerMethodField()
 
     class Meta:
@@ -29,6 +31,8 @@ class StudentRecordSerializer(serializers.ModelSerializer):
             "department_name",
             "level",
             "semester",
+            "track",
+            "track_name",
             "status",
             "email",
             "phone_e164",
@@ -117,6 +121,51 @@ class StudentRecordWriteSerializer(serializers.ModelSerializer):
         except phonenumbers.NumberParseException as error:
             raise serializers.ValidationError(gettext("phone: invalid")) from error
         return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+
+
+class MyTrackSerializer(serializers.Serializer):
+    track = serializers.PrimaryKeyRelatedField(queryset=ProgramTrack.objects.all(), allow_null=True)
+
+
+class TrackDecisionSerializer(serializers.Serializer):
+    students = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=500)
+    track = serializers.PrimaryKeyRelatedField(queryset=ProgramTrack.objects.all(), allow_null=True)
+
+
+class TrackDecisionResultSerializer(serializers.Serializer):
+    changed = serializers.IntegerField()
+
+
+class TrackChoiceSerializer(serializers.ModelSerializer):
+    """A student to put in a track: what they asked for, and their average so far."""
+
+    program_name = serializers.CharField(source="program.name_ar", read_only=True)
+    plan_semester = serializers.IntegerField(read_only=True)
+    track_name = serializers.CharField(source="track.name_ar", read_only=True, default=None)
+    wish_name = serializers.CharField(source="track_wish.name_ar", read_only=True, default=None)
+    gpa = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StudentRecord
+        fields = [
+            "public_id",
+            "university_number",
+            "full_name_ar",
+            "program",
+            "program_name",
+            "plan_semester",
+            "track",
+            "track_name",
+            "track_wish",
+            "wish_name",
+            "gpa",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.DecimalField(max_digits=4, decimal_places=2, allow_null=True))
+    def get_gpa(self, obj):
+        gpa = self.context.get("gpas", {}).get(obj.pk)
+        return None if gpa is None else str(gpa)
 
 
 class ImportUploadSerializer(serializers.Serializer):

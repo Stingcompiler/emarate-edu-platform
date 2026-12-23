@@ -27,6 +27,7 @@ router = SimpleRouter(trailing_slash=False)
 router.register("colleges", organization.CollegeViewSet, basename="college")
 router.register("departments", organization.DepartmentViewSet, basename="department")
 router.register("programs", organization.ProgramViewSet, basename="program")
+router.register("program-tracks", organization.ProgramTrackViewSet, basename="program-track")
 router.register("academic-years", academic.AcademicYearViewSet, basename="academic-year")
 router.register("terms", academic.TermViewSet, basename="term")
 router.register("courses", academic.CourseViewSet, basename="course")
@@ -85,6 +86,8 @@ urlpatterns = [
     path("me", accounts.MeView.as_view(), name="me"),
     path("student-promotion", students.StudentPromotionView.as_view(), name="student-promotion"),
     path("me/name", accounts.MyNameView.as_view(), name="me-name"),
+    path("me/track", students.MyTrackView.as_view(), name="me-track"),
+    path("track-choices", students.TrackChoicesView.as_view(), name="track-choices"),
     path("me/semester", accounts.MySemesterView.as_view(), name="me-semester"),
     path("me/email", accounts.MyEmailView.as_view(), name="me-email"),
     path("me/email/confirm", accounts.MyEmailConfirmView.as_view(), name="me-email-confirm"),

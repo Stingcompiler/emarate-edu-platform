@@ -297,6 +297,7 @@ class TranscriptSerializer(S.Serializer):
     full_name_ar = S.CharField()
     full_name_en = S.CharField()
     program = S.CharField()
+    track = S.CharField(allow_null=True)
     department = S.CharField()
     level = S.IntegerField()
     status = S.CharField()

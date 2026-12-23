@@ -37,6 +37,7 @@ import {
 } from "../../lib/format";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
+import { branches, TrackPick } from "../../components/TrackPick";
 
 type TaPermission = { ta_can_grade: boolean } | { ta_can_notify: boolean };
 
@@ -317,6 +318,8 @@ export function Offerings() {
                   </span>
                   <span className="block text-xs text-text-muted">
                     {o.course_detail.program_name ?? "بلا برنامج — عدّل المادة لتحديد برنامجها"}
+                    {o.course_detail.tracks.length > 0 &&
+                      ` · تخصص ${o.course_detail.tracks.map((t) => t.name_ar).join(" و")}`}
                   </span>
                 </span>
               </span>
@@ -528,7 +531,6 @@ function EditOffering({
   // 2026-11-13); one that has a programme keeps it.
   const programs = useQuery({
     queryKey: ["programs", department],
-    enabled: c.program == null,
     queryFn: async () =>
       everyPage((page) =>
         api.GET("/api/v1/programs", { params: { query: { ...ALL, page, department } as never } }),
@@ -542,7 +544,10 @@ function EditOffering({
     default_level: c.default_level ?? 1,
     default_term_order: c.default_term_order ?? 1,
     section: offering.section,
+    tracks: c.tracks.map((t) => t.id),
   });
+  const mine = programs.data?.find((p) => p.id === (c.program ?? Number(program)));
+  const branched = branches(mine, planSemester(f.default_level, f.default_term_order));
   const save = useMutation({
     mutationFn: async () => {
       const course = await api.PATCH("/api/v1/courses/{id}", {
@@ -554,6 +559,8 @@ function EditOffering({
           default_level: f.default_level,
           default_term_order: f.default_term_order,
           ...(program ? { program: Number(program) } : {}),
+          // Moved before the tracks start, it is for every student again.
+          ...(mine ? { tracks: branched ? f.tracks : [] } : {}),
         } as never,
       });
       if (!course.data) throw course.error;
@@ -632,6 +639,9 @@ function EditOffering({
           className={input}
         />
       </Labeled>
+      {mine && branched && (
+        <TrackPick program={mine} value={f.tracks} onChange={(tracks) => setF({ ...f, tracks })} />
+      )}
       <Button type="submit" disabled={!f.code.trim() || !f.name_ar.trim() || save.isPending}>
         حفظ
       </Button>
@@ -671,10 +681,13 @@ function NewOffering({
     default_term_order: termOrder === 2 ? 2 : 1,
     program: "",
     section: "A",
+    tracks: [] as number[],
   });
   // A department with one programme means that one; with several, the head picks.
   const only = programs.data?.length === 1 ? String(programs.data[0]!.id) : "";
   const program = f.program || only;
+  const mine = programs.data?.find((p) => String(p.id) === program);
+  const branched = branches(mine, planSemester(f.default_level, f.default_term_order));
   const create = useMutation({
     mutationFn: async () => {
       const course = await api.POST("/api/v1/courses", {
@@ -686,6 +699,7 @@ function NewOffering({
           default_term_order: f.default_term_order,
           // A course belongs to one programme (owner, 2026-11-13); its department follows.
           program: Number(program),
+          tracks: branched ? f.tracks : [],
         } as never,
       });
       if (!course.data) throw course.error;
@@ -722,7 +736,7 @@ function NewOffering({
         <Labeled label="البرنامج">
           <Select
             value={program}
-            onChange={(e) => setF({ ...f, program: e.target.value })}
+            onChange={(e) => setF({ ...f, program: e.target.value, tracks: [] })}
             className={`${input} w-full min-w-0`}
           >
             <option value="">اختر البرنامج…</option>
@@ -745,7 +759,7 @@ function NewOffering({
           />
         </label>
         <PlanSemesterPick
-          levels={(programs.data ?? []).find((p) => String(p.id) === program)?.levels_count ?? 5}
+          levels={mine?.levels_count ?? 5}
           level={f.default_level}
           order={f.default_term_order}
           onChange={(level, order) =>
@@ -759,6 +773,13 @@ function NewOffering({
           aria-label="الشعبة"
           className={input}
         />
+        {mine && branched && (
+          <TrackPick
+            program={mine}
+            value={f.tracks}
+            onChange={(tracks) => setF({ ...f, tracks })}
+          />
+        )}
         <Button
           disabled={!f.code.trim() || !f.name_ar.trim() || !program || create.isPending}
           onClick={() => create.mutate()}
