@@ -320,6 +320,19 @@ def semester_changed(record, before: int, after: int) -> None:
     )
 
 
+def track_decided(record) -> None:
+    """To the student: the track they study from now on (owner, 2026-12-23)."""
+    if record.user_id is None:
+        return
+    notify(
+        [record.user],
+        category=Category.ACCOUNT,
+        title="حُدِّد تخصصك",
+        body=f"{record.program.name_ar} — تخصص {record.track.name_ar}",
+        action_url="/courses",
+    )
+
+
 def account_moved(record) -> None:
     """A graduate's account moved to their new record with no card to decide (the official
     email): the department hears of it all the same (review 2026-11-08)."""

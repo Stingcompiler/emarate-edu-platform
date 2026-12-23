@@ -86,6 +86,10 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
         if not self.scope().allows(department_id, program_id):
             raise PermissionDenied(gettext("Outside your department scope."))
 
+    def snapshot_of(self, obj) -> dict:
+        """What the log keeps of ``obj``; its many-to-many links are the subclass's to add."""
+        return snapshot(obj)
+
     @property
     def meta(self) -> RequestMeta:
         return RequestMeta.from_request(self.request)
@@ -100,7 +104,7 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
                 self.meta,
                 f"{self.audit_name}.create",
                 obj,
-                new=snapshot(obj),
+                new=self.snapshot_of(obj),
                 department_id=self.department_of(obj),
             )
 
@@ -115,7 +119,7 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
                 moving_to if moving_to is not None else self.department_of(obj),
                 self.program_of_data(data) or self.program_of(obj),
             )
-        old = snapshot(obj)
+        old = self.snapshot_of(obj)
         with transaction.atomic():
             obj = serializer.save()
             record(
@@ -123,13 +127,13 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
                 f"{self.audit_name}.update",
                 obj,
                 old=old,
-                new=snapshot(obj),
+                new=self.snapshot_of(obj),
                 department_id=self.department_of(obj),
             )
 
     def perform_destroy(self, instance):
         self.require_scope(self.department_of(instance), self.program_of(instance))
-        old = snapshot(instance)
+        old = self.snapshot_of(instance)
         department_id = self.department_of(instance)
         try:
             with transaction.atomic():

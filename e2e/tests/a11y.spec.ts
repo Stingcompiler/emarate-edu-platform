@@ -51,7 +51,7 @@ const PAGES: Record<string, string[]> = {
   // Pages added since review 2026-11-10 began (axis 8): with the admin's last three, the staff
   // matrix, promotion and the staff profiles.
   "site@demo.ecst.test": ["/site-staff"],
-  "head.registrar@demo.ecst.test": ["/student-promotion"],
+  "head.registrar@demo.ecst.test": ["/student-promotion", "/students", "/students/tracks"],
   // The department's and the programme's own pages, and a programme head's (owner,
   // 2026-11-13). In the demo, IT is department 1 and its bachelor's programme 1.
   "academic@demo.ecst.test": ["/staff-profiles", "/academic", "/departments/1", "/programs/1"],

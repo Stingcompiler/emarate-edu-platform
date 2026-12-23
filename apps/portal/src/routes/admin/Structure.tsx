@@ -27,6 +27,7 @@ import { ALL } from "../../components/Pager";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { useConfirm } from "../../components/Confirm";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
+import { ProgramTracks } from "../../components/ProgramTracks";
 import { Select } from "../../components/Select";
 
 /** Back to the button that opened a form, once it closes (review 2026-11: the focus fell to
@@ -1244,6 +1245,7 @@ function ProgramForm({
           </Button>
         </div>
       </form>
+      {program && <ProgramTracks program={program} deletes={deletes} />}
       {program && deletingAll && (
         <DeleteEverythingDialog
           kind="program"

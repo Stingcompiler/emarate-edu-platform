@@ -6,11 +6,12 @@ import { Link, useNavigate } from "react-router";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { PortalShell } from "../../components/PortalShell";
 import { StudentForm } from "../../components/StudentForm";
+import { TracksLink } from "../../components/TracksLink";
 import { Avatar, Button, Card, Chip, FilterBar, StatusBadge } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can, canEverywhere } from "../../lib/nav";
-import { levelSemester } from "../../lib/format";
+import { levelSemester, programTrack } from "../../lib/format";
 import { Picker, initials, num, useDepartments } from "../../lib/reports";
 import { Pager } from "../../components/Pager";
 
@@ -176,6 +177,7 @@ export function StudentRecords() {
           ))}
         </div>
       </FilterBar>
+      <TracksLink />
       {deletes && (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-bulk-delete>
           <Button
@@ -250,7 +252,9 @@ export function StudentRecords() {
                 <td className="px-4 py-2.5 text-text-muted">
                   <bdi className="num">{r.university_number}</bdi>
                 </td>
-                <td className="px-4 py-2.5 text-text-muted">{r.program_name}</td>
+                <td className="px-4 py-2.5 text-text-muted">
+                  {programTrack(r.program_name, r.track_name)}
+                </td>
                 <td className="px-4 py-2.5">{levelSemester(r.level, r.semester)}</td>
                 <td
                   className={`px-4 py-2.5 text-xs ${r.has_account ? "text-success-strong" : "text-text-muted"}`}
@@ -287,7 +291,8 @@ export function StudentRecords() {
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-sm text-text">{r.full_name_ar}</b>
                 <span className="text-xs text-text-muted">
-                  <bdi className="num">{r.university_number}</bdi> · {r.program_name} ·{" "}
+                  <bdi className="num">{r.university_number}</bdi> ·{" "}
+                  {programTrack(r.program_name, r.track_name)} ·{" "}
                   {levelSemester(r.level, r.semester)}
                   {r.has_account ? "" : " · لم يفعّل حسابه"}
                 </span>

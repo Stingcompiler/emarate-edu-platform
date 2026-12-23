@@ -119,6 +119,9 @@ def update_record(meta: RequestMeta, obj: StudentRecord, **data) -> StudentRecor
         obj.semester,
     )
     with transaction.atomic():
+        if program.pk != obj.program_id:
+            # The track was the other programme's (owner, 2026-12-23).
+            obj.track = obj.track_wish = None
         for field, value in data.items():
             setattr(obj, field, value)
         if placed and obj.semester_chosen_at is None:

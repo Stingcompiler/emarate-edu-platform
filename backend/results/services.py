@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from academic.models import Course
+from academic.models import Course, for_track
 from accounts import rbac
 from audit.services import RequestMeta, record
 from core.errors import Conflict
@@ -288,6 +288,16 @@ def _gpa(rows) -> Decimal | None:
     return (points / credits).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def cumulative_gpas(records) -> dict[int, Decimal | None]:
+    """Each student's average over every published result, as the transcript counts it."""
+    rows: dict[int, list] = {r.pk: [] for r in records}
+    for result in AcademicResult.objects.filter(
+        student_record__in=rows, is_published=True
+    ).select_related("offering__course", "term"):
+        rows[result.student_record_id].append(result)
+    return {pk: _gpa(latest_attempts(results)) for pk, results in rows.items()}
+
+
 def latest_attempts(rows) -> list:
     """Each course's latest pass or fail row: the one a retaken course counts by.
 
@@ -328,14 +338,16 @@ def plan_progress(record_) -> dict | None:
     (Board DesktopStudentResults.)
 
     The plan is the program's active courses plus the department's shared ones, by their
-    ``default_level``. Earned hours count each passed course once, from published results in
+    ``default_level``: the common ones and those of the student's track (owner, 2026-12-23).
+    Earned hours count each passed course once, from published results in
     terms the results officer has released; they reveal no marks. A retaken course counts by
     its latest attempt (L3-004), as the cumulative GPA does. ``None`` when the program has no
     courses entered yet.
     """
     program = record_.program
     plan = Course.objects.filter(is_active=True, department_id=program.department_id).filter(
-        models.Q(program=program) | models.Q(program__isnull=True)
+        models.Q(program=program) | models.Q(program__isnull=True),
+        for_track(record_.track_id),
     )
     # Keyed (level, semester): a level is a year of two semesters (owner, 2026-11-05).
     required: dict[tuple[int, int], int] = {}

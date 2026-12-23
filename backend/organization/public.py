@@ -67,6 +67,17 @@ class PlanCourseSerializer(S.Serializer):
     credit_hours = S.IntegerField()
     # The semester of the level, 1 or 2 (owner, 2026-11-05).
     semester = S.IntegerField(source="default_term_order")
+    # The tracks that take it, by id (``tracks`` of the programme); empty: every student.
+    tracks = S.SerializerMethodField()
+
+    def get_tracks(self, course) -> list[int]:
+        return sorted(t.pk for t in course.tracks.all())
+
+
+class PublicTrackSerializer(S.Serializer):
+    id = S.IntegerField()
+    name_ar = S.CharField()
+    name_en = S.CharField()
 
 
 class PlanLevelSerializer(S.Serializer):
@@ -103,6 +114,9 @@ class PublicProgramDetailSerializer(PublicProgramSerializer):
     careers_en = S.ListField(child=S.CharField())
     requirements_ar = S.CharField()
     required_documents = RequiredDocumentSerializer(many=True)
+    # The programme branches (owner, 2026-12-23): from this semester of the plan, into these.
+    tracks_from_semester = S.IntegerField(allow_null=True)
+    tracks = PublicTrackSerializer(many=True)
     plan = PlanLevelSerializer(many=True)
 
 
@@ -286,8 +300,10 @@ class PublicProgramView(_PublicRead):
         program = get_object_or_404(_active_programs(), code=code)
         row = _programs(Program.objects.filter(pk=program.pk))[0]
         levels: dict[int, list] = defaultdict(list)
-        for course in Course.objects.filter(program=program).order_by(
-            "default_level", "default_term_order", "code"
+        for course in (
+            Course.objects.filter(program=program)
+            .prefetch_related("tracks")
+            .order_by("default_level", "default_term_order", "code")
         ):
             levels[course.default_level].append(course)
         intake = row["intake"] or {}
@@ -299,6 +315,8 @@ class PublicProgramView(_PublicRead):
             careers_en=_lines(program.careers_en),
             requirements_ar=intake.get("requirements_ar", ""),
             required_documents=intake.get("required_documents", []),
+            tracks_from_semester=program.tracks_from_semester,
+            tracks=list(program.tracks.all()),
             plan=[
                 {"level": level, "courses": courses} for level, courses in sorted(levels.items())
             ],

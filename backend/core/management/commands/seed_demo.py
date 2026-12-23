@@ -119,7 +119,25 @@ COURSES = [
     ("BA", "BBA", "BA100", "مبادئ الإدارة", "Principles of Management", 1, 1),
     ("BA", "BBA", "BA101", "مبادئ المحاسبة", "Principles of Accounting", 1, 1),
     ("BA", "BBA", "BA201", "السلوك التنظيمي", "Organizational Behaviour", 2, 1),
+    ("BA", "BBA", "BA202", "الإحصاء للإداريين", "Business Statistics", 2, 2),
+    ("BA", "BBA", "BA301", "القانون التجاري", "Commercial Law", 3, 1),
+    ("BA", "BBA", "MG301", "إدارة الموارد البشرية", "Human Resources", 3, 1),
+    ("BA", "BBA", "MG302", "الإدارة الاستراتيجية", "Strategic Management", 3, 2),
+    ("BA", "BBA", "AC301", "محاسبة التكاليف", "Cost Accounting", 3, 1),
+    ("BA", "BBA", "AC302", "المراجعة", "Auditing", 3, 2),
 ]
+
+# A programme that branches (owner, 2026-12-23): its students study four semesters together,
+# then each takes a track: (its name, in English, the courses that are its alone).
+TRACKS = {
+    "BBA": (
+        5,
+        [
+            ("إدارة", "Management", ["MG301", "MG302"]),
+            ("محاسبة", "Accounting", ["AC301", "AC302"]),
+        ],
+    ),
+}
 
 # One account per role; department roles belong to IT (the prototype's department).
 STAFF = [
@@ -339,6 +357,18 @@ class Command(BaseCommand):
                         offering.instructors.get_or_create(
                             user=users[Role.TA], defaults={"role": "ta"}
                         )
+
+        for program_code, (start, tracks) in TRACKS.items():
+            program = programs[program_code]
+            if program.tracks_from_semester is None:
+                program.tracks_from_semester = start
+                program.save(update_fields=["tracks_from_semester"])
+            for name_ar, name_en, codes in tracks:
+                track, created = program.tracks.get_or_create(
+                    name_ar=name_ar, defaults={"name_en": name_en}
+                )
+                if created:
+                    track.courses.set(program.courses.filter(code__in=codes))
 
         n = 0
         for program_code, level, count in COHORTS:

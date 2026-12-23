@@ -171,8 +171,13 @@ export type ProgramDetail = Program & {
       credit_hours: number;
       /** The semester of the level, 1 or 2 (owner, 2026-11-05). */
       semester?: number;
+      /** The tracks it is for, by id; empty (or an older API) → every student. */
+      tracks?: number[];
     }[];
   }[];
+  /** The programme branches from this semester of the plan into these (owner, 2026-12-23). */
+  tracks_from_semester?: number | null;
+  tracks?: { id: number; name_ar: string; name_en: string }[];
 };
 export type Department = {
   id: number;

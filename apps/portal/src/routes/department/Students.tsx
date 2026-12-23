@@ -21,11 +21,12 @@ import { isWide } from "../../lib/media";
 import { homeBack, programmeOnly, useMe } from "../../lib/auth";
 import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
-import { levelSemester, semester } from "../../lib/format";
+import { levelSemester, programTrack, semester } from "../../lib/format";
 import { initials, num } from "../../lib/reports";
 import { Pager } from "../../components/Pager";
 import { useConfirm } from "../../components/Confirm";
 import { StudentForm } from "../../components/StudentForm";
+import { TracksLink } from "../../components/TracksLink";
 
 const STATUS: Record<string, string> = {
   active: "منتظم",
@@ -163,6 +164,7 @@ export function DepartmentStudents() {
           ))}
         </div>
       </FilterBar>
+      <TracksLink />
       {asks && (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-request-delete>
           {chosen.size > 0 && (
@@ -226,7 +228,8 @@ export function DepartmentStudents() {
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-sm text-text">{r.full_name_ar}</b>
                     <span className="text-xs text-text-muted">
-                      <bdi className="num">{r.university_number}</bdi> · {r.program_name} ·{" "}
+                      <bdi className="num">{r.university_number}</bdi> ·{" "}
+                      {programTrack(r.program_name, r.track_name)} ·{" "}
                       {levelSemester(r.level, r.semester)}
                     </span>
                   </span>
@@ -287,7 +290,7 @@ export function DepartmentStudents() {
                     {s.university_number}
                   </bdi>,
                 ],
-                ["البرنامج", s.program_name],
+                ["البرنامج", programTrack(s.program_name, s.track_name)],
                 ["المستوى", num(s.level)],
                 ["الفصل الدراسي", semester(s.level, s.semester)],
                 ["الحالة", STATUS[s.status] ?? s.status],

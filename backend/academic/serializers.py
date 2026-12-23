@@ -3,6 +3,7 @@ from django.utils.translation import gettext
 from rest_framework import serializers
 
 from organization.models import Program
+from organization.serializers import TrackBriefSerializer
 from students.models import StudentRecord
 
 from .models import (
@@ -89,10 +90,14 @@ class CourseSerializer(serializers.ModelSerializer):
             "default_level",
             "default_term_order",
             "is_active",
+            "tracks",
         ]
         read_only_fields = ["name"]
         # The department is the programme's: sent or not, it is taken from the programme.
-        extra_kwargs = {"department": {"required": False}}
+        extra_kwargs = {
+            "department": {"required": False},
+            "tracks": {"required": False, "allow_empty": True},
+        }
         # The generated validators of the two code constraints would require the department:
         # the code is checked in validate() instead.
         validators = []
@@ -147,7 +152,34 @@ class CourseSerializer(serializers.ModelSerializer):
                     ]
                 }
             )
+        self._check_tracks(attrs, program, level)
         return attrs
+
+    def _check_tracks(self, attrs, program, level) -> None:
+        """A course's tracks are its programme's, and it is taught once they have started."""
+        now = self.instance
+        if "tracks" not in attrs and now is not None and program != now.program:
+            attrs["tracks"] = []  # the programme it left had them
+        tracks = attrs.get("tracks", list(now.tracks.all()) if now is not None else [])
+        if not tracks:
+            return
+        if any(t.program_id != getattr(program, "pk", None) for t in tracks):
+            raise serializers.ValidationError(
+                {"tracks": [gettext("This track belongs to another programme.")]}
+            )
+        order = attrs.get("default_term_order", getattr(now, "default_term_order", 1))
+        if 2 * (level - 1) + order < program.tracks_from_semester:
+            raise serializers.ValidationError(
+                {
+                    "tracks": [
+                        gettext(
+                            "The tracks start in semester %(start)s. A course before it is for "
+                            "every student."
+                        )
+                        % {"start": program.tracks_from_semester}
+                    ]
+                }
+            )
 
 
 class PersonSerializer(serializers.ModelSerializer):
@@ -188,6 +220,7 @@ class InstructorAddSerializer(serializers.Serializer):
 
 class CourseSummarySerializer(serializers.ModelSerializer):
     program_name = serializers.CharField(source="program.name_ar", read_only=True, default=None)
+    tracks = TrackBriefSerializer(many=True, read_only=True)
 
     class Meta:
         model = Course
@@ -202,6 +235,7 @@ class CourseSummarySerializer(serializers.ModelSerializer):
             "credit_hours",
             "default_level",
             "default_term_order",
+            "tracks",
         ]
 
 

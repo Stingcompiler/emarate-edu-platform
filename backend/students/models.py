@@ -69,6 +69,22 @@ class StudentRecord(PublicIdModel, TimestampedModel):
     semester_changed_term = models.ForeignKey(
         "academic.Term", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # The programme's track they study, set by whoever manages them (students.tracks); and the
+    # one they asked for, until it is decided (owner, 2026-12-23).
+    track = models.ForeignKey(
+        "organization.ProgramTrack",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="students",
+    )
+    track_wish = models.ForeignKey(
+        "organization.ProgramTrack",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     notes = models.TextField(blank=True)
 
     class Meta:

@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers, status
 from rest_framework.decorators import action
@@ -13,15 +14,17 @@ from rest_framework.views import APIView
 from accounts import rbac
 from audit.services import RequestMeta, record, snapshot
 from content.services import request_site_rebuild
+from core.errors import Conflict
 from core.permissions import capability
 from core.viewsets import ScopedModelViewSet
 
 from . import services
-from .models import College, Department, Program, SystemSettings
+from .models import College, Department, Program, ProgramTrack, SystemSettings
 from .serializers import (
     CollegeSerializer,
     DepartmentSerializer,
     ProgramSerializer,
+    ProgramTrackSerializer,
     SystemSettingsSerializer,
 )
 
@@ -157,7 +160,7 @@ class DepartmentViewSet(_CodedViewSet):
 class ProgramViewSet(_CodedViewSet):
     """Scoped like departments: a department role sees its departments' programs."""
 
-    queryset = Program.objects.select_related("department")
+    queryset = Program.objects.select_related("department").prefetch_related("tracks")
     department_lookup = "department"
     program_lookup = "pk"  # a programme's head sees their programme
     serializer_class = ProgramSerializer
@@ -187,6 +190,33 @@ class ProgramViewSet(_CodedViewSet):
             services.end_program_links(self.meta, instance)
             instance.intakes.filter(applications__isnull=True).delete()
             super().perform_destroy(instance)
+
+
+class ProgramTrackViewSet(_StructureViewSet):
+    """The tracks a programme branches into (owner, 2026-12-23): part of the structure, so
+    whoever edits the programme edits them. Who studies which is students.tracks."""
+
+    queryset = ProgramTrack.objects.select_related("program")
+    department_lookup = "program__department"
+    program_lookup = "program"
+    serializer_class = ProgramTrackSerializer
+    audit_name = "program.track"
+    filterset_fields = ["program"]
+    search_fields = ["name_ar", "name_en"]
+
+    def department_of(self, obj):
+        return obj.program.department_id
+
+    def department_of_data(self, data):
+        return data["program"].department_id
+
+    def perform_destroy(self, instance):
+        # The link to its courses would go silently, and leave them to every student.
+        if instance.courses.exists():
+            raise Conflict(
+                gettext("The track has courses. Move them out of it first."), code="in_use"
+            )
+        super().perform_destroy(instance)
 
 
 @extend_schema(tags=["system"])

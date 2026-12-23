@@ -4,7 +4,7 @@ import { useParams } from "react-router";
 import { api, ok } from "../../lib/api";
 import { num } from "../../lib/reports";
 import { PrintLayout, PrintTable } from "./PrintLayout";
-import { count, N, fmtDate } from "../../lib/format";
+import { count, N, fmtDate, programTrack } from "../../lib/format";
 
 /** Official transcript for results staff (board StudentTranscript's «سجل أكاديمي رسمي PDF»). */
 export function PrintTranscript() {
@@ -50,7 +50,7 @@ export function PrintTranscript() {
         </p>
         <p>
           <span className="text-n600">البرنامج: </span>
-          {d.program}
+          {programTrack(d.program, d.track)}
         </p>
         <p>
           <span className="text-n600">القسم: </span>

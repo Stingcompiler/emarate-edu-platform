@@ -77,6 +77,23 @@ CHECKS: list[tuple[str, Callable[[], int]]] = [
         ),
     ),
     (
+        "a student's track is one of their programme's",
+        lambda: (
+            _m("students.StudentRecord")
+            .objects.filter(track__isnull=False)
+            .exclude(track__program=F("program"))
+            .count()
+        ),
+    ),
+    (
+        "a course's tracks are its programme's",
+        lambda: (
+            _m("academic.Course")
+            .tracks.through.objects.exclude(programtrack__program=F("course__program"))
+            .count()
+        ),
+    ),
+    (
         "a student's level is within their programme's levels",
         lambda: (
             _m("students.StudentRecord")

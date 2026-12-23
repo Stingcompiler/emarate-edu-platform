@@ -61,6 +61,13 @@ class Term(BilingualNameModel, TimestampedModel):
         return cls.objects.filter(is_current=True).first()
 
 
+def for_track(track_id: int | None, prefix: str = "") -> models.Q:
+    """Courses a student of this track takes: the common ones and the track's. With no track
+    chosen yet, the common ones alone. ``prefix``: the path to the course («course__»)."""
+    common = models.Q(**{f"{prefix}tracks__isnull": True})
+    return common | models.Q(**{f"{prefix}tracks": track_id}) if track_id else common
+
+
 class Course(BilingualNameModel, TimestampedModel):
     """Catalogue entry. What students take in a term is a CourseOffering.
 
@@ -89,6 +96,9 @@ class Course(BilingualNameModel, TimestampedModel):
     # level, 1 or 2 (owner, 2026-11-05). Bulk enrollment in a term takes the term's semester.
     default_term_order = models.PositiveSmallIntegerField(default=1)
     is_active = models.BooleanField(default=True)
+    # The programme's tracks that take it; none: every student of the programme does (owner,
+    # 2026-12-23). Read it through ``for_track``.
+    tracks = models.ManyToManyField("organization.ProgramTrack", blank=True, related_name="courses")
 
     class Meta:
         ordering = ["code"]

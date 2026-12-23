@@ -68,7 +68,7 @@ def may_change(record_: StudentRecord | None, config: SystemSettings | None = No
     return term is not None and record_.semester_changed_term_id != term.pk
 
 
-def _has_work(enrollment) -> bool:
+def has_work(enrollment) -> bool:
     """Whether the student did anything in the course: it then stays theirs."""
     from exams.models import ExamAttempt
     from learning.models import Submission
@@ -82,39 +82,51 @@ def _has_work(enrollment) -> bool:
     )
 
 
+def enroll_in_place(record_: StudentRecord, term) -> int:
+    """Enrolled in the open courses of ``term`` that are of the student's (programme, level,
+    semester) and of their track; how many were added."""
+    from academic.models import CourseOffering, Enrollment, for_track
+
+    if record_.semester != term.order:
+        return 0
+    enrolled = 0
+    # The programme's courses, and the department's from before programmes (none): what a
+    # bulk enrolment by the department gives this level.
+    offerings = CourseOffering.objects.filter(
+        for_track(record_.track_id, "course__"),
+        Q(course__program=record_.program_id)
+        | Q(course__program__isnull=True, course__department=record_.department_id),
+        course__default_level=record_.level,
+        course__default_term_order=record_.semester,
+        term=term,
+        status=CourseOffering.Status.ACTIVE,
+    )
+    for offering in offerings:
+        row, created = Enrollment.objects.get_or_create(
+            offering=offering,
+            student_record=record_,
+            defaults={"source": Enrollment.Source.AUTO},
+        )
+        if created:
+            enrolled += 1
+        elif row.status == Enrollment.Status.DROPPED and row.source != Enrollment.Source.MANUAL:
+            row.status = Enrollment.Status.ACTIVE
+            row.save(update_fields=["status", "updated_at"])
+            enrolled += 1
+    return enrolled
+
+
 def follow_courses(record_: StudentRecord) -> dict:
     """The current term's courses follow the student's place: enrolled in the open courses of
-    their (programme, level, semester), and dropped from the ones another level or semester
-    gave them — unless staff enrolled them by hand or they already worked in the course."""
-    from academic.models import CourseOffering, Enrollment, Term
+    their (programme, level, semester, track), and dropped from the ones another level, semester
+    or track gave them — unless staff enrolled them by hand or they already worked in the course."""
+    from academic.models import Course, Enrollment, Term, for_track
 
     term = Term.current()
     if term is None:
         return {"enrolled": 0, "dropped": 0, "kept": 0}
-    mine = Q(course__default_level=record_.level, course__default_term_order=record_.semester)
-    enrolled = dropped = kept = 0
-    if record_.semester == term.order:
-        # The programme's courses, and the department's from before programmes (none): what a
-        # bulk enrolment by the department gives this level.
-        offerings = CourseOffering.objects.filter(
-            mine,
-            Q(course__program=record_.program_id)
-            | Q(course__program__isnull=True, course__department=record_.department_id),
-            term=term,
-            status=CourseOffering.Status.ACTIVE,
-        )
-        for offering in offerings:
-            row, created = Enrollment.objects.get_or_create(
-                offering=offering,
-                student_record=record_,
-                defaults={"source": Enrollment.Source.AUTO},
-            )
-            if created:
-                enrolled += 1
-            elif row.status == Enrollment.Status.DROPPED and row.source != Enrollment.Source.MANUAL:
-                row.status = Enrollment.Status.ACTIVE
-                row.save(update_fields=["status", "updated_at"])
-                enrolled += 1
+    enrolled = enroll_in_place(record_, term)
+    dropped = kept = 0
     others = (
         Enrollment.objects.filter(
             student_record=record_,
@@ -123,13 +135,16 @@ def follow_courses(record_: StudentRecord) -> dict:
             source__in=[Enrollment.Source.BULK, Enrollment.Source.AUTO],
         )
         .exclude(
-            offering__course__default_level=record_.level,
-            offering__course__default_term_order=record_.semester,
+            offering__course__in=Course.objects.filter(
+                for_track(record_.track_id),
+                default_level=record_.level,
+                default_term_order=record_.semester,
+            )
         )
         .select_related("offering")
     )
     for row in others:
-        if _has_work(row):
+        if has_work(row):
             kept += 1
             continue
         row.status = Enrollment.Status.DROPPED

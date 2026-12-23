@@ -2025,3 +2025,45 @@ msgstr "الطالب موقوف. ترفع شؤون الطلاب إيقافه أ�
 
 msgid "The student's account has moved to a newer record; this one is closed."
 msgstr "انتقل حساب الطالب إلى سجل أحدث، وهذا السجل مغلق."
+
+msgid "A track stays in its programme."
+msgstr "التخصص يبقى في برنامجه."
+
+msgid "Choose first the semester the tracks start from."
+msgstr "حدّد أولًا الفصل الذي يبدأ منه التخصص."
+
+msgid "This programme already has a track with this name."
+msgstr "في هذا البرنامج تخصص بهذا الاسم."
+
+msgid "The programme has tracks. Delete them first."
+msgstr "في البرنامج تخصصات. احذفها أولًا."
+
+msgid "The programme has no such semester."
+msgstr "ليس في البرنامج هذا الفصل."
+
+#, python-format
+msgid "%(courses)s courses of the tracks are in an earlier semester."
+msgstr "من مواد التخصصات %(courses)s في فصل أسبق. انقلها أولًا."
+
+msgid "The track has courses. Move them out of it first."
+msgstr "للتخصص مواد. أخرجها منه أولًا."
+
+msgid "This track belongs to another programme."
+msgstr "هذا التخصص لبرنامج آخر."
+
+#, python-format
+msgid "The tracks start in semester %(start)s. A course before it is for every student."
+msgstr "يبدأ التخصص من الفصل %(start)s، والمادة التي قبله لكل الطلاب."
+
+msgid "Your track is decided. Ask your department to change it."
+msgstr "حُدِّد تخصصك. راجع القسم إن أردت تغييره."
+
+msgid "It is not time to choose a track yet."
+msgstr "لم يحن وقت اختيار التخصص بعد."
+
+msgid "Some of these students are not yours to manage."
+msgstr "بعض هؤلاء الطلاب ليسوا من طلابك."
+
+#, python-format
+msgid "It is not time to choose a track for %(name)s yet."
+msgstr "لم يحن وقت تحديد تخصص %(name)s بعد."

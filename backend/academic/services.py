@@ -312,8 +312,12 @@ def bulk_enroll(meta: RequestMeta, term: Term, program: Program, level: int) -> 
             course__default_level=level,
             course__default_term_order=term.order,
             status=CourseOffering.Status.ACTIVE,
-        ).filter(mine)
+        )
+        .filter(mine)
+        .prefetch_related("course__tracks")
     )
+    # A track's course is its students' alone; the rest are everyone's (owner, 2026-12-23).
+    tracks = {o.pk: {t.pk for t in o.course.tracks.all()} for o in offerings}
     students = list(
         StudentRecord.objects.filter(
             program=program,
@@ -331,7 +335,7 @@ def bulk_enroll(meta: RequestMeta, term: Term, program: Program, level: int) -> 
         Enrollment(offering=o, student_record=s, source=Enrollment.Source.BULK)
         for o in offerings
         for s in students
-        if (o.pk, s.pk) not in existing
+        if (o.pk, s.pk) not in existing and (not tracks[o.pk] or s.track_id in tracks[o.pk])
     ]
     with transaction.atomic():
         Enrollment.objects.bulk_create(to_create, ignore_conflicts=True)

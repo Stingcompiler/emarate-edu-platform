@@ -458,7 +458,7 @@ class TranscriptView(APIView):
         from students.models import StudentRecord
 
         record_ = get_object_or_404(
-            StudentRecord.objects.select_related("program", "department"),
+            StudentRecord.objects.select_related("program", "track", "department"),
             university_number__iexact=clean_number(university_number),  # a typed address (R90)
         )
         if not rbac.can_for(request.user, "results.view", record_):
@@ -469,6 +469,7 @@ class TranscriptView(APIView):
             "full_name_ar": record_.full_name_ar,
             "full_name_en": record_.full_name_en,
             "program": record_.program.name_ar,
+            "track": record_.track.name_ar if record_.track_id else None,
             "department": record_.department.name_ar,
             "level": record_.level,
             "status": record_.get_status_display(),

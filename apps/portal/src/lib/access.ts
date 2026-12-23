@@ -143,6 +143,8 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   // College-wide: the form lists every department's programmes (review 2026-11-08); a
   // department role adds from /department/students.
   "/students/new": (me) => canEverywhere(me, "students.manage"),
+  // Deciding the tracks of a programme that branches (owner, 2026-12-23).
+  "/students/tracks": cap("students.manage"),
   "/students/:id": cap("students.view"),
   "/student-imports": cap("students.import"),
   "/student-promotion": cap("students.promote"),
