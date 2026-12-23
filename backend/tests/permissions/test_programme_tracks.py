@@ -314,6 +314,13 @@ def test_the_public_page_shows_the_branching(api, courses, program, management, 
     }
 
 
+def test_the_public_plan_leaves_out_a_stopped_course(api, courses, program):
+    program.courses.filter(code="COMMON").update(is_active=False)
+    data = api().get(f"/api/public/programs/{program.code}").data
+    listed = {c["code"] for level in data["plan"] for c in level["courses"]}
+    assert listed == {"FIRST", "MGMT", "ACCT", "BOTH"}
+
+
 def test_a_programme_goes_with_its_tracks(api, users, courses, student, management, program):
     from core import deletions
 

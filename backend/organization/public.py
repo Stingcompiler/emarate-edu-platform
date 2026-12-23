@@ -301,7 +301,8 @@ class PublicProgramView(_PublicRead):
         row = _programs(Program.objects.filter(pk=program.pk))[0]
         levels: dict[int, list] = defaultdict(list)
         for course in (
-            Course.objects.filter(program=program)
+            # A stopped course is no longer in the plan, as in results.plan_progress.
+            Course.objects.filter(program=program, is_active=True)
             .prefetch_related("tracks")
             .order_by("default_level", "default_term_order", "code")
         ):
