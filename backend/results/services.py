@@ -13,6 +13,7 @@ from academic.models import Course
 from accounts import rbac
 from audit.services import RequestMeta, record
 from core.errors import Conflict
+from notifications import events
 from notifications.models import Category
 from notifications.services import notify
 
@@ -203,6 +204,7 @@ def request_correction(
                 new=correction.new,
                 department_id=result.offering.course.department_id,
             )
+            events.correction_requested(correction)
     except IntegrityError:
         raise Conflict(
             gettext("This result already has a pending correction."), code="pending"
@@ -267,6 +269,7 @@ def decide_correction(
             new=correction.new if approve else None,
             department_id=result.offering.course.department_id,
         )
+        events.correction_decided(correction)
     return correction
 
 

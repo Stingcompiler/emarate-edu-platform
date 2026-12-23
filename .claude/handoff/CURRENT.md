@@ -5,14 +5,18 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Audit, low-severity round and the suspension screen (owner, 2026-12-23, «نعم»)** — branch `fix/low-round`. With it all 52 gaps of the audit are closed; what is left of it is the owner's questions (local report, section 4).
+- **Six missing notices (owner, 2026-12-23, «نعم»)** — branch `feat/six-notices`. All in `notifications/events.py`, listed in docs/03 §8 (version 2.9):
+  - `student_suspension` (the student: portal and email, never push, without the reason) and `student_matter(registrar=True)` (the head registrar); `correction_requested`, `correction_decided`; `misconduct_resolved`; `role_granted` (not for a new account: its invitation says so); `acknowledgement_asked` (suspended students); `inquiries.services._handlers` (the head registrar for a department with no registrar).
+  - Tests: the end of `backend/notifications/tests/test_missing_notices.py`.
+  - Seen on the way, not done: the portal has no screen where a teacher reports cheating (docs/03 §3.14 says from the exam or the attempt); the endpoint `POST /misconduct-reports` works.
+  - The owner answered question 1 of the local report: no change. **Next:** its remaining questions.
+- **Audit, low-severity round and the suspension screen (owner, 2026-12-23, «نعم»)** — #389, branch `fix/low-round`, merged and deployed 2026-12-23 02:23 (`e5c8a67`). With it all 52 gaps of the audit are closed; what is left of it is the owner's questions (local report, section 4).
   - The student's record has «إيقاف الطالب» and «رفع الإيقاف» with a reason (`StatusChange` in `routes/registrar/StudentRecord.tsx`), for whoever holds `students.status`.
   - `ScopedModelViewSet.require_scope` is asked by `academic.serializers._in_scope` in the field validators, before any «already taken» answer: use it for a new scoped serializer with a unique code.
   - Lists of live sessions, inquiries and misconduct reports answer 403 to roles with no right to them (rows in `test_permission_matrix.py`).
   - `/deletion-requests?decidable=1` = what the reader may decide; `/users` rows carry `can.edit_profile`; `PublicNewsSerializer` leaves a draft event unnamed; due reminders reach active students only.
   - Portal: `programmeOnly(me)` and `homeBack(me)` in `lib/auth.tsx` say «البرنامج» to a programme's head and supervisor. A capability without an Arabic name on «الأدوار والصلاحيات» fails a test.
   - Tests: `backend/core/tests/test_review_2026_12_23.py`.
-  - **Next:** the rest of the owner's questions, in the order of the local report.
 - **Three owner decisions (2026-12-23, «نعم»)** — #388, branch `fix/owner-decisions`, merged and deployed 2026-12-23 01:27 (`1fda436`). They close the medium round.
   - `students.finish` (new matrix row; system admins and head registrar): `POST /students/{id}/finish` with `graduated`, `withdrawn` or `active` (undo) and a reason; buttons on the student's record. A suspended student is reinstated by student affairs first; a record whose account moved on stays closed. Tests: `backend/students/tests/test_finish.py`.
   - Every role of a system admin's account is changed by a system admin only: `accounts.services.may_change_roles`, `can.change_roles` on `/users`.

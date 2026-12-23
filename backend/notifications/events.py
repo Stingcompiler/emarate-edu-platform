@@ -112,6 +112,12 @@ def instructor_assigned(instructor) -> None:
     )
 
 
+def _active_with(*roles):
+    return (
+        get_user_model().objects.filter(is_active=True, role_assignments__role__in=roles).distinct()
+    )
+
+
 def _approvers(student):
     """Who decides a student's registration: the head and supervisor of the student's
     programme (owner, 2026-11-13), the manager and supervisor of the department that holds it,
@@ -173,18 +179,128 @@ def _heads(student):
     )
 
 
-def student_matter(student, title: str, action_url: str, *, by=None) -> None:
+def student_matter(student, title: str, action_url: str, *, by=None, registrar=False) -> None:
     """The heads hear of a cheating case or a suspension of their student (docs/03 §3.14), in
     the portal only: the student's name does not leave it by email or to a phone's lock screen.
-    Never the student's own matter to the student, nor to the one who did it."""
+    Never the student's own matter to the student, nor to the one who did it. ``registrar``:
+    the head registrar hears of it too (a suspension; owner, 2026-12-23)."""
+    from accounts.rbac import Role
+
     skip = {student.user_id, getattr(by, "pk", None)}
+    readers = _heads(student)
+    if registrar:
+        readers = readers | _active_with(Role.HEAD_REGISTRAR)
     notify(
-        [user for user in _heads(student) if user.pk not in skip],
+        [user for user in readers if user.pk not in skip],
         category=Category.COLLEGE,
         title=title,
         body=f"{student.full_name_ar} · {student.university_number}",
         action_url=action_url,
         channels=["inapp"],
+    )
+
+
+def student_suspension(student, suspended: bool) -> None:
+    """To the student (owner, 2026-12-23): in the portal and to their own mailbox, not on a
+    phone's lock screen. The written reason stays with student affairs."""
+    if student.user is None:
+        return
+    notify(
+        [student.user],
+        category=Category.ACCOUNT,
+        title="أُوقف قيدك" if suspended else "رُفع إيقاف قيدك",
+        body=(
+            "المواد والاختبارات وجلسات البث غير متاحة حتى رفع الإيقاف. للاستفسار راجع شؤون الطلاب."
+            if suspended
+            else "عادت موادك واختباراتك وجلسات البث متاحة لك."
+        ),
+        action_url="/",
+        channels=["inapp", "email"],
+    )
+
+
+def acknowledgement_asked(regulation) -> None:
+    """The suspended students: the college's audience is the active ones, and a regulation
+    that asks for an acknowledgement asks for theirs too (owner, 2026-12-23)."""
+    suspended = get_user_model().objects.filter(is_active=True, student_record__status="suspended")
+    notify(
+        suspended,
+        category=Category.COLLEGE,
+        title=f"{regulation.title} — مطلوب إقرارك",
+        body="شؤون الطلاب",
+        action_url=f"/regulations/{regulation.public_id}",
+    )
+
+
+def misconduct_resolved(report, *, by=None) -> None:
+    """What became of a report of cheating, to who sent it (owner, 2026-12-23): in the portal
+    only, as the student is named."""
+    reporter = report.reported_by
+    if reporter is None or reporter.pk == getattr(by, "pk", None):
+        return
+    course = report.offering.course
+    notify(
+        [reporter],
+        category=Category.COLLEGE,
+        title=(
+            "بلاغ الغش الذي قدّمته: فُتحت به حالة"
+            if report.case_id
+            else "بلاغ الغش الذي قدّمته: أُغلق دون حالة"
+        ),
+        body=f"{report.student_record.full_name_ar} · {course.code} {course.name_ar}",
+        action_url=(
+            f"/exams/{report.attempt.exam.public_id}"
+            if report.attempt_id
+            else f"/courses/{report.offering_id}"
+        ),
+        channels=["inapp"],
+    )
+
+
+def role_granted(assignment, *, by=None) -> None:
+    """To the person (owner, 2026-12-23), with where the role holds. A new account hears of its
+    role from its invitation."""
+    if assignment.user_id == getattr(by, "pk", None):
+        return
+    place = assignment.program or assignment.department
+    notify(
+        [assignment.user],
+        category=Category.ACCOUNT,
+        title=f"أُسند إليك دور «{assignment.get_role_display()}»",
+        body=place.name_ar if place else "",
+        action_url="/",
+    )
+
+
+def correction_requested(correction) -> None:
+    """To academic affairs, who decide it (the system admin where nobody holds that role), with
+    no student's name or number: it may leave the portal (owner, 2026-12-23)."""
+    from accounts.rbac import Role
+
+    for role in (Role.ACADEMIC_AFFAIRS, Role.SYSTEM_ADMIN):
+        # No one decides their own request.
+        deciders = _active_with(role).exclude(pk=correction.requested_by_id)
+        if deciders:
+            break
+    course = correction.result.offering.course
+    notify(
+        deciders,
+        category=Category.RESULTS,
+        title=f"طلب تعديل نتيجة بانتظار قرارك: {course.code}",
+        body=course.name_ar,
+        action_url="/result-corrections",
+    )
+
+
+def correction_decided(correction) -> None:
+    course = correction.result.offering.course
+    approved = correction.status == correction.Status.APPROVED
+    notify(
+        [correction.requested_by],
+        category=Category.RESULTS,
+        title=f"{'اعتُمد' if approved else 'رُفض'} طلبك لتعديل نتيجة: {course.code}",
+        body=course.name_ar,
+        action_url="/result-corrections",
     )
 
 
