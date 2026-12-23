@@ -1023,7 +1023,7 @@ def create_staff_account(
         )
         user.set_unusable_password()
         user.save(update_fields=["password"])
-        grant_role(meta, user, role, department_id, program_id)
+        grant_role(meta, user, role, department_id, program_id, new_account=True)
         token = issue_activation(user)
         record(
             meta,
@@ -1117,6 +1117,8 @@ def grant_role(
     role: Role,
     department_id: int | None = None,
     program_id: int | None = None,
+    *,
+    new_account: bool = False,
 ) -> RoleAssignment:
     if role not in rbac.grantable_roles(meta.actor):
         raise PermissionDenied(gettext("You cannot grant this role."))
@@ -1149,6 +1151,8 @@ def grant_role(
         department_id=logged,
         program_id=program_id,
     )
+    if not new_account:
+        events.role_granted(assignment, by=meta.actor)
     rbac.clear_cache(user)
     _site_staff_changed()
     return assignment

@@ -66,6 +66,16 @@ def handlers_q(inquiry_type: str, department_id: int | None) -> Q:
     return Q(role_assignments__role=Role.SITE_MANAGER)
 
 
+def _handlers(inquiry: Inquiry):
+    """Who hears of an inquiry: those who handle it, and the head registrar for a department
+    with no registrar, where nobody heard of it (owner, 2026-12-23)."""
+    active = get_user_model().objects.filter(is_active=True).distinct()
+    people = active.filter(handlers_q(inquiry.type, inquiry.department_id))
+    if inquiry.type in ADMISSION_TYPES and not people:
+        people = active.filter(role_assignments__role=Role.HEAD_REGISTRAR)
+    return people
+
+
 def reads_inquiries(user) -> bool:
     """Whoever ``visible_q`` can show something: the others get 403, not an empty list
     (docs/roles-matrix.md «-»; review 2026-12-23)."""
@@ -138,13 +148,8 @@ def submit(*, name, email, phone, type, department, subject, message, source="we
             new={"type": type},
             department_id=inquiry.department_id,
         )
-        handlers = (
-            get_user_model()
-            .objects.filter(handlers_q(type, inquiry.department_id), is_active=True)
-            .distinct()
-        )
         notify(
-            handlers,
+            _handlers(inquiry),
             category=Category.COLLEGE,
             title=f"استفسار جديد: {subject}",
             body=f"{inquiry.get_type_display()} · {contact.name}",
@@ -223,11 +228,7 @@ def visitor_reply(inquiry: Inquiry, body: str) -> InquiryMessage:
         record(SYSTEM, "inquiry.visitor_reply", inquiry, department_id=inquiry.department_id)
         own = inquiry.assigned_to
         notify(
-            [own]
-            if own is not None and own.is_active
-            else get_user_model()
-            .objects.filter(handlers_q(inquiry.type, inquiry.department_id), is_active=True)
-            .distinct(),
+            [own] if own is not None and own.is_active else _handlers(inquiry),
             category=Category.COLLEGE,
             title=f"رد من الزائر: {inquiry.subject}",
             body=inquiry.contact.name,
@@ -306,13 +307,8 @@ def reroute(meta: RequestMeta, inquiry: Inquiry, *, type: str, department) -> In
             new={"type": type, "department": inquiry.department_id},
             department_id=inquiry.department_id,
         )
-        handlers = (
-            get_user_model()
-            .objects.filter(handlers_q(inquiry.type, inquiry.department_id), is_active=True)
-            .distinct()
-        )
         notify(
-            handlers,
+            _handlers(inquiry),
             category=Category.COLLEGE,
             title=f"استفسار حُوّل إليك: {inquiry.subject}",
             action_url=f"/inquiries/{inquiry.public_id}",

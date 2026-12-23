@@ -125,6 +125,8 @@ def publish_regulation(meta: RequestMeta, regulation: Regulation) -> Regulation:
             body="شؤون الطلاب",
             action_url=f"/regulations/{regulation.public_id}",
         )
+        if regulation.requires_acknowledgement:
+            events.acknowledgement_asked(regulation)
     return regulation
 
 
@@ -359,6 +361,7 @@ def resolve_report(
             new={"note": note},
             department_id=report.offering.course.department_id,
         )
+        events.misconduct_resolved(report, by=meta.actor)
     return report
 
 
@@ -400,5 +403,7 @@ def set_student_status(
             "أُوقف طالب لديكم" if suspended else "رُفع إيقاف طالب لديكم",
             f"/students/{student.public_id}",
             by=meta.actor,
+            registrar=True,
         )
+        events.student_suspension(student, suspended)
     return student
