@@ -132,6 +132,7 @@ class Announcement(PublicIdModel, TimestampedModel):
         DEPARTMENT = "department", "قسم"
         PROGRAM = "program", "برنامج"
         OFFERING = "offering", "مادة"
+        TRACK = "track", "تخصص داخل برنامج"
 
     class Audience(models.TextChoices):
         PUBLIC = "public", "الجميع (الموقع العام)"

@@ -183,7 +183,7 @@ export function Compose() {
 }
 
 const GROUP_LABEL: Record<string, string> = {
-  cohort: "طلاب مستوى محدد",
+  cohort: "طلاب مستوى أو تخصص محدد",
   course: "طلاب مادة محددة",
 };
 

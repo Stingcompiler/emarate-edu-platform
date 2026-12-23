@@ -4,7 +4,8 @@ import { choose, offscreen, signIn } from "./helpers";
 
 // A programme that branches (owner, 2026-12-23): the system admin writes the tracks, the head
 // says which course is for which, the student asks, the head approves, the site shows it.
-// «phone» and «desktop» run each; what they add they take away again.
+// «phone» and «desktop» run each; what they add they take away again
+// (the announcement stays with its author: nobody is left in its track).
 
 const SITE = process.env.E2E_SITE_URL!;
 
@@ -143,6 +144,24 @@ test("tracks: defined, asked for, approved, and the courses follow", async ({ pa
     await shot(student, "student-me");
     await student.goto("/notifications");
     await expect(student.getByText("حُدِّد تخصصك").first()).toBeVisible();
+
+    // The head writes to the students of one track: an announcement, then a notification.
+    const title = `لقاء ${code}`;
+    const only = `طلاب ${bit.name_ar} — تخصص برمجيات`;
+    await head.goto("/announcements/new");
+    await head.getByRole("radio", { name: only }).check();
+    await head.getByLabel("العنوان").fill(title);
+    await head.getByLabel("النص").fill("غدًا في القاعة الكبرى.");
+    await shot(head, "announce-to-track");
+    await head.getByRole("button", { name: "نشر الإعلان" }).click();
+    await expect(head).toHaveURL(/\/announcements$/);
+    await student.goto("/announcements");
+    await expect(student.getByText(title).first()).toBeVisible();
+    await head.goto("/notifications/new");
+    const audience = head.getByLabel("طلاب مستوى أو تخصص محدد");
+    await choose(audience.last(), `${bit.name_ar} — تخصص برمجيات · 1`);
+    await expect(head.getByRole("button", { name: "إرسال الآن إلى 1 مستلم" })).toBeVisible();
+    await shot(head, "notify-track");
 
     await head.goto(`/programs/${bit.id}`);
     await expect(head.getByText(/التخصصات/).first()).toBeVisible();

@@ -15,7 +15,7 @@ from rest_framework.exceptions import PermissionDenied
 from academic.models import CourseOffering, DepartmentMembership, Enrollment
 from accounts import rbac
 from accounts.rbac import DEPARTMENT_SCOPED_ROLES, Role
-from organization.models import Program
+from organization.models import Program, ProgramTrack
 from students.models import StudentRecord
 
 from .models import Announcement, Status
@@ -29,6 +29,12 @@ def department_of(scope: str, scope_id: int | None) -> int | None:
         return scope_id
     if scope == A.Scope.PROGRAM:
         return Program.objects.filter(pk=scope_id).values_list("department_id", flat=True).first()
+    if scope == A.Scope.TRACK:
+        return (
+            ProgramTrack.objects.filter(pk=scope_id)
+            .values_list("program__department_id", flat=True)
+            .first()
+        )
     if scope == A.Scope.OFFERING:
         return (
             CourseOffering.objects.filter(pk=scope_id)
@@ -39,10 +45,13 @@ def department_of(scope: str, scope_id: int | None) -> int | None:
 
 
 def program_of(scope: str, scope_id: int | None) -> int | None:
-    """The programme an announcement is addressed inside: the programme itself, or a course's.
+    """The programme an announcement is addressed inside: the programme itself, or a track's or
+    a course's.
     A programme head addresses those, never the whole department (owner, 2026-11-13)."""
     if scope == A.Scope.PROGRAM:
         return scope_id
+    if scope == A.Scope.TRACK:
+        return ProgramTrack.objects.filter(pk=scope_id).values_list("program_id", flat=True).first()
     if scope == A.Scope.OFFERING:
         return (
             CourseOffering.objects.filter(pk=scope_id)
@@ -172,6 +181,12 @@ def places_of(announcements) -> dict[int, tuple[int | None, int | None]]:
             pk__in=by_scope.get(A.Scope.OFFERING, ())
         ).values_list("pk", "course__department_id", "course__program_id")
     }
+    tracks = {
+        pk: (department, program)
+        for pk, department, program in ProgramTrack.objects.filter(
+            pk__in=by_scope.get(A.Scope.TRACK, ())
+        ).values_list("pk", "program__department_id", "program_id")
+    }
     nowhere = (None, None)
     out = {}
     for a in announcements:
@@ -179,6 +194,8 @@ def places_of(announcements) -> dict[int, tuple[int | None, int | None]]:
             out[a.pk] = (a.scope_id, None)
         elif a.scope == A.Scope.PROGRAM:
             out[a.pk] = (programs.get(a.scope_id), a.scope_id)
+        elif a.scope == A.Scope.TRACK:
+            out[a.pk] = tracks.get(a.scope_id, nowhere)
         else:
             out[a.pk] = offerings.get(a.scope_id, nowhere)
     return out
@@ -249,6 +266,8 @@ def feed_q(user) -> Q:
         | Q(scope=A.Scope.PROGRAM, scope_id__in=programs)
         | Q(scope=A.Scope.OFFERING, scope_id__in=offerings)
     )
+    if record_ and record_.track_id:
+        in_scope |= Q(scope=A.Scope.TRACK, scope_id=record_.track_id)
     return live_q() & Q(audience__in=audiences) & in_scope
 
 
@@ -268,6 +287,10 @@ def department_q(user) -> Q:
     return ~Q(status=Status.DRAFT) & (
         Q(scope=A.Scope.DEPARTMENT, scope_id__in=scope.departments)
         | Q(scope=A.Scope.PROGRAM, scope_id__in=programs)
+        | Q(
+            scope=A.Scope.TRACK,
+            scope_id__in=ProgramTrack.objects.filter(program__in=programs).values("pk"),
+        )
         | Q(scope=A.Scope.OFFERING, scope_id__in=offerings)
     )
 
