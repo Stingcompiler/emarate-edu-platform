@@ -5,10 +5,10 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Six missing notices (owner, 2026-12-23, «نعم»)** — branch `feat/six-notices`. All in `notifications/events.py`, listed in docs/03 §8 (version 2.9):
+- **«بلاغ غش» on the exam monitor (2026-12-23)** — branch `feat/report-cheating`. The screen docs/03 §3.14, docs/07 and the board name and the portal lacked: `Report` in `routes/exams/ExamMonitor.tsx`, on one attempt, with the state of a report already sent. Who only follows an exam (academic affairs) no longer gets the panel of actions there. The outcome notice opens the monitor. **Next:** the remaining questions of the local report.
+- **Six missing notices (owner, 2026-12-23, «نعم»)** — #390, branch `feat/six-notices`, merged 2026-12-23 (`4566d49`). All in `notifications/events.py`, listed in docs/03 §8 (version 2.9):
   - `student_suspension` (the student: portal and email, never push, without the reason) and `student_matter(registrar=True)` (the head registrar); `correction_requested`, `correction_decided`; `misconduct_resolved`; `role_granted` (not for a new account: its invitation says so); `acknowledgement_asked` (suspended students); `inquiries.services._handlers` (the head registrar for a department with no registrar).
   - Tests: the end of `backend/notifications/tests/test_missing_notices.py`.
-  - Seen on the way, not done: the portal has no screen where a teacher reports cheating (docs/03 §3.14 says from the exam or the attempt); the endpoint `POST /misconduct-reports` works.
   - The owner answered question 1 of the local report: no change. **Next:** its remaining questions.
 - **Audit, low-severity round and the suspension screen (owner, 2026-12-23, «نعم»)** — #389, branch `fix/low-round`, merged and deployed 2026-12-23 02:23 (`e5c8a67`). With it all 52 gaps of the audit are closed; what is left of it is the owner's questions (local report, section 4).
   - The student's record has «إيقاف الطالب» and «رفع الإيقاف» with a reason (`StatusChange` in `routes/registrar/StudentRecord.tsx`), for whoever holds `students.status`.

@@ -249,7 +249,7 @@ def misconduct_resolved(report, *, by=None) -> None:
         ),
         body=f"{report.student_record.full_name_ar} · {course.code} {course.name_ar}",
         action_url=(
-            f"/exams/{report.attempt.exam.public_id}"
+            f"/exams/{report.attempt.exam.public_id}/monitor"
             if report.attempt_id
             else f"/courses/{report.offering_id}"
         ),

@@ -318,6 +318,35 @@ def test_who_reported_cheating_hears_the_outcome(api, users, classroom, commit, 
     assert notice.action_url == f"/courses/{classroom.offering.pk}"
 
 
+def test_the_outcome_of_a_report_on_an_attempt_opens_its_exam(api, users, classroom, dated, commit):
+    """The monitor page, where the report was sent from and its state is shown."""
+    from exams.models import ExamAttempt
+
+    exam = dated["exams"]
+    attempt = ExamAttempt.objects.create(
+        exam=exam,
+        student_record=classroom.record,
+        attempt_no=1,
+        started_at=timezone.now(),
+        deadline_at=timezone.now(),
+    )
+    body = {
+        "offering": classroom.offering.pk,
+        "student_record": str(classroom.record.public_id),
+        "attempt": str(attempt.public_id),
+        "evidence": "ورقة",
+    }
+    teacher = api(classroom.teacher)
+    report = ok(teacher.post(f"{V}/misconduct-reports", body))
+    listed = ok(teacher.get(f"{V}/misconduct-reports?offering={classroom.offering.pk}"))["results"]
+    assert [str(r["attempt"]) for r in listed] == [str(attempt.public_id)]
+    url = f"{V}/misconduct-reports/{report['public_id']}/resolve"
+    with commit():
+        ok(api(users[Role.STUDENT_AFFAIRS]).post(url, {"convert": False}))
+    notice = NotificationRecipient.objects.get(user=classroom.teacher).notification
+    assert notice.action_url == f"/exams/{exam.public_id}/monitor"
+
+
 def test_a_granted_role_is_told_to_its_holder(api, users, make_user, it_dept, commit):
     admin, person = users[Role.SYSTEM_ADMIN], make_user(Role.TEACHER)
     grant = {"role": "department_manager", "department": it_dept.pk}
