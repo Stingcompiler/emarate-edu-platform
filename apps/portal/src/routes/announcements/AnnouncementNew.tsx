@@ -22,7 +22,7 @@ import { ALL } from "../../components/Pager";
 type Option = {
   key: string;
   label: string;
-  scope: "college" | "department" | "program" | "offering";
+  scope: "college" | "department" | "program" | "offering" | "track";
   scope_id: number | null;
   audience: "public" | "all_internal" | "students" | "staff";
 };
@@ -43,6 +43,12 @@ export function AnnouncementNew() {
     queryKey: ["departments"],
     queryFn: async () =>
       everyPage((page) => api.GET("/api/v1/departments", { params: { query: { ...ALL, page } } })),
+    enabled: can(me.data, "learning.manage"),
+  });
+  const programs = useQuery({
+    queryKey: ["programs", "all"],
+    queryFn: async () =>
+      everyPage((page) => api.GET("/api/v1/programs", { params: { query: { ...ALL, page } } })),
     enabled: can(me.data, "learning.manage"),
   });
   const options = useMemo<Option[]>(() => {
@@ -100,6 +106,21 @@ export function AnnouncementNew() {
           scope_id: r.program,
           audience: "all_internal",
         });
+    // One track of a programme that branches: its students (owner, 2026-12-23).
+    for (const p of programs.data ?? [])
+      if (
+        scope?.everything ||
+        scope?.departments.includes(p.department) ||
+        scope?.programs.includes(p.id)
+      )
+        for (const t of p.tracks)
+          list.push({
+            key: `t${t.id}`,
+            label: `طلاب ${p.name_ar} — تخصص ${t.name_ar}`,
+            scope: "track",
+            scope_id: t.id,
+            audience: "students",
+          });
     // A department's news on its page of the college site — its manager's alone (owner
     // decision 2026-09-30); the server checks the same rule.
     for (const r of me.data?.roles ?? [])
@@ -128,7 +149,7 @@ export function AnnouncementNew() {
         });
     }
     return list;
-  }, [me.data, departments.data, courses.data]);
+  }, [me.data, departments.data, programs.data, courses.data]);
   const [picked, setPicked] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");

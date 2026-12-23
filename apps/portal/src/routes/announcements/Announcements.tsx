@@ -128,9 +128,13 @@ function AnnouncementCard({ item }: { item: Item }) {
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["announcements"] }),
   });
-  const label = { college: "الكلية", department: "القسم", program: "البرنامج", offering: "المادة" }[
-    item.scope ?? "college"
-  ];
+  const label = {
+    college: "الكلية",
+    department: "القسم",
+    program: "البرنامج",
+    track: "التخصص",
+    offering: "المادة",
+  }[item.scope ?? "college"];
   return (
     <Card className="overflow-hidden">
       {item.cover_url && <img src={item.cover_url} alt="" className="h-36 w-full object-cover" />}

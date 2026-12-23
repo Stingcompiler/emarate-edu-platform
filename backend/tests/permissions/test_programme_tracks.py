@@ -377,3 +377,70 @@ def test_every_programme_branches_on_its_own(
         assert done.status_code == 200, done.data
     for track in tracks.values():
         assert codes(StudentRecord.objects.get(university_number=f"S-{track}")) == {f"X-{track}"}
+
+
+def test_a_notification_reaches_one_track(
+    api, make_user, head, student, ba_program, management, accounting
+):
+    """Whoever addresses the programme may address one of its tracks (owner, 2026-12-23)."""
+    from notifications import audience
+
+    mine, other = student("T-1", track=management), student("T-2", track=accounting)
+    student("T-3")
+    to = {"type": "program", "ids": [management.program_id], "track": management.pk}
+    options = head.get("/api/v1/notifications/sent/audiences").data
+    found = [o for o in options if o["audience"].get("track")]
+    assert [(o["audience"], o["count"]) for o in found] == [
+        (to, 1),
+        ({**to, "track": accounting.pk}, 1),
+    ]
+    assert found[0]["label"].endswith("— تخصص إدارة")
+    assert list(audience.resolve(to)) == [mine.user]
+    assert set(audience.resolve({**to, "level": 3})) == {mine.user}
+    assert other.user not in audience.resolve(to)
+    url = "/api/v1/notifications/sent/preview"
+    assert head.post(url, {"audience": to}, format="json").data == {"count": 1}
+    outsider = api(make_user(Role.PROGRAM_MANAGER, program=ba_program))
+    assert outsider.post(url, {"audience": to}, format="json").status_code == 403
+    # Another programme's track is not reached through one's own programme.
+    for wrong in (
+        {**to, "ids": [ba_program.pk]},
+        {**to, "ids": [ba_program.pk, management.program_id]},
+        {**to, "members": "all"},
+        {**to, "track": "x"},
+    ):
+        assert outsider.post(url, {"audience": wrong}, format="json").status_code == 400
+
+
+def test_an_announcement_reaches_one_track(
+    api, make_user, head, student, ba_program, management, accounting
+):
+    mine, other, undecided = (
+        student("A-1", track=management),
+        student("A-2", track=accounting),
+        student("A-3"),
+    )
+    url = "/api/v1/announcements"
+    body = {
+        "scope": "track",
+        "scope_id": management.pk,
+        "audience": "students",
+        "title": "لقاء التخصص",
+        "body": "<p>غدًا</p>",
+    }
+    outsider = api(make_user(Role.PROGRAM_MANAGER, program=ba_program))
+    assert outsider.post(url, body, format="json").status_code == 403
+    assert head.post(url, {**body, "audience": "all_internal"}, format="json").status_code == 400
+    made = head.post(url, body, format="json")
+    assert made.status_code == 201, made.data
+    assert head.post(f"{url}/{made.data['public_id']}/publish").status_code == 200
+
+    def seen(client):
+        return [a["title"] for a in client.get(url).data["results"]]
+
+    assert seen(api(mine.user)) == ["لقاء التخصص"]
+    assert seen(api(other.user)) == seen(api(undecided.user)) == seen(outsider) == []
+    # The programme's other people who keep its announcements find it, and may delete it.
+    manager = api(make_user(Role.PROGRAM_MANAGER, program=management.program))
+    row = manager.get(url).data["results"][0]
+    assert (row["title"], row["can_delete"]) == ("لقاء التخصص", True)

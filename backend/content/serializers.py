@@ -286,6 +286,12 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"scope_id": [gettext("Choose the department, program or course.")]}
             )
+        # A track is its students: its teachers are the whole programme's (owner, 2026-12-23).
+        audience = attrs.get("audience", getattr(self.instance, "audience", None))
+        if scope == "track" and audience != "students":
+            raise serializers.ValidationError(
+                {"audience": [gettext("An announcement to a track is for its students.")]}
+            )
         # Public news is the college's, or a department's on its own page (owner 2026-09-30).
         if attrs.get("audience") == "public" and scope not in ("college", "department"):
             raise serializers.ValidationError(

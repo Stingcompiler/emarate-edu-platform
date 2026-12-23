@@ -2051,6 +2051,9 @@ msgstr "للتخصص مواد. أخرجها منه أولًا."
 msgid "This track belongs to another programme."
 msgstr "هذا التخصص لبرنامج آخر."
 
+msgid "An announcement to a track is for its students."
+msgstr "إعلان التخصص لطلابه."
+
 #, python-format
 msgid "The tracks start in semester %(start)s. A course before it is for every student."
 msgstr "يبدأ التخصص من الفصل %(start)s، والمادة التي قبله لكل الطلاب."

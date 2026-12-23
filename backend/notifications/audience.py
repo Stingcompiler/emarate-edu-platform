@@ -5,6 +5,8 @@ An audience is JSON:
     {"type": "department", "ids": [...], "members": "students|staff|all", "level": 2?}
     {"type": "program",    "ids": [...], "level": 2?, "members": "staff|all"?}
                                     students; with members: the staff linked to the programme
+    {"type": "program",    "ids": [one], "track": track id, "level": 3?}
+                                    the students of one of its tracks
     {"type": "college",    "members": "students|staff|all"}
     {"type": "role",       "roles": ["teacher", "ta"], "departments": [ids]?}
     {"type": "users",      "ids": [user public_ids]}
@@ -20,7 +22,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from academic.models import CourseOffering, DepartmentMembership
 from accounts import rbac
 from accounts.rbac import DEPARTMENT_SCOPED_ROLES, Role
-from organization.models import Department, Program
+from organization.models import Department, Program, ProgramTrack
 
 TYPES = {"offering", "department", "program", "college", "role", "users"}
 MEMBERS = {"students", "staff", "all"}
@@ -73,6 +75,20 @@ def normalize(audience: dict) -> dict:
         if not isinstance(level, int) or not 1 <= level <= 10:
             raise ValidationError({"audience": [gettext("level must be between 1 and 10.")]})
         clean["level"] = level
+    if kind == "program" and audience.get("track") is not None:
+        # One track of one programme (owner, 2026-12-23), and its students alone: the sender's
+        # right is checked on the programme, so the track must be that programme's.
+        track = audience["track"]
+        if (
+            not isinstance(track, int)
+            or len(clean["ids"]) != 1
+            or "members" in clean
+            or not ProgramTrack.objects.filter(pk=track, program=clean["ids"][0]).exists()
+        ):
+            raise ValidationError(
+                {"audience": [gettext("This track belongs to another programme.")]}
+            )
+        clean["track"] = track
     if kind == "role":
         roles = audience.get("roles") or []
         # Checked as a list of strings first: anything else was a 500 (review 2026-12-16 L1-005).
@@ -239,7 +255,10 @@ def resolve(audience: dict) -> QuerySet:
             )
         )
     elif kind == "program":
-        students = _student_users(Q(student_record__program__in=audience["ids"]) & level_q)
+        track_q = Q(student_record__track=audience["track"]) if audience.get("track") else Q()
+        students = _student_users(
+            Q(student_record__program__in=audience["ids"]) & level_q & track_q
+        )
         member_ids = DepartmentMembership.objects.filter(program__in=audience["ids"]).values(
             "user_id"
         )
@@ -312,6 +331,15 @@ def options(sender) -> list[dict]:
     if roles & {Role.SYSTEM_ADMIN, Role.SYSTEM_SUPERVISOR, Role.ACADEMIC_AFFAIRS}:
         add("staff", "كل الأساتذة والمعيدين", {"type": "role", "roles": ["teacher", "ta"]})
 
+    def add_tracks(program: Program) -> None:
+        for track in program.tracks.all():
+            add(
+                "cohort",
+                f"{program.name_ar} — تخصص {track.name_ar}",
+                {"type": "program", "ids": [program.pk], "track": track.pk},
+                keep_empty=False,
+            )
+
     scope = rbac.scope_for(sender, "learning.manage")
     if not scope.none and not scope.everything:
         for department in Department.objects.filter(pk__in=scope.departments):
@@ -328,6 +356,7 @@ def options(sender) -> list[dict]:
                         {"type": "program", "ids": [program.pk], "level": level},
                         keep_empty=False,
                     )
+                add_tracks(program)
             for offering in CourseOffering.objects.filter(
                 course__department=department, term__is_current=True
             ).select_related("course"):
@@ -363,6 +392,7 @@ def options(sender) -> list[dict]:
                     {"type": "program", "ids": [program.pk], "level": level},
                     keep_empty=False,
                 )
+            add_tracks(program)
             for offering in CourseOffering.objects.filter(
                 course__program=program, term__is_current=True
             ).select_related("course"):
