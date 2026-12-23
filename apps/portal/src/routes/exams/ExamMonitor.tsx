@@ -10,14 +10,19 @@ import {
   Notice,
   SectionLabel,
   StatusBadge,
+  TextArea,
   problemMessage,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { teaching } from "../../lib/access";
+import { api, everyPage, ok } from "../../lib/api";
+import { useMe } from "../../lib/auth";
 import { formatClock } from "../../lib/exam";
 import { count, N } from "../../lib/format";
-import { Pager, useServerPages } from "../../components/Pager";
+import { ALL, Pager, useServerPages } from "../../components/Pager";
 import { useConfirm } from "../../components/Confirm";
+import { FormDialog } from "../../components/FormDialog";
+import { useToast } from "../../components/Toast";
 
 type Row = Schemas["AttemptSummary"];
 const LABEL: Record<string, string> = {
@@ -33,11 +38,104 @@ const TONE: Record<string, string> = {
   invalidated: "rejected",
 };
 
+const REPORTED: Record<string, string> = {
+  new: "أُرسل بلاغ الغش، وهو بانتظار شؤون الطلاب.",
+  converted: "أُرسل بلاغ الغش، وفتحت به شؤون الطلاب حالة.",
+  dismissed: "أُرسل بلاغ الغش، وأغلقته شؤون الطلاب دون حالة.",
+};
+
+/** «بلاغ غش» on one attempt (docs/03 §3.14, docs/07; on the board): the teacher writes what
+ *  they saw, student affairs decides. Shows what became of a report already sent. */
+function Report({ offering, attempt }: { offering: number; attempt: Row }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [evidence, setEvidence] = useState("");
+  const [problem, setProblem] = useState("");
+  const student = attempt.student as { public_id: string; full_name_ar: string };
+  const key = ["misconduct-reports", "offering", offering];
+  const reports = useQuery({
+    queryKey: key,
+    queryFn: async () =>
+      everyPage((page) =>
+        api.GET("/api/v1/misconduct-reports", { params: { query: { ...ALL, page, offering } } }),
+      ),
+  });
+  const close = () => {
+    setOpen(false);
+    setEvidence("");
+    setProblem("");
+  };
+  const send = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST("/api/v1/misconduct-reports", {
+        body: {
+          offering,
+          attempt: attempt.public_id,
+          student_record: student.public_id,
+          evidence: evidence.trim(),
+        },
+      });
+      if (!data) throw error;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: key });
+      toast("وصل البلاغ إلى شؤون الطلاب");
+      close();
+    },
+    onError: (error) => setProblem(problemMessage(error)),
+  });
+  const sent = reports.data?.find((r) => r.attempt === attempt.public_id);
+  if (sent) return <p className="text-sm text-text">{REPORTED[sent.status ?? "new"]}</p>;
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="text-danger-strong"
+        disabled={reports.isPending}
+        onClick={() => setOpen(true)}
+      >
+        بلاغ غش
+      </Button>
+      {open && (
+        <FormDialog
+          title={`بلاغ غش — ${student.full_name_ar}`}
+          submit={send.isPending ? "جارٍ الإرسال…" : "إرسال البلاغ"}
+          busy={send.isPending}
+          onSubmit={() => {
+            if (!evidence.trim()) return setProblem("اكتب ما رأيته: عليه تبني شؤون الطلاب قرارها.");
+            setProblem("");
+            send.mutate();
+          }}
+          onClose={close}
+        >
+          <p className="text-sm leading-6 text-text-muted">
+            يصل البلاغ إلى شؤون الطلاب وهي التي تقرر، ثم يصلك إشعار بما تم. لا يُلغي البلاغ محاولة
+            الطالب ولا يغيّر درجتها.
+          </p>
+          <Card>
+            <TextArea
+              label="ما الذي حدث؟"
+              value={evidence}
+              onChange={(event) => setEvidence(event.target.value)}
+            />
+          </Card>
+          {problem && <Notice>{problem}</Notice>}
+        </FormDialog>
+      )}
+    </>
+  );
+}
+
 /** Board: TeacherExamMonitor (phone); desktop derived — who sent, who is writing, who has not
  *  started, with the chosen attempt's actions beside the list (a panel on phones). Refreshes
  *  every 30 seconds. */
 export function ExamMonitor() {
   const confirm = useConfirm();
+  const me = useMe();
+  // Academic affairs follows an exam and does not act on it: the server refuses each action.
+  const acts = !!me.data && teaching(me.data);
+  const RowTag = acts ? "button" : "div";
   const { id = "" } = useParams();
   const client = useQueryClient();
   const exam = useQuery({
@@ -214,6 +312,9 @@ export function ExamMonitor() {
                     )}
                   </div>
                   {act.isError && <Notice>{problemMessage(act.error)}</Notice>}
+                  {exam.data && (
+                    <Report key={picked.public_id} offering={exam.data.offering} attempt={picked} />
+                  )}
                   <p className="text-xs leading-relaxed text-text-muted">
                     المحاولة المنقطعة تستمر بالحفظ على جهاز الطالب وتُرسل عند عودة الاتصال؛ يُغلقها
                     الخادم تلقائيًا عند انتهاء الوقت.
@@ -222,7 +323,9 @@ export function ExamMonitor() {
               </div>
             ) : (
               <p className="hidden rounded-md border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted lg:block">
-                اختر محاولة لتمديدها أو إعادة فتحها أو إلغائها.
+                {acts
+                  ? "اختر محاولة لتمديدها أو إعادة فتحها أو إلغائها أو الإبلاغ عن غش فيها."
+                  : "للمتابعة فقط: أستاذ المادة وإدارة القسم يتخذون الإجراءات."}
               </p>
             )}
           </div>
@@ -263,11 +366,10 @@ export function ExamMonitor() {
             const s = r.student as { full_name_ar: string; university_number: string };
             const meta = (r.client_meta ?? {}) as { blur?: number };
             return (
-              <button
+              <RowTag
                 key={r.public_id}
-                type="button"
-                onClick={() => setPicked(r)}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-alt ${picked?.public_id === r.public_id ? "bg-primary-soft" : ""} ${changed.has(r.public_id) ? "motion-flash" : ""}`}
+                {...(acts && { type: "button" as const, onClick: () => setPicked(r) })}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-start ${acts ? "hover:bg-surface-alt" : ""} ${picked?.public_id === r.public_id ? "bg-primary-soft" : ""} ${changed.has(r.public_id) ? "motion-flash" : ""}`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-text">{s.full_name_ar}</span>
@@ -292,7 +394,7 @@ export function ExamMonitor() {
                   status={TONE[r.status] ?? "neutral"}
                   label={LABEL[r.status] ?? r.status}
                 />
-              </button>
+              </RowTag>
             );
           })}
           {!list.length && !rows.query.isPending && (
