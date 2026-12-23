@@ -153,7 +153,7 @@ export function AdminUser() {
                 label={u.is_active ? (u.last_login ? "نشط" : "دعوة معلّقة") : "معطّل"}
               />
             </Card>
-            {can(me.data, "users.rename") && (
+            {u.can.edit_profile && (
               <ProfileCard
                 key={`${u.public_id}:${u.full_name_ar}:${u.email}:${u.photo ?? ""}`}
                 user={u}

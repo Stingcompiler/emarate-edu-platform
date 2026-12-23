@@ -5,7 +5,7 @@ import { PortalShell } from "../../components/PortalShell";
 import { FilterBar, Button, Card, WithSide } from "../../components/ui";
 import { isWide } from "../../lib/media";
 import { api, ok } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { homeBack, useMe } from "../../lib/auth";
 import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { downloadCsv } from "../../lib/reports";
@@ -358,7 +358,7 @@ export function Audit() {
           ? { label: "إدارة النظام", to: "/system" }
           : domain
             ? undefined
-            : { label: "لوحة القسم", to: "/department" }
+            : homeBack(me.data)
       }
     >
       <FilterBar>

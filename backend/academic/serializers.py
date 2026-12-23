@@ -66,6 +66,14 @@ class TermSerializer(serializers.ModelSerializer):
         return _dates_in_order(self, attrs)
 
 
+def _in_scope(serializer, department_id: int, program_id: int | None) -> None:
+    """403 before anything is compared with what the place already holds: «this code is taken»
+    told a department which codes another one uses (review 2026-12-23)."""
+    view = serializer.context.get("view")
+    if hasattr(view, "require_scope"):
+        view.require_scope(department_id, program_id)
+
+
 class CourseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Course
@@ -88,6 +96,11 @@ class CourseSerializer(serializers.ModelSerializer):
         # The generated validators of the two code constraints would require the department:
         # the code is checked in validate() instead.
         validators = []
+
+    def validate_program(self, value):
+        if value is not None:
+            _in_scope(self, value.department_id, value.pk)
+        return value
 
     def validate_default_term_order(self, value):
         if value not in (1, 2):
@@ -118,6 +131,7 @@ class CourseSerializer(serializers.ModelSerializer):
             # A course from before programmes, possibly moved to another department: the code
             # must be free where it goes, not where it was (review 2026-11-15, R94).
             department = attrs.get("department", self.instance.department)
+            _in_scope(self, department.pk, None)
             same = Course.objects.filter(program__isnull=True, department=department, code=code)
             taken = gettext("This department already has a course with this code.")
         if same.exclude(pk=getattr(self.instance, "pk", None)).exists():
@@ -212,6 +226,10 @@ class OfferingSerializer(serializers.ModelSerializer):
             "instructors",
             "enrolled_count",
         ]
+
+    def validate_course(self, value):
+        _in_scope(self, value.department_id, value.program_id)
+        return value
 
 
 class TaGradingSerializer(serializers.Serializer):

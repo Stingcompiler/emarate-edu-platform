@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { PortalShell } from "../../components/PortalShell";
 import { Card, EmptyState, StatusBadge } from "../../components/ui";
 import { api, everyPage } from "../../lib/api";
+import { programmeOnly, useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 
 const KIND: Record<string, string> = { student: "طلاب", course: "مادة", program: "برنامج" };
@@ -19,6 +20,7 @@ const STATE: Record<string, [string, string]> = {
  * it was refused.
  */
 export function MyDeletionRequests() {
+  const me = useMe();
   const list = useQuery({
     queryKey: ["deletion-requests", "mine"],
     queryFn: async () =>
@@ -33,7 +35,10 @@ export function MyDeletionRequests() {
     <PortalShell
       title="طلبات الحذف التي أرسلتها"
       subtitle="يقرّر فيها مدير النظام؛ لا يتغيّر شيء قبل قراره"
-      back={{ label: "طلاب القسم", to: "/department/students" }}
+      back={{
+        label: programmeOnly(me.data) ? "طلاب البرنامج" : "طلاب القسم",
+        to: "/department/students",
+      }}
     >
       {list.isSuccess && !rows.length ? (
         <Card>

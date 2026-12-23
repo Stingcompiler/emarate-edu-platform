@@ -80,7 +80,7 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
         program = data.get("program") if self.program_lookup else None
         return program.pk if program is not None else None
 
-    def _require_scope(self, department_id: int | None, program_id: int | None = None) -> None:
+    def require_scope(self, department_id: int | None, program_id: int | None = None) -> None:
         if self.department_lookup is None:
             return
         if not self.scope().allows(department_id, program_id):
@@ -93,7 +93,7 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
     # ── writes ─────────────────────────────────────────────────────────
     def perform_create(self, serializer):
         data = serializer.validated_data
-        self._require_scope(self.department_of_data(data), self.program_of_data(data))
+        self.require_scope(self.department_of_data(data), self.program_of_data(data))
         with transaction.atomic():
             obj = serializer.save()
             record(
@@ -106,12 +106,12 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         obj = serializer.instance
-        self._require_scope(self.department_of(obj), self.program_of(obj))
+        self.require_scope(self.department_of(obj), self.program_of(obj))
         data = serializer.validated_data
         moving_to = self.department_of_data(data)
         if moving_to is not None or self.program_of_data(data) is not None:
             # Cannot move an item into another department, or another programme's head's.
-            self._require_scope(
+            self.require_scope(
                 moving_to if moving_to is not None else self.department_of(obj),
                 self.program_of_data(data) or self.program_of(obj),
             )
@@ -128,7 +128,7 @@ class ScopedModelViewSet(viewsets.ModelViewSet):
             )
 
     def perform_destroy(self, instance):
-        self._require_scope(self.department_of(instance), self.program_of(instance))
+        self.require_scope(self.department_of(instance), self.program_of(instance))
         old = snapshot(instance)
         department_id = self.department_of(instance)
         try:

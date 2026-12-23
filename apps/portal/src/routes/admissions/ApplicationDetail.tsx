@@ -273,7 +273,7 @@ export function ApplicationDetail() {
               </>
             ) : (
               <Notice tone="info">
-                يعرض مدير القسم الأسماء والحالات فقط؛ البيانات والمستندات للمسجلين.
+                تظهر لك الأسماء والحالات فقط؛ البيانات والمستندات للمسجلين.
               </Notice>
             )}
             <SectionLabel>السجل</SectionLabel>

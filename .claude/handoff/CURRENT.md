@@ -5,12 +5,18 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Three owner decisions (2026-12-23, «نعم»)** — branch `fix/owner-decisions`. They close the medium round.
+- **Audit, low-severity round and the suspension screen (owner, 2026-12-23, «نعم»)** — branch `fix/low-round`. With it all 52 gaps of the audit are closed; what is left of it is the owner's questions (local report, section 4).
+  - The student's record has «إيقاف الطالب» and «رفع الإيقاف» with a reason (`StatusChange` in `routes/registrar/StudentRecord.tsx`), for whoever holds `students.status`.
+  - `ScopedModelViewSet.require_scope` is asked by `academic.serializers._in_scope` in the field validators, before any «already taken» answer: use it for a new scoped serializer with a unique code.
+  - Lists of live sessions, inquiries and misconduct reports answer 403 to roles with no right to them (rows in `test_permission_matrix.py`).
+  - `/deletion-requests?decidable=1` = what the reader may decide; `/users` rows carry `can.edit_profile`; `PublicNewsSerializer` leaves a draft event unnamed; due reminders reach active students only.
+  - Portal: `programmeOnly(me)` and `homeBack(me)` in `lib/auth.tsx` say «البرنامج» to a programme's head and supervisor. A capability without an Arabic name on «الأدوار والصلاحيات» fails a test.
+  - Tests: `backend/core/tests/test_review_2026_12_23.py`.
+  - **Next:** the rest of the owner's questions, in the order of the local report.
+- **Three owner decisions (2026-12-23, «نعم»)** — #388, branch `fix/owner-decisions`, merged and deployed 2026-12-23 01:27 (`1fda436`). They close the medium round.
   - `students.finish` (new matrix row; system admins and head registrar): `POST /students/{id}/finish` with `graduated`, `withdrawn` or `active` (undo) and a reason; buttons on the student's record. A suspended student is reinstated by student affairs first; a record whose account moved on stays closed. Tests: `backend/students/tests/test_finish.py`.
   - Every role of a system admin's account is changed by a system admin only: `accounts.services.may_change_roles`, `can.change_roles` on `/users`.
   - `ta_can_notify` is given where `ta_can_grade` is: `POST /offerings/{id}/ta-announcing`, on the course page and in «المواد».
-  - Seen on the way, not done: suspending and reinstating (`POST /students/{id}/status`, student affairs) has no screen in the portal.
-  - **Next:** the local report's low gaps, then the rest of the owner's questions (its section 4).
 - **Audit, medium-severity round (owner, 2026-12-22, «اصلحها»)** — three PRs merged and deployed 2026-12-23 00:19 (`40785cd`); two gaps wait for the owner's decision (local report, section 4, decisions 3 and 6). After it: the low ones.
   - Batch 1, #385, branch `fix/medium-permissions-privacy`: `POST /offerings/{id}/ta-grading` and the switch on the course page; `exams.services.require_readable`; `PublicAnnouncementSerializer`; the public intake answers while it accepts only. Tests: `backend/academic/tests/test_ta_grading.py`.
   - Batch 2, #386, branch `fix/medium-numbers-and-notices`: `reports.metrics.current_term()` = current, else the last begun; a combined department + programme report; `content.services.department_q`/`may_delete_announcement` and the field `can_delete`; events `exam_graded`, `exam_results_released`; `useMyWork` (this term's work). Tests: `backend/reports/tests/test_same_numbers_everywhere.py`.

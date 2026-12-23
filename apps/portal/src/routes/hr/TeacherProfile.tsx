@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, ListStatus, SectionLabel } from "../../components/ui";
-import { api, ok } from "../../lib/api";
+import { api, ok, okOrNone } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import { TOPIC_LABEL, TeacherStatus, days, initials, num, pct } from "../../lib/reports";
@@ -27,13 +27,13 @@ function ProfilePage({ mine }: { mine: boolean }) {
   const profile = useQuery({
     queryKey: ["reports", "teacher", mine ? "me" : id],
     queryFn: async () =>
-      ok(
-        mine
-          ? await api.GET("/api/v1/reports/me/teaching")
-          : await api.GET("/api/v1/reports/teachers/{public_id}", {
+      (mine
+        ? okOrNone(await api.GET("/api/v1/reports/me/teaching")) // 404: no courses this term
+        : ok(
+            await api.GET("/api/v1/reports/teachers/{public_id}", {
               params: { path: { public_id: id } },
             }),
-      ) ?? null,
+          )) ?? null,
   });
   const notify = !mine && can(me.data, "hr.notify");
   const p = profile.data;
@@ -85,7 +85,7 @@ function ProfilePage({ mine }: { mine: boolean }) {
             loading={profile.isLoading}
             failed={profile.isError}
             onRetry={() => void profile.refetch()}
-            empty="لا بيانات أداء لهذا الأستاذ بعد."
+            empty={mine ? "لا مواد لك في هذا الفصل." : "لا بيانات أداء لهذا الأستاذ بعد."}
           />
         </Card>
       )}

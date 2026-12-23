@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PortalShell } from "../../components/PortalShell";
 import { Card, ListStatus, SectionLabel } from "../../components/ui";
 import { api } from "../../lib/api";
-import { useMe } from "../../lib/auth";
+import { programmeOnly, useMe } from "../../lib/auth";
 import { when, count, N } from "../../lib/format";
 import {
   Bars,
@@ -71,9 +71,10 @@ export function DepartmentReport() {
         c.last_upload ?? "",
       ]),
     );
-  const title = r
-    ? `تقارير القسم — ${r.departments.length === 1 ? r.departments[0] : "كل الأقسام"}`
-    : "تقارير القسم";
+  const programme = programmeOnly(me.data, "reports.department");
+  const head = programme ? "تقارير البرنامج" : "تقارير القسم";
+  const several = programme ? "كل برامجك" : "كل الأقسام";
+  const title = r ? `${head} — ${r.departments.length === 1 ? r.departments[0] : several}` : head;
   return (
     <PortalShell
       title={title}

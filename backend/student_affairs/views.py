@@ -4,11 +4,12 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts import rbac
+from accounts.rbac import Role
 from audit.services import RequestMeta
 from students.models import StudentRecord
 from students.serializers import StudentRecordSerializer
@@ -201,6 +202,15 @@ class MyCasesViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         )
 
 
+class ReportsOrReadsCases(BasePermission):
+    """Those who read the cases, and the teachers and TAs who report from their courses; anyone
+    else gets 403, not an empty list (docs/roles-matrix.md «-»; review 2026-12-23)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return rbac.can(user, "cases.view") or rbac.has_role(user, Role.TEACHER, Role.TA)
+
+
 @extend_schema(tags=["student-affairs"])
 class MisconductReportViewSet(
     mixins.ListModelMixin,
@@ -211,7 +221,7 @@ class MisconductReportViewSet(
     """Teachers report; student affairs converts to a case or dismisses."""
 
     serializer_class = ReportSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, ReportsOrReadsCases]
     lookup_field = "public_id"
     filterset_fields = ["status", "offering"]
 

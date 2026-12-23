@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { PortalShell } from "../../components/PortalShell";
 import { Avatar, Button, Card, Notice, problemMessage } from "../../components/ui";
 import { api, ok } from "../../lib/api";
+import { homeBack, useMe } from "../../lib/auth";
 import { when, count, N } from "../../lib/format";
 import { initials, num } from "../../lib/reports";
 import { useToast } from "../../components/Toast";
@@ -13,6 +14,7 @@ import { placeOf } from "../../components/SemesterPicker";
 
 /** Board: AdminApprovals (phone); desktop derived — cards in two columns. */
 export function Approvals() {
+  const me = useMe();
   const client = useQueryClient();
   // From the dashboard of one of several departments: that department's requests.
   const [params] = useSearchParams();
@@ -94,7 +96,7 @@ export function Approvals() {
     <PortalShell
       title="طلبات التسجيل"
       subtitle={`${rows.length ? `${count(rows.length, N.student)} أكملوا رمز التحقق` : "لا طلبات بانتظار الاعتماد"} · الاعتماد يفعّل الحساب ويُشعر الطالب فورًا`}
-      back={{ label: "لوحة القسم", to: "/department" }}
+      back={homeBack(me.data)}
     >
       {department && (
         <p className="mb-3 text-sm text-text-muted">

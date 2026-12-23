@@ -252,7 +252,7 @@ Drawer بالقائمة الكاملة + تبويبات: الرئيسية / ال
 | `/staff-profiles` | sys، ss، aa |
 | `/affairs` | sys، ss، saf |
 | `/notifications` | الكل |
-| `/notifications/new` | sys، ss، hreg، aa، saf، dm، ds، t، ta، sm، em |
+| `/notifications/new` | sys، ss، hreg، aa، saf، dm، ds، t، ta، sm |
 | `/settings` | الكل |
 | `/install` | الكل |
 | `/results` | st |
@@ -275,18 +275,18 @@ Drawer بالقائمة الكاملة + تبويبات: الرئيسية / ال
 | `/live` | sys، ss، aa، dm، ds، t، ta، st |
 | `/live/new` | sys، ss، dm، ds، t، ta |
 | `/announcements` | الكل |
-| `/announcements/new` | sys، ss، hreg، reg، aa، dm، ds، t، ta، sm، em |
+| `/announcements/new` | sys، ss، hreg، aa، dm، ds، t، ta، sm |
 | `/inquiries` | sys، ss، hreg، reg، sm |
 | `/inquiries/:id` | sys، ss، hreg، reg، sm |
 | `/site` | sys، ss، sm |
 | `/site/pages/:id` | sys، ss، sm |
-| `/site/news/:id` | sys، ss، sm، em |
+| `/site/news/:id` | sys، ss، sm |
 | `/site/media` | sys، ss، sm |
 | `/site/redirects` | sys، ss، sm |
 | `/site-staff` | sys، ss، sm |
 | `/site/staff` | بلا دخول |
-| `/events` | sys، ss، sm، em |
-| `/events/:id` | sys، ss، sm، em |
+| `/events` | sys، ss، sm |
+| `/events/:id` | sys، ss، sm |
 | `/applications` | sys، ss، hreg، reg، dm، ds |
 | `/applications/:id` | sys، ss، hreg، reg، dm، ds |
 | `/applications/:id/print` | sys، ss، hreg، reg، dm، ds |

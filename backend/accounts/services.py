@@ -1412,6 +1412,13 @@ def may_reset_password(actor, user: User) -> bool:
     return rbac.has_role(actor, Role.SYSTEM_ADMIN) or not _held(user) & rbac.TOP_ROLES
 
 
+def may_edit_profile(actor, user: User) -> bool:
+    """``update_profile`` accepts it (``_not_above``)."""
+    if not rbac.can(actor, "users.rename"):
+        return False
+    return rbac.has_role(actor, Role.SYSTEM_ADMIN) or not _held(user) & rbac.TOP_ROLES
+
+
 def set_active(meta: RequestMeta, user: User, active: bool) -> User:
     """Disable or re-enable a staff account (docs/03 §3.5, §7).
 

@@ -18,7 +18,7 @@ import {
 } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import { isWide } from "../../lib/media";
-import { useMe } from "../../lib/auth";
+import { homeBack, programmeOnly, useMe } from "../../lib/auth";
 import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { levelSemester, semester } from "../../lib/format";
@@ -42,6 +42,7 @@ const STATUS: Record<string, string> = {
 export function DepartmentStudents() {
   const confirm = useConfirm();
   const me = useMe();
+  const title = programmeOnly(me.data) ? "طلاب البرنامج" : "طلاب القسم";
   const client = useQueryClient();
   const { id, department } = useDepartment();
   const canManage = can(me.data, "students.manage");
@@ -107,9 +108,9 @@ export function DepartmentStudents() {
   });
   return (
     <PortalShell
-      title={list.data ? `طلاب القسم · ${num(list.data.count ?? 0)}` : "طلاب القسم"}
+      title={list.data ? `${title} · ${num(list.data.count ?? 0)}` : title}
       subtitle={department?.name_ar}
-      back={{ label: "لوحة القسم", to: "/department" }}
+      back={homeBack(me.data)}
       titleAction={
         canManage ? (
           <Button size="sm" onClick={() => open("new")}>
