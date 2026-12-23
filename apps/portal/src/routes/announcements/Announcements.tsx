@@ -1,7 +1,6 @@
 import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Pin, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
@@ -24,6 +23,8 @@ import { hasRole, useMe } from "../../lib/auth";
 import { useConfirm } from "../../components/Confirm";
 import { when } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Item = Schemas["Announcement"];
 const SCOPES = [
@@ -37,7 +38,7 @@ const SCOPES = [
 /** Board: StudentAnnouncements (phone). Desktop: derived — the feed beside counts and who-sees-what. */
 export function Announcements() {
   const me = useMe();
-  const [scope, setScope] = useState("");
+  const [scope, setScope] = useKept<string>("scope", "");
   const feed = useQuery({
     queryKey: ["announcements"],
     queryFn: async () =>
@@ -96,7 +97,9 @@ export function Announcements() {
         </FilterBar>
         {!items.length ? (
           <Card className="mt-4">
-            <EmptyState icon={<Megaphone size={24} aria-hidden />} title="لا إعلانات" />
+            <WhenEmpty of={feed}>
+              <EmptyState icon={<Megaphone size={24} aria-hidden />} title="لا إعلانات" />
+            </WhenEmpty>
           </Card>
         ) : (
           <div className="motion-stagger mt-4 grid items-start gap-3 xl:grid-cols-2">

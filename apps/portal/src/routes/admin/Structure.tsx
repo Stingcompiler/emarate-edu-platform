@@ -170,6 +170,9 @@ export function Structure() {
     starts_on: "",
     ends_on: "",
   });
+  useUnsavedChanges(
+    !!(dForm.code || dForm.name_ar || dForm.name_en || tForm.starts_on || tForm.ends_on),
+  );
   const yearName = (id: string) => years.data?.find((y) => String(y.id) === id)?.name;
   /** Year and semester fill the name («الفصل الدراسي الأول 2026/2027») until it is typed over. */
   const pickTerm = (change: Partial<typeof tForm>) => {
@@ -1319,6 +1322,7 @@ function IntakeLine({
  */
 function YearForm({ onDone }: { onDone: () => void }) {
   const [form, setForm] = useState({ name: "", starts_on: "", ends_on: "" });
+  useUnsavedChanges(!!(form.name || form.starts_on || form.ends_on));
   const add = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.POST("/api/v1/academic-years", {

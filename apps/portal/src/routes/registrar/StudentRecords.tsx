@@ -12,8 +12,10 @@ import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { can, canEverywhere } from "../../lib/nav";
 import { levelSemester, programTrack } from "../../lib/format";
-import { Picker, initials, num, useDepartments } from "../../lib/reports";
-import { Pager } from "../../components/Pager";
+import { Picker, initials, counted, num, useDepartments } from "../../lib/reports";
+import { Pager, useLastPage } from "../../components/Pager";
+import { useKept, useKeptNumber, useKeptPage, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 export const STUDENT_STATUS: Record<string, string> = {
   active: "منتظم",
@@ -28,18 +30,22 @@ export function StudentRecords() {
   const me = useMe();
   const canAdd = canEverywhere(me.data, "students.manage");
   const departments = useDepartments();
-  const [department, setDepartment] = useState<number>();
-  const [search, setSearch] = useState("");
-  const [level, setLevel] = useState<number>();
+  const [department, setDepartment] = useKeptNumber("department");
+  const [search, setSearch] = useKeptText();
+  const [level, setLevel] = useKeptNumber("level");
   // Who has made their account and who has not yet (owner, 2026-12-16), to follow them up.
-  const [account, setAccount] = useState<boolean>();
-  const [page, setPage] = useState(1);
+  const [made, setMade] = useKept("account", "", ["", "yes", "no"]);
+  const account = made === "" ? undefined : made === "yes";
+  const setAccount = (value: boolean | undefined) =>
+    setMade(value === undefined ? "" : value ? "yes" : "no");
+  const [page, setPage] = useKeptPage();
   const filters = { department, search: search || undefined, level, has_account: account };
   const list = useQuery({
     queryKey: ["students", "records", department, search, level, account, page],
     queryFn: async () =>
       ok(await api.GET("/api/v1/students", { params: { query: { ...filters, page } } })) ?? null,
   });
+  useLastPage(list.error, page, setPage);
   // How many of the students the other filters show have an account, and how many not: the
   // chips carry their counts, so the follow-up's size is known before choosing.
   const accounts = useQuery({
@@ -97,7 +103,7 @@ export function StudentRecords() {
     );
   return (
     <PortalShell
-      title={`سجل الطلاب · ${num(list.data?.count ?? 0)}`}
+      title={counted("سجل الطلاب", list.data?.count)}
       titleAction={
         <span className="flex items-center gap-3">
           {can(me.data, "students.import") && (
@@ -187,7 +193,7 @@ export function StudentRecords() {
             why={gathering ? "جارٍ التحديد" : "لا طلاب في نتائج التصفية"}
             onClick={() => void pickAllShown()}
           >
-            {gathering ? "جارٍ التحديد…" : `تحديد كل نتائج التصفية (${num(list.data?.count ?? 0)})`}
+            {gathering ? "جارٍ التحديد…" : `تحديد كل نتائج التصفية (${num(list.data?.count)})`}
           </Button>
           {picked.size > 0 && (
             <>
@@ -277,7 +283,11 @@ export function StudentRecords() {
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>}
+        {!rows.length && (
+          <WhenEmpty of={list}>
+            <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>
+          </WhenEmpty>
+        )}
       </Card>
       <Card className="mt-4 divide-y divide-border-soft lg:hidden">
         {rows.map((r) => (
@@ -310,7 +320,11 @@ export function StudentRecords() {
             </Link>
           </div>
         ))}
-        {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>}
+        {!rows.length && (
+          <WhenEmpty of={list}>
+            <p className="px-4 py-4 text-sm text-text-muted">لا نتائج.</p>
+          </WhenEmpty>
+        )}
       </Card>
       <Pager page={page} count={list.data?.count ?? 0} onPage={setPage} />
     </PortalShell>

@@ -23,10 +23,12 @@ import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
 import { levelSemester, programTrack, semester } from "../../lib/format";
 import { initials, num } from "../../lib/reports";
-import { Pager } from "../../components/Pager";
+import { Pager, useLastPage } from "../../components/Pager";
 import { useConfirm } from "../../components/Confirm";
 import { StudentForm } from "../../components/StudentForm";
 import { TracksLink } from "../../components/TracksLink";
+import { useKept, useKeptNumber, useKeptPage, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 const STATUS: Record<string, string> = {
   active: "منتظم",
@@ -56,10 +58,10 @@ export function DepartmentStudents() {
     // Phones show the panel under the list; bring it into view.
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
   };
-  const [search, setSearch] = useState("");
-  const [level, setLevel] = useState<number | undefined>();
-  const [status, setStatus] = useState<string>("active");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useKeptText();
+  const [level, setLevel] = useKeptNumber("level");
+  const [status, setStatus] = useKept<string>("status", "active");
+  const [page, setPage] = useKeptPage();
   const [picked, setPicked] = useState<string | null>(null);
   // A department's or a programme's head asks the system admin to delete students with
   // everything they hold — one, or several at once (owner, 2026-11-15).
@@ -91,6 +93,7 @@ export function DepartmentStudents() {
         }),
       ) ?? null,
   });
+  useLastPage(list.error, page, setPage);
   const rows = list.data?.results ?? [];
   // Large screens open the first student in the side panel rather than leaving it empty.
   const s = rows.find((r) => r.public_id === picked) ?? (isWide() ? rows[0] : undefined);
@@ -246,7 +249,11 @@ export function DepartmentStudents() {
                 </button>
               </div>
             ))}
-            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا طلاب مطابقون.</p>}
+            {!rows.length && (
+              <WhenEmpty of={list}>
+                <p className="px-4 py-4 text-sm text-text-muted">لا طلاب مطابقون.</p>
+              </WhenEmpty>
+            )}
           </Card>
           <Pager page={page} count={list.data?.count ?? 0} onPage={setPage} />
         </div>

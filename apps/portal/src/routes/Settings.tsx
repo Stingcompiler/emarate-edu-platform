@@ -31,6 +31,7 @@ import { type Density, useDensity } from "../lib/density";
 import { type Theme, useTheme } from "../lib/theme";
 import { Select } from "../components/Select";
 import { useToast } from "../components/Toast";
+import { useUnsavedChanges } from "../lib/useUnsavedChanges";
 
 type Preference = Schemas["Preference"];
 
@@ -309,13 +310,15 @@ function PublicProfileCard({ teaches }: { teaches: boolean }) {
     onSuccess: (data) => client.setQueryData(["me", "public-profile"], data),
   });
   const p = profile.data;
+  const changed =
+    !!p &&
+    (draft.full_name_en !== (p.full_name_en ?? "") ||
+      draft.academic_title_ar !== (p.academic_title_ar ?? "") ||
+      draft.academic_title_en !== (p.academic_title_en ?? "") ||
+      draft.research_interests !== (p.research_interests ?? ""));
+  useUnsavedChanges(changed);
   if (!p) return null;
   const consentLabel = teaches ? "أظهر اسمي ولقبي في صفحة قسمي" : "أظهر اسمي ولقبي على موقع الكلية";
-  const changed =
-    draft.full_name_en !== (p.full_name_en ?? "") ||
-    draft.academic_title_ar !== (p.academic_title_ar ?? "") ||
-    draft.academic_title_en !== (p.academic_title_en ?? "") ||
-    draft.research_interests !== (p.research_interests ?? "");
   return (
     <>
       <SectionLabel>
@@ -425,6 +428,7 @@ function Qualifications() {
   const [form, setForm] = useState(empty);
   // The degree being edited (owner, 2026-10-31: «لا يمكن تعديل المؤهلات بعد إضافتها»); null adds.
   const [editing, setEditing] = useState<number | null>(null);
+  useUnsavedChanges(!!(form.field || form.institution || form.year));
   const refresh = () => client.invalidateQueries({ queryKey: ["me", "qualifications"] });
   const add = useMutation({
     mutationFn: async () => {
@@ -597,6 +601,7 @@ function Links() {
   });
   const empty = { label: "", url: "" };
   const [form, setForm] = useState(empty);
+  useUnsavedChanges(!!(form.label || form.url));
   const refresh = () => client.invalidateQueries({ queryKey: ["me", "links"] });
   const add = useMutation({
     mutationFn: async () => {
@@ -889,9 +894,11 @@ function MyName() {
       toast("حُفظ اسمك");
     },
   });
+  const nameAr = me.data?.full_name_ar ?? "";
+  const nameEn = me.data?.full_name_en ?? "";
+  const changed = !!draft && (draft.ar.trim() !== nameAr || draft.en.trim() !== nameEn);
+  useUnsavedChanges(changed);
   if (!me.data) return null;
-  const nameAr = me.data.full_name_ar;
-  const nameEn = me.data.full_name_en ?? "";
   if (!draft) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
@@ -914,7 +921,6 @@ function MyName() {
       </div>
     );
   }
-  const changed = draft.ar.trim() !== nameAr || draft.en.trim() !== nameEn;
   return (
     <form
       className="space-y-3 py-3"
@@ -1019,6 +1025,7 @@ function MyDetails() {
   const [changing, setChanging] = useState(false);
   const student = me.data?.student ?? null;
   const currentPhone = me.data?.phone_e164 ?? "";
+  useUnsavedChanges((phone !== null && phone !== currentPhone) || !!email.trim());
   return (
     <Card className="divide-y divide-border-soft">
       <PhotoRow />

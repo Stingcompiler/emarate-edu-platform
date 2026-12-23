@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { api, everyPage } from "../lib/api";
 import { planSemester, planSemesters } from "../lib/format";
@@ -25,6 +25,7 @@ const NONE = "none"; // courses from before programmes
  */
 export function useProgramLevelFilter(department: number | undefined) {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const programs = useQuery({
     queryKey: ["programs", department],
     enabled: !!department,
@@ -56,7 +57,7 @@ export function useProgramLevelFilter(department: number | undefined) {
       if (value == null || value === "") next.delete(key);
       else next.set(key, value);
     }
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state });
   };
 
   const matches = (course: CourseLike) =>

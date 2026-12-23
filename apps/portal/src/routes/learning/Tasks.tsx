@@ -10,6 +10,7 @@ import { type TaskState, dueLabel, taskState, useMyWork } from "../../lib/learni
 import { examPhase } from "../exams/Exams";
 import { type Noun, count, N } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 const GROUPS: { key: TaskState[]; label: string }[] = [
   { key: ["late"], label: "متأخر" },
@@ -45,7 +46,11 @@ export function Tasks() {
   return (
     <PortalShell
       title="المهام"
-      subtitle={`${count(open.length, UPCOMING)}${upcomingExams.length ? ` · ${count(upcomingExams.length, N.exam)}` : ""}`}
+      subtitle={
+        assignments.data
+          ? `${count(open.length, UPCOMING)}${upcomingExams.length ? ` · ${count(upcomingExams.length, N.exam)}` : ""}`
+          : undefined
+      }
       titleAction={
         list.length > 0 ? (
           <ProgressRing
@@ -60,7 +65,9 @@ export function Tasks() {
     >
       {!list.length && !upcomingExams.length ? (
         <Card>
-          <EmptyState icon={<CheckCircle2 size={24} aria-hidden />} title="لا مهام الآن" />
+          <WhenEmpty of={[assignments, exams]}>
+            <EmptyState icon={<CheckCircle2 size={24} aria-hidden />} title="لا مهام الآن" />
+          </WhenEmpty>
         </Card>
       ) : (
         <div className="lg:grid lg:grid-cols-2 lg:gap-6">

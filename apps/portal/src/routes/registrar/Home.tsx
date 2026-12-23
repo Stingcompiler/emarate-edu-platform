@@ -9,7 +9,7 @@ import { api, ok, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
-import { initials, num } from "../../lib/reports";
+import { initials, counted, num } from "../../lib/reports";
 import { STATUS_LABEL } from "../../lib/visitor";
 import { ALL } from "../../components/Pager";
 import { Inbox, inboxState } from "../homes/Inbox";
@@ -208,7 +208,7 @@ export function RegistrarHome() {
             {...inboxState(summary, registrations, inquiries)}
             items={inbox}
           />
-          <Panel title={`غير مُتولّى · ${num(unassigned.data?.count ?? 0)}`}>
+          <Panel title={counted("غير مُتولّى", unassigned.data?.count)}>
             {(unassigned.data?.results ?? []).map((a) => (
               <div key={a.public_id} className="flex items-center gap-3 px-4 py-3">
                 <Avatar text={initials(a.full_name)} size="md" tone="primary" />
@@ -246,7 +246,7 @@ export function RegistrarHome() {
               to="/applications?who=mine"
               className="flex items-baseline gap-2 p-4 hover:bg-surface-alt"
             >
-              <span className="text-3xl font-bold text-primary">{num(mine.data?.count ?? 0)}</span>
+              <span className="text-3xl font-bold text-primary">{num(mine.data?.count)}</span>
               <span className="text-sm text-text-muted">طلبات أتولاها</span>
             </Link>
             {(mine.data?.results ?? []).map((a) => (

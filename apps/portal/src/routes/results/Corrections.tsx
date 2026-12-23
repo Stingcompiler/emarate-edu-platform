@@ -25,6 +25,8 @@ import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { useToast } from "../../components/Toast";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Correction = Schemas["Correction"];
 type Tab = "pending" | "approved" | "rejected";
@@ -33,7 +35,7 @@ type Tab = "pending" | "approved" | "rejected";
 export function Corrections() {
   const me = useMe();
   const approver = can(me.data, "results.approve");
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useKept<Tab>("tab", "pending", ["pending", "approved", "rejected"]);
   const list = useQuery({
     queryKey: ["result-corrections"],
     queryFn: async () =>
@@ -77,7 +79,9 @@ export function Corrections() {
         </FilterBar>
         {!shown.length ? (
           <Card className="mt-4">
-            <EmptyState icon={<ClipboardCheck size={24} aria-hidden />} title="لا طلبات هنا" />
+            <WhenEmpty of={list}>
+              <EmptyState icon={<ClipboardCheck size={24} aria-hidden />} title="لا طلبات هنا" />
+            </WhenEmpty>
           </Card>
         ) : (
           <Card className="mt-4 divide-y divide-border-soft">

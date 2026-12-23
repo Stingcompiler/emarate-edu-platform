@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
@@ -22,6 +21,8 @@ import {
 } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { Select } from "../../components/Select";
+import { useKept, useKeptNumber } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 export type TeacherRow = {
   public_id: string;
@@ -85,10 +86,10 @@ export function Teachers() {
   )?.everything;
   const terms = useTerms();
   const departments = useDepartments();
-  const [term, setTerm] = useState<number>();
-  const [department, setDepartment] = useState<number>();
-  const [kind, setKind] = useState("");
-  const [status, setStatus] = useState("");
+  const [term, setTerm] = useKeptNumber("term");
+  const [department, setDepartment] = useKeptNumber("department");
+  const [kind, setKind] = useKept<string>("kind", "");
+  const [status, setStatus] = useKept<string>("status", "");
   const report = useTeachersReport(term, department, kind);
   const r = report.data;
   const rows = (r?.rows ?? []).filter((row) => !status || row.status === status);
@@ -198,7 +199,9 @@ export function Teachers() {
 
       {!rows.length ? (
         <Card className="mt-4">
-          <EmptyState icon={<Users size={24} aria-hidden />} title="لا أساتذة هنا" />
+          <WhenEmpty of={report}>
+            <EmptyState icon={<Users size={24} aria-hidden />} title="لا أساتذة هنا" />
+          </WhenEmpty>
         </Card>
       ) : (
         <Card className="mt-4 divide-y divide-border-soft overflow-hidden">

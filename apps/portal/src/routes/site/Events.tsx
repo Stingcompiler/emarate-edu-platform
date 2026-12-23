@@ -26,6 +26,8 @@ import { slugify } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { useConfirm } from "../../components/Confirm";
 import { Inbox, inboxState } from "../homes/Inbox";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 const day = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric" });
 const month = new Intl.DateTimeFormat("ar-u-nu-latn", { month: "long" });
@@ -43,7 +45,7 @@ export function Events() {
   });
   // Upcoming (soonest first) and past (latest first), with the next one as the page's hero
   // (review 2026-09-29 PR 7 «الفعاليات: القادمة والسابقة، والبطل»).
-  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [tab, setTab] = useKept("tab", "upcoming", ["upcoming", "past"]);
   const now = Date.now();
   const upcoming = (events.data ?? [])
     .filter((e) => new Date(e.ends_at).getTime() > now)
@@ -111,7 +113,9 @@ export function Events() {
       >
         {!events.data?.length ? (
           <Card>
-            <EmptyState icon={<CalendarDays size={24} aria-hidden />} title="لا فعاليات بعد" />
+            <WhenEmpty of={events}>
+              <EmptyState icon={<CalendarDays size={24} aria-hidden />} title="لا فعاليات بعد" />
+            </WhenEmpty>
           </Card>
         ) : (
           <>

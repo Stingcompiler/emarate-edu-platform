@@ -11,6 +11,7 @@ import { when, fileName } from "../../lib/format";
 import { num } from "../../lib/reports";
 import { Inbox, inboxState } from "./Inbox";
 import { ALL } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Board: ResultsOfficerHome (phone); desktop derived — actions and batches beside display settings. */
 export function ResultsHome() {
@@ -114,7 +115,11 @@ export function ResultsHome() {
                 <StatusBadge status={b.status} label={STATUS_LABELS[b.status] ?? b.status} />
               </Link>
             ))}
-            {!list.length && <p className="px-4 py-4 text-sm text-text-muted">لا دفعات بعد.</p>}
+            {!list.length && (
+              <WhenEmpty of={batches}>
+                <p className="px-4 py-4 text-sm text-text-muted">لا دفعات بعد.</p>
+              </WhenEmpty>
+            )}
           </Panel>
         </div>
         <aside className="mt-6 space-y-4 lg:mt-0">

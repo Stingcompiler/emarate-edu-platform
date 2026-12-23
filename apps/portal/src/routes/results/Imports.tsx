@@ -21,6 +21,7 @@ import { when, count, N, fileName } from "../../lib/format";
 import { asForm, formData } from "../../lib/upload";
 import { ALL, Pager, useServerPages } from "../../components/Pager";
 import { Select } from "../../components/Select";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Boards: ResultsOfficerHome (phone), DesktopResultsImport step 1 (desktop). */
 export function ResultImports() {
@@ -170,9 +171,11 @@ export function ResultImports() {
           <SectionLabel>الدفعات</SectionLabel>
           {!batches.items.length ? (
             <Card>
-              <EmptyState icon={<FileUp size={24} aria-hidden />} title="لا دفعات بعد">
-                ارفع أول ملف نتائج.
-              </EmptyState>
+              <WhenEmpty of={batches.query}>
+                <EmptyState icon={<FileUp size={24} aria-hidden />} title="لا دفعات بعد">
+                  ارفع أول ملف نتائج.
+                </EmptyState>
+              </WhenEmpty>
             </Card>
           ) : (
             <>

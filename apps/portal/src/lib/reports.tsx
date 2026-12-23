@@ -13,6 +13,9 @@ import { Select } from "../components/Select";
 /** Numbers: Arabic digits in prose, "—" when there is no data. */
 export const num = (n: number | null | undefined, digits = 0) =>
   n == null ? "—" : n.toLocaleString("ar-u-nu-latn", { maximumFractionDigits: digits });
+/** «المستخدمون · 40»; the title alone while the number is unknown. */
+export const counted = (title: string, n: number | null | undefined) =>
+  n == null ? title : `${title} · ${num(n)}`;
 export const pct = (n: number | null | undefined) => (n == null ? "—" : `${num(n)}٪`);
 export const days = (n: number | null | undefined) => count(n, N.day);
 

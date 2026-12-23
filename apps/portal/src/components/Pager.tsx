@@ -1,6 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
+
+import { ApiError } from "../lib/api";
+import { useKeptPage } from "../lib/kept";
+import { queryErrors } from "../lib/queryClient";
 
 /**
  * Lists show 10 items at a time (the API's page size, owner 2026-09-29) with page
@@ -108,6 +112,16 @@ export function Pager({
   );
 }
 
+/** A kept page the list no longer has (rows were deleted, the filter changed): the first one. */
+export function useLastPage(error: unknown, page: number, setPage: (page: number) => void) {
+  const gone = page > 1 && error instanceof ApiError && error.status === 404;
+  useEffect(() => {
+    if (!gone) return;
+    queryErrors.clear();
+    setPage(1);
+  }, [gone, setPage]);
+}
+
 type PageOf<T> = { count: number; results: T[] } | null | undefined;
 
 /**
@@ -118,23 +132,27 @@ type PageOf<T> = { count: number; results: T[] } | null | undefined;
 export function useServerPages<T>(
   key: unknown[],
   fetchPage: (page: number) => Promise<PageOf<T>>,
-  options: { refetchInterval?: number } = {},
+  options: { refetchInterval?: number; enabled?: boolean } = {},
 ) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useKeptPage();
+  // Compared with the last ones, not run on arrival: coming back to page 3 stays on page 3.
   const filters = JSON.stringify(key);
-  const last = useRef(filters);
+  const last = useRef<string | null>(filters);
+  const waiting = options.enabled === false;
   useEffect(() => {
-    if (last.current !== filters) {
-      last.current = filters;
-      setPage(1);
-    }
-  }, [filters]);
+    if (waiting) last.current = null;
+    if (waiting || last.current === filters) return;
+    const changed = last.current !== null;
+    last.current = filters;
+    if (changed) setPage(1);
+  }, [filters, waiting, setPage]);
   const query = useQuery({
     queryKey: [...key, "page", page],
     queryFn: () => fetchPage(page),
     placeholderData: keepPreviousData,
     ...options,
   });
+  useLastPage(query.error, page, setPage);
   return {
     query,
     items: query.data?.results ?? [],
@@ -147,12 +165,18 @@ export function useServerPages<T>(
 /**
  * Paging on screen for lists that are grouped or counted on this page (exam phases, tab
  * counts): the whole set is loaded once, and shown 10 at a time with the same controls.
- * ``reset`` changes (a tab, a filter) go back to page 1.
+ * ``reset`` changes (a tab, a filter) go back to page 1; ``name`` tells two lists of one page
+ * apart in the address.
  */
-export function useLocalPages<T>(items: T[], reset: unknown = null) {
-  const [page, setPage] = useState(1);
+export function useLocalPages<T>(items: T[], reset: unknown = null, name = "page") {
+  const [page, setPage] = useKeptPage(name);
   const resetKey = JSON.stringify(reset);
-  useEffect(() => setPage(1), [resetKey]);
+  const last = useRef(resetKey);
+  useEffect(() => {
+    if (last.current === resetKey) return;
+    last.current = resetKey;
+    setPage(1);
+  }, [resetKey, setPage]);
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const shown = useMemo(

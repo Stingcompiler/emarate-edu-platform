@@ -17,6 +17,7 @@ import {
 } from "../../components/ui";
 import { api } from "../../lib/api";
 import { asForm, formData } from "../../lib/upload";
+import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 
 export const CATEGORIES = [
   { key: "exams", label: "الامتحانات" },
@@ -36,6 +37,7 @@ export function RegulationNew() {
   const [effective, setEffective] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
+  const unsaved = useUnsavedChanges();
   const save = useMutation({
     mutationFn: async (publish: boolean) => {
       let fileId: string | null = null;
@@ -67,7 +69,10 @@ export function RegulationNew() {
       }
       return data;
     },
-    onSuccess: (data) => navigate(`/regulations/${data.public_id}`),
+    onSuccess: (data) => {
+      unsaved.saved();
+      navigate(`/regulations/${data.public_id}`);
+    },
   });
 
   return (
@@ -76,103 +81,105 @@ export function RegulationNew() {
       back={{ label: "اللوائح", to: "/regulations" }}
       subtitle="النشر يُشعر كل الطلاب؛ الإصدار السابق يُؤرشف ولا يُحذف."
     >
-      {/* Desktop: the text on the main side, its settings and the actions beside it. */}
-      <WithSide
-        side={
-          <div>
-            <SectionLabel>الإقرار والسريان</SectionLabel>
-            <Card className="divide-y divide-border-soft">
-              <label className="flex min-h-14 items-center justify-between px-4 text-sm text-text">
-                يتطلب إقرار الاطلاع
-                <input
-                  type="checkbox"
-                  className="size-5 accent-[var(--color-primary)]"
-                  checked={ack}
-                  onChange={(e) => setAck(e.target.checked)}
-                />
-              </label>
-              <label className="flex min-h-14 items-center justify-between gap-3 px-4 text-sm text-text">
-                <span>
-                  تُنشر على موقع الكلية
-                  <span className="block text-xs text-text-muted">
-                    يراها الزوار في «اللوائح» بعد نشرها، مع ملف PDF إن وُجد
+      <div className="contents" onInput={unsaved.onInput}>
+        {/* Desktop: the text on the main side, its settings and the actions beside it. */}
+        <WithSide
+          side={
+            <div>
+              <SectionLabel>الإقرار والسريان</SectionLabel>
+              <Card className="divide-y divide-border-soft">
+                <label className="flex min-h-14 items-center justify-between px-4 text-sm text-text">
+                  يتطلب إقرار الاطلاع
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-[var(--color-primary)]"
+                    checked={ack}
+                    onChange={(e) => setAck(e.target.checked)}
+                  />
+                </label>
+                <label className="flex min-h-14 items-center justify-between gap-3 px-4 text-sm text-text">
+                  <span>
+                    تُنشر على موقع الكلية
+                    <span className="block text-xs text-text-muted">
+                      يراها الزوار في «اللوائح» بعد نشرها، مع ملف PDF إن وُجد
+                    </span>
                   </span>
-                </span>
-                <input
-                  type="checkbox"
-                  className="size-5 accent-[var(--color-primary)]"
-                  checked={isPublic}
-                  onChange={(e) => setPublic(e.target.checked)}
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-[var(--color-primary)]"
+                    checked={isPublic}
+                    onChange={(e) => setPublic(e.target.checked)}
+                  />
+                </label>
+                <Field
+                  label="تاريخ السريان"
+                  type="date"
+                  value={effective}
+                  onChange={(e) => setEffective(e.target.value)}
                 />
-              </label>
-              <Field
-                label="تاريخ السريان"
-                type="date"
-                value={effective}
-                onChange={(e) => setEffective(e.target.value)}
-              />
-            </Card>
-            {save.isError && (
-              <div className="mt-3">
-                <Notice>{problemMessage(save.error)}</Notice>
+              </Card>
+              {save.isError && (
+                <div className="mt-3">
+                  <Notice>{problemMessage(save.error)}</Notice>
+                </div>
+              )}
+              <div className="mt-5 flex gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={!title || save.isPending}
+                  onClick={() => save.mutate(false)}
+                >
+                  حفظ مسودة
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={!title || (!body && !file) || save.isPending}
+                  onClick={() => save.mutate(true)}
+                >
+                  نشر اللائحة
+                </Button>
               </div>
-            )}
-            <div className="mt-5 flex gap-2">
-              <Button
-                variant="secondary"
-                disabled={!title || save.isPending}
-                onClick={() => save.mutate(false)}
-              >
-                حفظ مسودة
-              </Button>
-              <Button
-                className="flex-1"
-                disabled={!title || (!body && !file) || save.isPending}
-                onClick={() => save.mutate(true)}
-              >
-                نشر اللائحة
-              </Button>
             </div>
+          }
+        >
+          <SectionLabel>اللائحة</SectionLabel>
+          <Card>
+            <Field
+              label="العنوان"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+            <TextArea
+              label="النص أو ملخص للطالب"
+              rows={10}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </Card>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <Chip key={c.key} active={category === c.key} onClick={() => setCategory(c.key)}>
+                {c.label}
+              </Chip>
+            ))}
           </div>
-        }
-      >
-        <SectionLabel>اللائحة</SectionLabel>
-        <Card>
-          <Field
-            label="العنوان"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-          <TextArea
-            label="النص أو ملخص للطالب"
-            rows={10}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </Card>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <Chip key={c.key} active={category === c.key} onClick={() => setCategory(c.key)}>
-              {c.label}
-            </Chip>
-          ))}
-        </div>
-        <label className="mt-3 flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border bg-surface-alt px-4 text-sm text-text-muted hover:border-primary">
-          <FileUp size={20} aria-hidden className="text-primary" />
-          {file ? (
-            <span className="font-semibold text-text">{file.name}</span>
-          ) : (
-            "إرفاق PDF (اختياري)"
-          )}
-          <input
-            type="file"
-            accept=".pdf"
-            className="sr-only"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-      </WithSide>
+          <label className="mt-3 flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border bg-surface-alt px-4 text-sm text-text-muted hover:border-primary">
+            <FileUp size={20} aria-hidden className="text-primary" />
+            {file ? (
+              <span className="font-semibold text-text">{file.name}</span>
+            ) : (
+              "إرفاق PDF (اختياري)"
+            )}
+            <input
+              type="file"
+              accept=".pdf"
+              className="sr-only"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </label>
+        </WithSide>
+      </div>
     </PortalShell>
   );
 }

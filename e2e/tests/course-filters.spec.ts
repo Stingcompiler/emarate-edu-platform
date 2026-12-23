@@ -29,16 +29,19 @@ test("the department's courses narrow to a programme, a level and a semester", a
 
   await choose(filter.getByRole("combobox", { name: "المستوى" }), "المستوى 1");
   await expect(page).toHaveURL(/level=1/);
+  // The address changes a moment before the list is drawn again.
+  const only = async (start: string) =>
+    (await shownLevels(page)).every((place) => place.startsWith(start));
+  await expect.poll(() => only("1/")).toBe(true);
   const levelOne = await shownLevels(page);
   expect(levelOne.length).toBeGreaterThan(0);
-  expect(levelOne.every((s) => s.startsWith("1/"))).toBe(true);
   expect(levelOne.length).toBeLessThanOrEqual(before);
 
   await choose(filter.getByRole("combobox", { name: "الفصل الدراسي" }), "الفصل الأول");
   await expect(page).toHaveURL(/semester=1/);
+  await expect.poll(() => only("1/1")).toBe(true);
   const firstSemester = await shownLevels(page);
   expect(firstSemester.length).toBeGreaterThan(0);
-  expect(firstSemester.every((s) => s === "1/1")).toBe(true);
   await noSideScroll(page);
 
   // Opened again, the page shows the same list.

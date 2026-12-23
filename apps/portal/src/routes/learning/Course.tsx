@@ -30,6 +30,8 @@ import {
 } from "../../lib/learning";
 import { ALL } from "../../components/Pager";
 import { LectureOrder } from "./LectureOrder";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 const TABS = [
   { key: "lectures", label: "المحاضرات" },
@@ -37,6 +39,7 @@ const TABS = [
   { key: "news", label: "الإعلانات" },
   { key: "grades", label: "درجاتي" },
 ] as const;
+const TAB_KEYS = TABS.map((t) => t.key);
 
 /** What the course's teacher lets its TAs do: grade, and announce to its students (docs/03 §1).
  *  The department has the same choices in «المواد»; whoever runs the department sees them here
@@ -131,7 +134,7 @@ export function Course() {
         }),
       ),
   });
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("lectures");
+  const [tab, setTab] = useKept<(typeof TABS)[number]["key"]>("tab", "lectures", TAB_KEYS);
   const [ordering, setOrdering] = useState(false);
   const tabs = TABS.filter((t) => t.key !== "grades" || !staff);
   const lecs = (lectures.data ?? []).slice().sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
@@ -348,7 +351,12 @@ export function Course() {
                     </Link>
                   ))}
                   {!lecs.length && (
-                    <EmptyState icon={<FileText size={24} aria-hidden />} title="لا محاضرات بعد" />
+                    <WhenEmpty of={lectures}>
+                      <EmptyState
+                        icon={<FileText size={24} aria-hidden />}
+                        title="لا محاضرات بعد"
+                      />
+                    </WhenEmpty>
                   )}
                 </Card>
               )}
@@ -401,7 +409,9 @@ export function Course() {
                       );
                     })}
                     {!work.length && (
-                      <p className="px-4 py-4 text-sm text-text-muted">لا واجبات.</p>
+                      <WhenEmpty of={assignments}>
+                        <p className="px-4 py-4 text-sm text-text-muted">لا واجبات.</p>
+                      </WhenEmpty>
                     )}
                   </Card>
                   {(exams.data ?? []).length > 0 && (
@@ -446,7 +456,9 @@ export function Course() {
                     </Card>
                   ))}
                   {!news.data?.length && (
-                    <Card className="p-4 text-sm text-text-muted">لا إعلانات لهذه المادة.</Card>
+                    <WhenEmpty of={news}>
+                      <Card className="p-4 text-sm text-text-muted">لا إعلانات لهذه المادة.</Card>
+                    </WhenEmpty>
                   )}
                 </div>
               )}

@@ -20,6 +20,7 @@ import { api, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
+import { useKept } from "../../lib/kept";
 
 const STATES = [
   { key: "pending", label: "بانتظار القرار" },
@@ -56,7 +57,7 @@ export function Deletions() {
   );
   const [rejecting, setRejecting] = useState<number | null>(null);
   const [note, setNote] = useState("");
-  const [state, setState] = useState<string>("pending");
+  const [state, setState] = useKept<string>("state", "pending");
   const list = useQuery({
     queryKey: ["deletion-requests", state],
     queryFn: async () =>

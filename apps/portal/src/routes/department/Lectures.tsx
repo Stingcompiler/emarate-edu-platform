@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 
@@ -21,9 +20,11 @@ import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/departmen
 import { when, count, N } from "../../lib/format";
 import { lectureGoesWith, useLectures } from "../../lib/learning";
 import { can } from "../../lib/nav";
-import { Bars, Kpi, num, weeklyTitle } from "../../lib/reports";
+import { Bars, Kpi, counted, num, weeklyTitle } from "../../lib/reports";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
+import { useKeptNumber, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /**
  * «المحاضرات»: the department's lectures by course with publish state. The manager and
@@ -70,8 +71,8 @@ export function DepartmentLectures() {
   );
   // Added for large screens (board DesktopDeptLectures; the page's own flow is unchanged):
   // figures, a search, the 8-week upload trend and each course's published share.
-  const [q, setQ] = useState("");
-  const [course, setCourse] = useState<number | "all">("all");
+  const [q, setQ] = useKeptText();
+  const [course, setCourse] = useKeptNumber("course");
   const now = Date.now();
   const DAY = 86_400_000;
   const published = total.filter((l) => l.is_published);
@@ -80,6 +81,8 @@ export function DepartmentLectures() {
   const recent = published.filter(
     (l) => l.published_at && now - new Date(l.published_at).getTime() < 30 * DAY,
   ).length;
+  // Until both lists arrive the figures are unknown, not zero.
+  const known = !!(lectures.data && offerings.data) || undefined;
   const latest = published
     .map((l) => l.published_at ?? "")
     .sort()
@@ -104,19 +107,23 @@ export function DepartmentLectures() {
     .sort((a, b) => a.done - b.done);
   // The programme, its level and the semester (owner, 2026-11-15), then the course.
   const placed = (offerings.data ?? []).filter((o) => placement.matches(o.course_detail));
-  const shown = placed.filter((o) => course === "all" || o.id === course);
+  const shown = placed.filter((o) => course === undefined || o.id === course);
   const matches = (title: string) => !q.trim() || title.includes(q.trim());
   return (
     <PortalShell
-      title={`المحاضرات · ${num(total.length)}`}
-      subtitle={`${department?.name_ar ?? ""} · ${num(total.filter((l) => l.is_published).length)} منشورة`}
+      title={counted("المحاضرات", known && total.length)}
+      subtitle={`${department?.name_ar ?? ""}${known ? ` · ${num(published.length)} منشورة` : ""}`}
       back={homeBack(me.data)}
     >
       <DepartmentSwitch />
       <div className="tile-tints mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi value={published.length} label="محاضرة منشورة" note={`+${num(recent)} في 30 يومًا`} />
         <Kpi
-          value={withKind("video")}
+          value={num(known && published.length)}
+          label="محاضرة منشورة"
+          note={known && `+${num(recent)} في 30 يومًا`}
+        />
+        <Kpi
+          value={num(known && withKind("video"))}
           label="بفيديو"
           note={
             published.length
@@ -125,7 +132,7 @@ export function DepartmentLectures() {
           }
         />
         <Kpi
-          value={withKind("file")}
+          value={num(known && withKind("file"))}
           label="بملفات"
           note={
             published.length
@@ -133,7 +140,7 @@ export function DepartmentLectures() {
               : undefined
           }
         />
-        <Kpi value={total.length - published.length} label="مسودة" />
+        <Kpi value={num(known && total.length - published.length)} label="مسودة" />
         {/* The fifth tile takes the whole row on phones instead of sitting alone in half. */}
         <div className="col-span-2 lg:col-span-1">
           <Kpi value={latest ? when(latest) : "—"} label="آخر رفع" />
@@ -153,8 +160,10 @@ export function DepartmentLectures() {
             className="block min-h-10 w-full rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-sm"
           />
           <Select
-            value={course}
-            onChange={(e) => setCourse(e.target.value === "all" ? "all" : Number(e.target.value))}
+            value={course ?? "all"}
+            onChange={(e) =>
+              setCourse(e.target.value === "all" ? undefined : Number(e.target.value))
+            }
             aria-label="المادة"
             className="min-h-10 rounded-full border border-border-soft bg-surface px-3 text-sm"
           >
@@ -322,7 +331,11 @@ export function DepartmentLectures() {
                       </span>
                     </div>
                   ))}
-                  {!mine.length && <p className="px-4 py-3 text-sm text-text-muted">لا محاضرات.</p>}
+                  {!mine.length && (
+                    <WhenEmpty of={lectures}>
+                      <p className="px-4 py-3 text-sm text-text-muted">لا محاضرات.</p>
+                    </WhenEmpty>
+                  )}
                 </Card>
               </section>
             );

@@ -21,13 +21,15 @@ import {
 } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import { ALL } from "../../components/Pager";
+import { useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 type Result = Schemas["Result"];
 
 /** Board: ResultsOfficerSearch (phone). Desktop: derived — results and the request form side by side. */
 export function ResultSearch() {
-  const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState("");
+  const [submitted, setSubmitted] = useKeptText();
+  const [query, setQuery] = useState(submitted);
   const [picked, setPicked] = useState<Result | null>(null);
   const results = useQuery({
     queryKey: ["results", "search", submitted],
@@ -68,9 +70,11 @@ export function ResultSearch() {
         </form>
       </FilterBar>
 
-      {submitted && !results.isPending && !rows.length && (
+      {submitted && !rows.length && (
         <Card className="mt-4">
-          <EmptyState icon={<SearchIcon size={24} aria-hidden />} title="لا نتائج مطابقة" />
+          <WhenEmpty of={results}>
+            <EmptyState icon={<SearchIcon size={24} aria-hidden />} title="لا نتائج مطابقة" />
+          </WhenEmpty>
         </Card>
       )}
 

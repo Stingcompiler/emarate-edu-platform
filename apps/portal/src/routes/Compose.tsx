@@ -18,6 +18,7 @@ import {
 } from "../components/ui";
 import { api, ok } from "../lib/api";
 import { Select } from "../components/Select";
+import { useUnsavedChanges } from "../lib/useUnsavedChanges";
 
 type Option = Schemas["AudienceOption"];
 type Category = Schemas["SendCategoryEnum"];
@@ -50,6 +51,7 @@ export function Compose() {
 
   const audience: Option | undefined = picked === null ? undefined : options.data?.[picked];
 
+  const unsaved = useUnsavedChanges();
   const send = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.POST("/api/v1/notifications/sent", {
@@ -71,6 +73,7 @@ export function Compose() {
       return data;
     },
     onSuccess: () => {
+      unsaved.saved();
       setSent(`أُرسل «${title.trim()}» إلى ${audience!.label}.`);
       setTitle("");
       setBody("");
@@ -96,88 +99,90 @@ export function Compose() {
       subtitle="الجمهور مقيّد بنطاقك"
       back={{ label: "الإشعارات", to: "/notifications" }}
     >
-      {options.isPending ? null : !options.data?.length ? (
-        <Card>
-          <EmptyState icon={<Users size={24} aria-hidden />} title="لا جمهور متاح لك الآن">
-            يرسل الأستاذ لطلاب مواده في الفصل الحالي، ويحتاج المعيد إذنًا من الأستاذ أو القسم.
-          </EmptyState>
-        </Card>
-      ) : (
-        <form
-          onSubmit={submit}
-          className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8"
-        >
-          <div>
-            <SectionLabel>إلى</SectionLabel>
-            <AudiencePicker options={options.data} picked={picked} onPick={setPicked} />
+      <div className="contents" onInput={unsaved.onInput}>
+        {options.isPending ? null : !options.data?.length ? (
+          <Card>
+            <EmptyState icon={<Users size={24} aria-hidden />} title="لا جمهور متاح لك الآن">
+              يرسل الأستاذ لطلاب مواده في الفصل الحالي، ويحتاج المعيد إذنًا من الأستاذ أو القسم.
+            </EmptyState>
+          </Card>
+        ) : (
+          <form
+            onSubmit={submit}
+            className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8"
+          >
+            <div>
+              <SectionLabel>إلى</SectionLabel>
+              <AudiencePicker options={options.data} picked={picked} onPick={setPicked} />
 
-            <SectionLabel>الرسالة</SectionLabel>
-            <Card>
-              <Field
-                label="العنوان"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={160}
-                required
-              />
-              <TextArea
-                label="النص"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                maxLength={2000}
-              />
-              <Field
-                label="رابط إجراء (اختياري)"
-                dir="ltr"
-                placeholder="https://… أو /notifications"
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-              />
-            </Card>
+              <SectionLabel>الرسالة</SectionLabel>
+              <Card>
+                <Field
+                  label="العنوان"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={160}
+                  required
+                />
+                <TextArea
+                  label="النص"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  maxLength={2000}
+                />
+                <Field
+                  label="رابط إجراء (اختياري)"
+                  dir="ltr"
+                  placeholder="https://… أو /notifications"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                />
+              </Card>
 
-            {/* Two labelled groups: where it is delivered, and what kind it is (they ran
+              {/* Two labelled groups: where it is delivered, and what kind it is (they ran
                 together in one wrapping row on phones). */}
-            <SectionLabel>القنوات</SectionLabel>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="القنوات">
-              <Chip active disabled title="كل إشعار يصل إلى صندوق الإشعارات">
-                داخل التطبيق
-              </Chip>
-              <Chip active={push} onClick={() => setPush(!push)}>
-                Push
-              </Chip>
-              <Chip active={email} onClick={() => setEmail(!email)}>
-                بريد
-              </Chip>
-            </div>
-            <SectionLabel>الفئة</SectionLabel>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="الفئة">
-              {CATEGORIES.map((c) => (
-                <Chip key={c.key} active={category === c.key} onClick={() => setCategory(c.key)}>
-                  {c.label}
+              <SectionLabel>القنوات</SectionLabel>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="القنوات">
+                <Chip active disabled title="كل إشعار يصل إلى صندوق الإشعارات">
+                  داخل التطبيق
                 </Chip>
-              ))}
-              <Chip active={urgent} onClick={() => setUrgent(!urgent)}>
-                عاجل
-              </Chip>
+                <Chip active={push} onClick={() => setPush(!push)}>
+                  Push
+                </Chip>
+                <Chip active={email} onClick={() => setEmail(!email)}>
+                  بريد
+                </Chip>
+              </div>
+              <SectionLabel>الفئة</SectionLabel>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="الفئة">
+                {CATEGORIES.map((c) => (
+                  <Chip key={c.key} active={category === c.key} onClick={() => setCategory(c.key)}>
+                    {c.label}
+                  </Chip>
+                ))}
+                <Chip active={urgent} onClick={() => setUrgent(!urgent)}>
+                  عاجل
+                </Chip>
+              </div>
             </div>
-          </div>
 
-          <aside className="mt-6 lg:sticky lg:top-6 lg:mt-0">
-            <SectionLabel>معاينة على الهاتف</SectionLabel>
-            <Preview title={title} body={body} urgent={urgent} />
-            <div className="mt-5 space-y-3">
-              {sent && <Notice tone="success">{sent}</Notice>}
-              {send.isError && <Notice>{problemMessage(send.error)}</Notice>}
-            </div>
-            <div data-dock className="sticky bottom-24 z-[5] mt-3 lg:static">
-              <Button type="submit" className="w-full shadow-md lg:shadow-none" disabled={!ready}>
-                <Send size={18} aria-hidden className="rtl:-scale-x-100" />
-                {send.isPending ? "جارٍ الإرسال…" : sendLabel}
-              </Button>
-            </div>
-          </aside>
-        </form>
-      )}
+            <aside className="mt-6 lg:sticky lg:top-6 lg:mt-0">
+              <SectionLabel>معاينة على الهاتف</SectionLabel>
+              <Preview title={title} body={body} urgent={urgent} />
+              <div className="mt-5 space-y-3">
+                {sent && <Notice tone="success">{sent}</Notice>}
+                {send.isError && <Notice>{problemMessage(send.error)}</Notice>}
+              </div>
+              <div data-dock className="sticky bottom-24 z-[5] mt-3 lg:static">
+                <Button type="submit" className="w-full shadow-md lg:shadow-none" disabled={!ready}>
+                  <Send size={18} aria-hidden className="rtl:-scale-x-100" />
+                  {send.isPending ? "جارٍ الإرسال…" : sendLabel}
+                </Button>
+              </div>
+            </aside>
+          </form>
+        )}
+      </div>
     </PortalShell>
   );
 }

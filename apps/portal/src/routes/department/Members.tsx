@@ -19,11 +19,13 @@ import { api, ok, everyPage } from "../../lib/api";
 import { homeBack, useMe } from "../../lib/auth";
 import { useCurrentTerm, useDepartment, useOfferings } from "../../lib/department";
 import { can } from "../../lib/nav";
-import { TeacherStatus, days, initials, num } from "../../lib/reports";
+import { TeacherStatus, days, initials, counted, num } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { useConfirm } from "../../components/Confirm";
 import { ALL } from "../../components/Pager";
 import { Select } from "../../components/Select";
+import { useKept } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Board: DesktopDeptProfessors (desktop, list + detail); phone derived — list then detail. */
 export function Members() {
@@ -50,7 +52,7 @@ export function Members() {
       ok(await api.GET("/api/v1/reports/teachers", { params: { query: { department: id } } })) ??
       null,
   });
-  const [filter, setFilter] = useState<"all" | "teacher" | "ta" | "idle">("all");
+  const [filter, setFilter] = useKept("filter", "all", ["all", "teacher", "ta", "idle"]);
   const [picked, setPicked] = useState<string | null>(null);
   const courseOf = (user: string) =>
     (offerings.data ?? []).filter((o) => o.instructors.some((i) => i.user.public_id === user));
@@ -89,7 +91,7 @@ export function Members() {
   });
   return (
     <PortalShell
-      title={`الأساتذة والمعيدون · ${num(all.length)}`}
+      title={counted("الأساتذة والمعيدون", members.data && all.length)}
       subtitle={department?.name_ar}
       back={homeBack(me.data)}
     >
@@ -138,7 +140,11 @@ export function Members() {
               </button>
             );
           })}
-          {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا أعضاء.</p>}
+          {!rows.length && (
+            <WhenEmpty of={[members, offerings]}>
+              <p className="px-4 py-4 text-sm text-text-muted">لا أعضاء.</p>
+            </WhenEmpty>
+          )}
         </Card>
         <aside className="mt-6 space-y-4 lg:mt-0">
           {selected ? (

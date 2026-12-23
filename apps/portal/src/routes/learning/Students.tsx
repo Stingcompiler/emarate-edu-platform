@@ -9,6 +9,8 @@ import { api, ok } from "../../lib/api";
 import { useCourse } from "../../lib/learning";
 import { downloadCsv, initials } from "../../lib/reports";
 import { matches } from "../../lib/search";
+import { useKept, useKeptText } from "../../lib/kept";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Boards: TeacherStudents + TeacherGradebook (phone), DesktopTeacherGradebook — the students as a
  *  table on large screens; the gradebook with the same filters, pending cells and averages. */
@@ -25,9 +27,9 @@ export function Students() {
         }),
       ) ?? null,
   });
-  const [view, setView] = useState<"list" | "book">("list");
-  const [filter, setFilter] = useState<"all" | "missing" | "low" | "idle">("all");
-  const [q, setQ] = useState("");
+  const [view, setView] = useKept("view", "list", ["list", "book"]);
+  const [filter, setFilter] = useKept("filter", "all", ["all", "missing", "low", "idle"]);
+  const [q, setQ] = useKeptText();
   const [lowestFirst, setLowestFirst] = useState(false);
   const b = book.data;
   const max = Number(b?.max_total ?? 0);
@@ -203,7 +205,11 @@ export function Students() {
                 })}
               </tbody>
             </table>
-            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا طلاب.</p>}
+            {!rows.length && (
+              <WhenEmpty of={book}>
+                <p className="px-4 py-4 text-sm text-text-muted">لا طلاب.</p>
+              </WhenEmpty>
+            )}
           </Card>
           <Card className="mt-3 divide-y divide-border-soft lg:hidden">
             {rows.map((s) => (
@@ -220,7 +226,11 @@ export function Students() {
                 </span>
               </div>
             ))}
-            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">لا طلاب.</p>}
+            {!rows.length && (
+              <WhenEmpty of={book}>
+                <p className="px-4 py-4 text-sm text-text-muted">لا طلاب.</p>
+              </WhenEmpty>
+            )}
           </Card>
         </>
       ) : (

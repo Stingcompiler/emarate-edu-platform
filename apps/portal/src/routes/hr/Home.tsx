@@ -11,6 +11,7 @@ import { TeacherStatus, days, initials, num, pct } from "../../lib/reports";
 import { useTeachersReport } from "./Teachers";
 import { ALL } from "../../components/Pager";
 import { fmtDate, count, N } from "../../lib/format";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** Board: HRHome (phone); desktop derived — distribution + lists in two columns. */
 export function HRHome() {
@@ -83,7 +84,9 @@ export function HRHome() {
                   </Link>
                 ))}
                 {!below.length && (
-                  <p className="px-4 py-4 text-sm text-text-muted">لا أحد تحت الحد.</p>
+                  <WhenEmpty of={report}>
+                    <p className="px-4 py-4 text-sm text-text-muted">لا أحد تحت الحد.</p>
+                  </WhenEmpty>
                 )}
                 <Link
                   to="/hr/teachers"

@@ -18,6 +18,7 @@ import { when, count, N, fileName, semester } from "../../lib/format";
 import { downloadCsv, num } from "../../lib/reports";
 import { asForm, formData } from "../../lib/upload";
 import { Pager, useServerPages } from "../../components/Pager";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 export const IMPORT_STATUS: Record<string, string> = {
   validated: "جاهز للاعتماد",
@@ -173,7 +174,11 @@ export function StudentImports() {
               </Link>
             );
           })}
-          {!list.items.length && <p className="px-4 py-4 text-sm text-text-muted">لا دفعات بعد.</p>}
+          {!list.items.length && (
+            <WhenEmpty of={list.query}>
+              <p className="px-4 py-4 text-sm text-text-muted">لا دفعات بعد.</p>
+            </WhenEmpty>
+          )}
         </Card>
         <Pager page={list.page} count={list.count} onPage={list.setPage} />
       </WithSide>

@@ -24,6 +24,7 @@ import { initials, num } from "../../lib/reports";
 import { count, N, levelSemester, programTrack } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 import { TrackWish } from "../../components/TrackWish";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 function Row({
   to,
@@ -228,7 +229,9 @@ export function MyStatus() {
           </Card>
         ))}
         {!cases.data?.length && (
-          <Card className="p-4 text-sm text-text-muted">لا حالات منشورة لك.</Card>
+          <WhenEmpty of={cases}>
+            <Card className="p-4 text-sm text-text-muted">لا حالات منشورة لك.</Card>
+          </WhenEmpty>
         )}
       </div>
       <p className="mt-3 text-xs text-text-muted">

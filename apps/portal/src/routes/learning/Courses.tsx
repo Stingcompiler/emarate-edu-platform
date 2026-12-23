@@ -10,6 +10,7 @@ import { dueLabel, taskState, useAssignments, useLectures, useMyCourses } from "
 import { count, N } from "../../lib/format";
 import { initials } from "../../lib/reports";
 import { useGradingQueue } from "./Grading";
+import { WhenEmpty } from "../../components/WhenEmpty";
 
 /** What the reader is in the course, on its card: the strongest of their roles there. */
 const ROLE_LABEL: Record<string, string> = {
@@ -49,12 +50,14 @@ export function Courses() {
           : undefined
       }
     >
-      {!list.length && !courses.isPending ? (
+      {!list.length ? (
         <Card>
-          <EmptyState
-            icon={<BookOpen size={24} aria-hidden />}
-            title={between ? "لا فصل دراسي حاليًا" : "لا مواد هذا الفصل"}
-          />
+          <WhenEmpty of={courses}>
+            <EmptyState
+              icon={<BookOpen size={24} aria-hidden />}
+              title={between ? "لا فصل دراسي حاليًا" : "لا مواد هذا الفصل"}
+            />
+          </WhenEmpty>
         </Card>
       ) : (
         // One card per course (owner, 2026-10-30: «حسّن الكرت وأضف تفاصيل»): who teaches it, the
