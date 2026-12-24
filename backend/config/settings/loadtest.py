@@ -22,17 +22,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # logins a
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,
     "DEFAULT_THROTTLE_RATES": {
-        scope: "100000/minute"
-        for scope in (
-            "anon",
-            "user",
-            "login",
-            "otp",
-            "otp_ip",
-            "contact",
-            "contact_status",
-            "public_read",
-        )
+        scope: "100000/minute" for scope in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
     },
 }
 LOGGING = {"version": 1, "disable_existing_loggers": False, "root": {"level": "WARNING"}}

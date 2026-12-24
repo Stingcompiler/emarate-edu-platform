@@ -227,7 +227,12 @@ REST_FRAMEWORK = {
         "user": "240/minute",  # an SPA page makes ~10 requests; exams save per answer
         "login": "10/minute",  # per IP (docs/05 §7)
         "otp": "5/hour",  # per email target
-        "otp_ip": "20/hour",  # per IP, across targets
+        # Per IP, and a lab or a phone network is one IP: creating one account asks three times,
+        # so 20 an hour stopped the seventh student (2026-12-24). What stops guessing a code is
+        # its own few attempts and "otp" above.
+        "otp_ip": "600/hour",
+        "registration_miss": "120/hour",  # details that match no student, per IP
+        "identity_report": "20/hour",  # «this account is not mine», per IP
         "contact": "5/hour",  # public contact form per IP (docs/05 §7)
         "contact_status": "60/hour",  # checking an inquiry by its reference number
     },
