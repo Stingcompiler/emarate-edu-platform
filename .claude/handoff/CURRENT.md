@@ -5,7 +5,13 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **UX audit, first round: lost work, false «nothing here», lost searches (owner, 2026-12-23, «اصلح»)** — branch `fix/ux-lost-work`. The report is local: `Claude outputs/ux-audit/REPORT.md` (20 notes, U1–U20); this round is U1–U3.
+- **Sign-up keeps going (owner, 2026-12-24, «نعم»)** — branch `fix/registration-keeps-going`.
+  - The per-address limit of 20 code requests an hour stopped the seventh student of a lab: `otp_ip` is 600 now. Details that match no student have their own limit (`registration_miss` 120/hour, only misses counted), identity reports keep 20. The page's own reads use `public_read`.
+  - `/register` goes on where it stopped after a reload or a trip to the email (`lib/registration.ts`: this tab only, 30 minutes, never the code or the password), with «البدء من جديد» for the next student on the device.
+  - The code step shows the server's own reason (it said «الرمز غير صحيح» for everything), a lost connection frees the button, and a refused resend stays at the code.
+  - Tests: `accounts/tests/test_shared_network_limits.py`, `e2e/tests/registration.spec.ts`. When another project holds :8001/:5174, run e2e with `E2E_API_PORT`, `E2E_PORTAL_PORT` and `E2E_SITE_PORT`.
+  - The market study and the list of project problems (2026-12-24) are local: `Claude outputs/market-study/REPORT.md`. Next from it: opening an existing course in a term, importing a programme's courses.
+- **UX audit, first round: lost work, false «nothing here», lost searches (owner, 2026-12-23, «اصلح»)** — merged as #395, live 2026-12-23. The report is local: `Claude outputs/ux-audit/REPORT.md` (20 notes, U1–U20); this round is U1–U3.
   - Unsaved work: `LeaveGuard` (one router blocker, at the root route in `main.tsx`) and `useUnsavedChanges()` in every form, several on a page allowed. A new form with text calls it. A student's written answer is kept on the device until handed in (`localDraft`, per person).
   - Lists: `lib/kept.ts` — `useKept`, `useKeptNumber`, `useKeptPage` (in the address) and `useKeptText` (a typed search: in the history entry, never in the address, it names people). Use them instead of `useState` for a list's filters. The page's own «back» returns to the list as it was left (`stepsBackTo`).
   - Empty lists: wrap the empty text in `<WhenEmpty of={query}>`; figures use `num(undefined)` = «—» and `counted(title, n)`, never `?? 0`.
@@ -16,7 +22,7 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
   - Screens: `ProgramTracks` inside «تعديل البرنامج» (/system/structure), `TrackPick` in the course forms, `TrackWish` (student's Today and Me), `/students/tracks`, the public programme page. Tests: `backend/tests/permissions/test_programme_tracks.py`, `e2e/tests/programme-tracks.spec.ts`.
   - **Order on production (the owner's, in the portal):** the start semester → the tracks → each course's tracks → the students already past the start → only then bulk enrolment.
   - **Writing to one track** — #393, merged 2026-12-23 (`f7b7198`): a notification audience `{"type": "program", "ids": [one], "track": id}` and an announcement scope `track` (students only). Whoever may address the programme may address its tracks. Live sessions need nothing: the portal schedules them by course, so they reach the enrolled students; the API's programme+level session has no screen.
-  - A stopped course (`Course.is_active` off) is left out of the public plan too, branch `docs/handoff-tracks`.
+  - A stopped course (`Course.is_active` off) is left out of the public plan too (#394, live).
   - **Next:** the owner enters the tracks of the two programmes in the portal; then the remaining questions of the local report.
 - **«بلاغ غش» on the exam monitor (2026-12-23)** — #391, merged. The screen docs/03 §3.14, docs/07 and the board name and the portal lacked: `Report` in `routes/exams/ExamMonitor.tsx`, on one attempt, with the state of a report already sent. Who only follows an exam (academic affairs) no longer gets the panel of actions there. The outcome notice opens the monitor. **Next:** the remaining questions of the local report.
 - **Six missing notices (owner, 2026-12-23, «نعم»)** — #390, branch `feat/six-notices`, merged 2026-12-23 (`4566d49`). All in `notifications/events.py`, listed in docs/03 §8 (version 2.9):

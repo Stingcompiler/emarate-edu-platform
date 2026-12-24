@@ -21,7 +21,30 @@ class LoginThrottle(_PerIPThrottle):
 
 
 class OTPIPThrottle(_PerIPThrottle):
+    """The steps of a code, per IP: many students share one (2026-12-24)."""
+
     scope = "otp_ip"
+
+
+class RegistrationMissThrottle(_PerIPThrottle):
+    """Counts only the registrations whose details match no student (``count``): a lab of
+    students registers freely, and trying one number after another stays slow."""
+
+    scope = "registration_miss"
+
+    def throttle_success(self):
+        return True  # asked before the answer is known: nothing to count yet
+
+    @classmethod
+    def count(cls, request, view) -> None:
+        throttle = cls()
+        if throttle.allow_request(request, view):
+            throttle.history.insert(0, throttle.now)
+            throttle.cache.set(throttle.key, throttle.history, throttle.duration)
+
+
+class IdentityReportThrottle(_PerIPThrottle):
+    scope = "identity_report"
 
 
 class OTPTargetThrottle(SimpleRateThrottle):

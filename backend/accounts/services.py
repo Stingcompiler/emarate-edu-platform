@@ -82,6 +82,10 @@ def _identity(university_number: str, full_name: str, program: str) -> StudentRe
     return _lookup(university_number, full_name, program)[0]
 
 
+# What ``_lookup`` can say: the details name no student.
+MISMATCHES = frozenset({"unknown_number", "program_mismatch", "name_mismatch"})
+
+
 def _mismatch(problem: str) -> Invalid:
     """What to tell a student whose details do not match, on the field to correct."""
     field, message = {

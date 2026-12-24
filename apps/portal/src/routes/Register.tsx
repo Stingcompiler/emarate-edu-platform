@@ -13,6 +13,7 @@ import {
   TextArea,
 } from "../components/ui";
 import { api } from "../lib/api";
+import { keepRegistration, readRegistration } from "../lib/registration";
 import { type Choice, ChoiceField } from "../components/Select";
 import { OtpInput } from "../components/OtpInput";
 import { SemesterPicker } from "../components/SemesterPicker";
@@ -106,16 +107,20 @@ const RESEND_AFTER = 60;
  * No dedicated board: follows the Login and AuthReset boards in the auth card.
  */
 export function Register() {
-  const [step, setStep] = useState<Step>("intro");
-  const [semester, setSemester] = useState<number | null>(null);
-  const [requestId, setRequestId] = useState("");
-  const [number, setNumber] = useState("");
-  const [name, setName] = useState("");
-  const [program, setProgram] = useState("");
+  // Back from the email, or after a reload: the step the student had reached.
+  const [kept] = useState(readRegistration);
+  const [step, setStep] = useState<Step>(kept?.step ?? "intro");
+  const [semester, setSemester] = useState<number | null>(kept?.semester ?? null);
+  const [requestId, setRequestId] = useState(kept?.requestId ?? "");
+  const [number, setNumber] = useState(kept?.number ?? "");
+  const [name, setName] = useState(kept?.name ?? "");
+  const [program, setProgram] = useState(kept?.program ?? "");
+  // When the code was sent, or accepted.
+  const [since, setSince] = useState(kept?.at ?? 0);
   const [note, setNote] = useState("");
   // The account on the record is still waiting for the department (often the student's own).
   const [waiting, setWaiting] = useState(false);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(kept?.email ?? "");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState<"active" | "pending_approval" | "moved" | "move_pending">(
@@ -125,7 +130,11 @@ export function Register() {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<DetailField, string>>>({});
   const [busy, setBusy] = useState(false);
   // Counts down to zero, then the code may be sent again.
-  const [wait, setWait] = useState(0);
+  const [wait, setWait] = useState(() =>
+    kept?.step === "code"
+      ? Math.max(0, RESEND_AFTER - Math.floor((Date.now() - kept.at) / 1000))
+      : 0,
+  );
   const [resent, setResent] = useState(false);
 
   const programs = useQuery({
@@ -157,6 +166,14 @@ export function Register() {
   }, []);
 
   useEffect(() => {
+    keepRegistration(
+      step === "code" || step === "password"
+        ? { step, requestId, number, name, program, semester, email, at: since }
+        : null,
+    );
+  }, [step, requestId, number, name, program, semester, email, since]);
+
+  useEffect(() => {
     if (wait <= 0) return;
     const timer = window.setTimeout(() => setWait((s) => s - 1), 1000);
     return () => window.clearTimeout(timer);
@@ -165,9 +182,15 @@ export function Register() {
   async function run(action: () => Promise<string | null>) {
     setBusy(true);
     setError("");
-    const failure = await action();
-    setBusy(false);
-    if (failure) setError(failure);
+    try {
+      const failure = await action();
+      if (failure) setError(failure);
+    } catch {
+      // The request never got an answer: the student stays where they are and tries again.
+      setError("تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const details = () => ({
@@ -207,13 +230,16 @@ export function Register() {
         const message = problem?.errors?.[field]?.[0];
         if (message) named[field] = message;
       }
+      // Nothing to correct (too many requests, say): the code already sent may still work.
+      if (!Object.keys(named).length) return problemMessage(error);
       setFieldErrors(named);
       setStep("details");
       // Named under its field: no second copy above the button.
-      return Object.keys(named).length ? null : problemMessage(error);
+      return null;
     }
     setRequestId(data.request_id);
     setCode("");
+    setSince(Date.now());
     setWait(RESEND_AFTER);
     setStep("code");
     return null;
@@ -226,11 +252,29 @@ export function Register() {
   };
 
   const resend = () => {
+    setResent(false);
     void run(async () => {
       const failure = await send();
       setResent(!failure);
       return failure;
     });
+  };
+
+  /** Another student on the same device, or a request that can go no further. */
+  const restart = () => {
+    setError("");
+    setFieldErrors({});
+    setResent(false);
+    setWait(0);
+    setRequestId("");
+    setNumber("");
+    setName("");
+    setProgram("");
+    setSemester(null);
+    setEmail("");
+    setCode("");
+    setPassword("");
+    setStep("details");
   };
 
   const clearError = (field: DetailField) =>
@@ -242,8 +286,9 @@ export function Register() {
       const { data, error } = await api.POST("/api/public/registration/verify", {
         body: { request_id: requestId, code: code.trim() },
       });
-      if (!data) return "الرمز غير صحيح أو انتهت صلاحيته.";
-      void error;
+      // The server's own reason: a busy network is not a wrong code.
+      if (!data) return problemMessage(error);
+      setSince(Date.now());
       setStep("password");
       return null;
     });
@@ -441,7 +486,7 @@ export function Register() {
           ? "لطلاب الكلية المقيدين: أدخل بياناتك كما في سجل الكلية"
           : step === "code"
             ? `أرسلنا رمزًا من 6 أرقام إلى ${email}`
-            : "اختر كلمة مرور لحسابك"
+            : `اختر كلمة مرور لحساب رقم النظام \u2066${number.trim()}\u2069`
       }
     >
       <form
@@ -460,6 +505,16 @@ export function Register() {
               onClick={() => setStep("intro")}
             >
               عرض الخطوات
+            </button>
+          )}
+          {step !== "details" && (
+            <button
+              type="button"
+              className="-my-3 py-3 text-primary"
+              disabled={busy}
+              onClick={restart}
+            >
+              البدء من جديد
             </button>
           )}
         </p>

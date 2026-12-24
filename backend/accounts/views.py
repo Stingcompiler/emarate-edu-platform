@@ -24,7 +24,9 @@ from rest_framework_simplejwt.state import token_backend
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.services import RequestMeta, record, snapshot
+from core.errors import Invalid
 from core.permissions import capability
+from core.throttles import PublicReadThrottle
 from organization.models import SystemSettings
 from students import placement
 from students.models import StudentRecord
@@ -69,7 +71,13 @@ from .serializers import (
     UserProfileAdminSerializer,
     UserSerializer,
 )
-from .throttles import LoginThrottle, OTPIPThrottle, OTPTargetThrottle
+from .throttles import (
+    IdentityReportThrottle,
+    LoginThrottle,
+    OTPIPThrottle,
+    OTPTargetThrottle,
+    RegistrationMissThrottle,
+)
 
 REFRESH_COOKIE_PATH = "/api/v1/auth/"
 
@@ -111,6 +119,8 @@ class CsrfView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    # Opened with the page: a class opening it together ran out of the visitors' 30 a minute.
+    throttle_classes = [PublicReadThrottle]
 
     @extend_schema(responses=DetailSerializer, tags=["auth"])
     def get(self, request):
@@ -525,7 +535,7 @@ class QualificationVisibilityView(APIView):
 class RegistrationStartView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
-    throttle_classes = [OTPIPThrottle, OTPTargetThrottle]
+    throttle_classes = [OTPIPThrottle, OTPTargetThrottle, RegistrationMissThrottle]
 
     @extend_schema(
         request=RegistrationStartWithSemesterSerializer,
@@ -535,7 +545,12 @@ class RegistrationStartView(APIView):
     def post(self, request):
         data = RegistrationStartWithSemesterSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        reg = services.start_registration(**data.validated_data)
+        try:
+            reg = services.start_registration(**data.validated_data)
+        except Invalid as problem:
+            if problem.problem_code in services.MISMATCHES:
+                RegistrationMissThrottle.count(request, self)
+            raise
         return Response(
             {
                 "request_id": reg.public_id,
@@ -596,6 +611,8 @@ class RegistrationProgramsView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    # Opened with the page: a class opening it together ran out of the visitors' 30 a minute.
+    throttle_classes = [PublicReadThrottle]
 
     @extend_schema(
         operation_id="registration_programs",
@@ -613,6 +630,8 @@ class RegistrationOptionsView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    # Opened with the page: a class opening it together ran out of the visitors' 30 a minute.
+    throttle_classes = [PublicReadThrottle]
 
     @extend_schema(
         operation_id="registration_options",
@@ -628,7 +647,7 @@ class RegistrationReportView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
-    throttle_classes = [OTPIPThrottle]
+    throttle_classes = [IdentityReportThrottle]
 
     @extend_schema(
         request=IdentityReportCreateSerializer,
