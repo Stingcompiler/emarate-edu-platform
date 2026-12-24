@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import io
 from datetime import date, datetime
+from zipfile import BadZipFile
 
 import phonenumbers
 from django.conf import settings
@@ -25,6 +26,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext, gettext_lazy
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from audit.services import RequestMeta, record
 from core.text import clean_number, normalize_name
@@ -45,6 +47,9 @@ COLUMN_LABELS = {
     "level": gettext_lazy("Level"),
     "semester": gettext_lazy("Semester"),
     "course_code": gettext_lazy("Course code"),
+    "course_name": gettext_lazy("Course name"),
+    "credit_hours": gettext_lazy("Credit hours"),
+    "tracks": gettext_lazy("Track"),
 }
 
 
@@ -196,7 +201,13 @@ def read_table(
         text = content.decode("utf-8-sig")
         table = list(csv.reader(io.StringIO(text)))
     elif lower.endswith((".xlsx", ".xlsm")):
-        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        try:
+            workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        except (BadZipFile, InvalidFileException, KeyError, ValueError, OSError):
+            # Another kind of file renamed, or one cut short.
+            raise ImportFileError(
+                gettext("The file cannot be read. Save it again as Excel (.xlsx) and upload it.")
+            ) from None
         sheet = workbook.worksheets[0]
         table = [["" if c is None else c for c in row] for row in sheet.iter_rows(values_only=True)]
     else:

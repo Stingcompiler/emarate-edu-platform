@@ -7,7 +7,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from accounts.rbac import Role
 from admissions import services as admissions
@@ -86,6 +86,7 @@ def test_every_message_has_its_arabic():
     assert untranslated == [] and fuzzy == []
 
 
+@translation.override("ar")  # whatever language the test before left active
 def test_the_exam_builder_warns_in_arabic(classroom):
     now = timezone.now()
     exam = Exam.objects.create(

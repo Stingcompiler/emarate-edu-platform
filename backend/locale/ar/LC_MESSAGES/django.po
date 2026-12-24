@@ -2070,3 +2070,28 @@ msgstr "بعض هؤلاء الطلاب ليسوا من طلابك."
 #, python-format
 msgid "It is not time to choose a track for %(name)s yet."
 msgstr "لم يحن وقت تحديد تخصص %(name)s بعد."
+
+msgid "Course name"
+msgstr "اسم المادة"
+
+msgid "Credit hours"
+msgstr "الساعات"
+
+msgid "Track"
+msgstr "التخصص"
+
+msgid "The file cannot be read. Save it again as Excel (.xlsx) and upload it."
+msgstr "تعذّرت قراءة الملف. احفظه من جديد بصيغة Excel ‏(.xlsx) ثم ارفعه."
+
+#, python-format
+msgid "track: this programme has no track %(name)s"
+msgstr "التخصص: لا تخصص باسم «%(name)s» في هذا البرنامج"
+
+msgid "course code: duplicated in this file"
+msgstr "رمز المادة: مكرر في الملف"
+
+msgid "credit hours: a whole number from 1 to 12"
+msgstr "الساعات: رقم صحيح من 1 إلى 12"
+
+msgid "The programme's courses changed meanwhile. Check the file again."
+msgstr "تغيّرت مواد البرنامج أثناء ذلك. افحص الملف من جديد."
