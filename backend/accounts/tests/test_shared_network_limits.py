@@ -2,9 +2,9 @@
 let many students through it, and still stop guessing (2026-12-24)."""
 
 import pytest
-from django.core.cache import cache
 from rest_framework.throttling import SimpleRateThrottle
 
+from accounts.rbac import Role
 from conftest import PASSWORD, last_code
 from organization.models import SystemSettings
 
@@ -88,4 +88,47 @@ def test_a_code_still_takes_few_guesses(
 def test_identity_reports_keep_their_own_limit(api):
     codes = [api().post(REPORT, {}).status_code for _ in range(21)]
     assert codes == [400] * 20 + [429]
-    cache.clear()
+
+
+LOGIN = "/api/v1/auth/login"
+
+
+def test_a_lab_signs_in_within_a_minute_and_keeps_its_sessions(api, make_user):
+    users = [make_user(Role.STUDENT, email=f"lab{i}@x.test") for i in range(40)]
+    browsers = []
+    for user in users:
+        browser = api()
+        assert browser.get("/api/public/csrf").status_code == 200
+        body = {"identifier": user.email, "password": PASSWORD}
+        assert browser.post(LOGIN, body).status_code == 200, user.email
+        browsers.append(browser)
+    # A quarter of an hour later they all renew at once.
+    assert {b.post("/api/v1/auth/refresh").status_code for b in browsers} == {200}
+
+
+def test_one_address_still_has_a_limit_and_says_which(api, make_user):
+    make_user(Role.STUDENT, email="one@x.test")
+    guesses = [
+        api().post(LOGIN, {"identifier": f"nobody{i}@x.test", "password": "guess"})
+        for i in range(61)
+    ]
+    assert [g.status_code for g in guesses] == [400] * 60 + [429]
+    assert guesses[-1].json()["code"] == "throttled"
+
+
+def test_an_account_is_locked_after_ten_wrong_passwords(api, make_user):
+    make_user(Role.STUDENT, email="one@x.test")
+    wrong = [
+        api().post(LOGIN, {"identifier": "one@x.test", "password": "guess"}) for _ in range(11)
+    ]
+    assert [w.status_code for w in wrong] == [400] * 10 + [429]
+    assert wrong[-1].json()["code"] != "throttled"
+
+
+def test_retyping_a_password_is_limited_per_user_not_per_address(api, make_user):
+    body = {"current_password": "guess", "new_password": "An0ther-pass-2026"}
+    one, two = api(make_user(Role.TEACHER, email="t1@x.test")), None
+    codes = [one.post("/api/v1/auth/change-password", body).status_code for _ in range(11)]
+    assert codes == [400] * 10 + [429]
+    two = api(make_user(Role.TEACHER, email="t2@x.test"))
+    assert two.post("/api/v1/auth/change-password", body).status_code == 400

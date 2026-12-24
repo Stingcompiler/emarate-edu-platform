@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # Limits that keep guessing and flooding out: without their counts they let nothing through.
-CLOSED_SCOPES = frozenset({"login", "otp", "otp_ip", "contact", "contact_status"})
+CLOSED_SCOPES = frozenset({"login", "password_check", "otp", "otp_ip", "contact", "contact_status"})
 WARN_EVERY = 60  # seconds between two log lines about the same outage, per process
 
 _last_warning: dict[str, float] = {}

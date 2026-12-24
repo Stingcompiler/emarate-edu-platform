@@ -31,25 +31,43 @@ export function Login() {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const { data, response } = await api.POST("/api/v1/auth/login", {
-      body: { identifier: identifier.trim(), password },
-    });
-    setBusy(false);
-    if (data) {
-      client.clear(); // nothing cached from another account survives a sign-in (S1)
-      client.setQueryData(["me"], data);
-      navigate(next, { replace: true });
-      return;
-    }
-    if (response.status === 403) {
+    try {
+      const { data, error, response } = await api.POST("/api/v1/auth/login", {
+        body: { identifier: identifier.trim(), password },
+      });
+      if (data) {
+        client.clear(); // nothing cached from another account survives a sign-in (S1)
+        client.setQueryData(["me"], data);
+        navigate(next, { replace: true });
+        return;
+      }
+      if (response.status === 403) {
+        setError({
+          tone: "warning",
+          text: "حسابك بانتظار اعتماد مدير القسم. سنرسل لك بريدًا عند الاعتماد.",
+        });
+      } else if (response.status === 429) {
+        // Too many sign-ins from one network in a minute (a lab), or the account's own lock.
+        setError(
+          (error as { code?: string } | undefined)?.code === "throttled"
+            ? {
+                tone: "warning",
+                text: "يدخل كثيرون من هذه الشبكة الآن. انتظر دقيقة ثم أعد المحاولة.",
+              }
+            : { tone: "danger", text: "محاولات كثيرة خاطئة. انتظر 15 دقيقة ثم أعد المحاولة." },
+        );
+      } else if (response.status >= 500) {
+        setError({ tone: "warning", text: "البوابة لا تستجيب الآن. أعد المحاولة بعد قليل." });
+      } else {
+        setError({ tone: "danger", text: "رقم النظام أو البريد أو كلمة المرور غير صحيحة." });
+      }
+    } catch {
       setError({
         tone: "warning",
-        text: "حسابك بانتظار اعتماد مدير القسم. سنرسل لك بريدًا عند الاعتماد.",
+        text: "تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.",
       });
-    } else if (response.status === 429) {
-      setError({ tone: "danger", text: "محاولات كثيرة خاطئة. انتظر 15 دقيقة ثم أعد المحاولة." });
-    } else {
-      setError({ tone: "danger", text: "رقم النظام أو البريد أو كلمة المرور غير صحيحة." });
+    } finally {
+      setBusy(false);
     }
   }
 

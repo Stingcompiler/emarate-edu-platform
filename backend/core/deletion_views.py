@@ -18,7 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.throttles import LoginThrottle
+from accounts.throttles import PasswordCheckThrottle
 from audit.services import RequestMeta
 from core import deletions
 from core.errors import Conflict, Invalid
@@ -155,7 +155,7 @@ class DeletionView(APIView):
     after a backup (202 and the job); the rest is done here (200 and what was removed)."""
 
     permission_classes = [IsAuthenticated, capability("records.delete_all")]
-    throttle_classes = [LoginThrottle]
+    throttle_classes = [PasswordCheckThrottle]
 
     @extend_schema(
         request=RecordDeletionSerializer,

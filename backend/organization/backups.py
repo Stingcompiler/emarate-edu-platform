@@ -22,7 +22,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.throttles import LoginThrottle
+from accounts.throttles import PasswordCheckThrottle
 from audit.services import RequestMeta, record
 from core import backups
 from core.errors import Conflict, Invalid
@@ -236,7 +236,7 @@ class BackupDownloadView(APIView):
     minutes: the browser fetches it as an ordinary download, streamed, whatever its size."""
 
     permission_classes = [IsAuthenticated, capability("backups.download")]
-    throttle_classes = [LoginThrottle]
+    throttle_classes = [PasswordCheckThrottle]
 
     @extend_schema(request=BackupDownloadSerializer, responses=BackupTicketSerializer)
     def post(self, request):
@@ -371,7 +371,7 @@ class BackupRestoreView(APIView):
     page learns the outcome from ``GET /backups`` (``restore``) once the platform is open."""
 
     permission_classes = [IsAuthenticated, capability("backups.restore")]
-    throttle_classes = [LoginThrottle]
+    throttle_classes = [PasswordCheckThrottle]
 
     @extend_schema(request=BackupRestoreSerializer, responses={202: RestoreStateSerializer})
     def post(self, request):
@@ -543,7 +543,7 @@ class BackupUploadRestoreView(APIView):
     copy's (core.restore.run) — refused, again, unless the platform is still empty."""
 
     permission_classes = [IsAuthenticated, capability("backups.restore")]
-    throttle_classes = [LoginThrottle]
+    throttle_classes = [PasswordCheckThrottle]
 
     @extend_schema(request=BackupUploadRestoreSerializer, responses={202: RestoreStateSerializer})
     def post(self, request, upload_id: str):
