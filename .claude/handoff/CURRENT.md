@@ -5,7 +5,11 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
-- **Sign-up keeps going (owner, 2026-12-24, «نعم»)** — branch `fix/registration-keeps-going`.
+- **Sign-in from one network (owner, 2026-12-25, «توصياتك»)** — branch `fix/sign-in-from-one-network`.
+  - `login` is 60 a minute per address (was 10): enough for a lab. Do not raise it further without measuring a password check on the server first.
+  - `session` (600/minute per address) covers the CSRF cookie and the token's renewal; `password_check` (10/minute per user) covers typing one's own password again (change, backups, deletions), which used the sign-in limit.
+  - The sign-in page tells a busy network from a locked account, and a server fault or a lost connection from a wrong password.
+- **Sign-up keeps going (owner, 2026-12-24, «نعم»)** — merged as #396, live 2026-12-25.
   - The per-address limit of 20 code requests an hour stopped the seventh student of a lab: `otp_ip` is 600 now. Details that match no student have their own limit (`registration_miss` 120/hour, only misses counted), identity reports keep 20. The page's own reads use `public_read`.
   - `/register` goes on where it stopped after a reload or a trip to the email (`lib/registration.ts`: this tab only, 30 minutes, never the code or the password), with «البدء من جديد» for the next student on the device.
   - The code step shows the server's own reason (it said «الرمز غير صحيح» for everything), a lost connection frees the button, and a refused resend stays at the code.

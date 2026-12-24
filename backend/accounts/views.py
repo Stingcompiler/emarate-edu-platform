@@ -76,7 +76,9 @@ from .throttles import (
     LoginThrottle,
     OTPIPThrottle,
     OTPTargetThrottle,
+    PasswordCheckThrottle,
     RegistrationMissThrottle,
+    SessionThrottle,
 )
 
 REFRESH_COOKIE_PATH = "/api/v1/auth/"
@@ -119,8 +121,7 @@ class CsrfView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
-    # Opened with the page: a class opening it together ran out of the visitors' 30 a minute.
-    throttle_classes = [PublicReadThrottle]
+    throttle_classes = [SessionThrottle]
 
     @extend_schema(responses=DetailSerializer, tags=["auth"])
     def get(self, request):
@@ -148,6 +149,7 @@ class RefreshView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [SessionThrottle]
 
     @extend_schema(request=None, responses={200: DetailSerializer}, tags=["auth"])
     def post(self, request):
@@ -700,7 +702,7 @@ class ChangePasswordView(APIView):
     """A signed-in user changes their own password (also the first step after an admin reset)."""
 
     permission_classes = [IsAuthenticated]
-    throttle_classes = [LoginThrottle]
+    throttle_classes = [PasswordCheckThrottle]
 
     @extend_schema(
         request=ChangePasswordSerializer, responses={200: DetailSerializer}, tags=["auth"]

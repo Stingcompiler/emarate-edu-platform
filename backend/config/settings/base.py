@@ -225,7 +225,12 @@ REST_FRAMEWORK = {
         "anon": "30/minute",
         "public_read": "120/minute",  # cached site content (core.throttles)
         "user": "240/minute",  # an SPA page makes ~10 requests; exams save per answer
-        "login": "10/minute",  # per IP (docs/05 §7)
+        # Per IP, and a lab is one IP (docs/05 §7): 10 made its students wait their turn. Not
+        # higher without measuring: a password check is slow on purpose, and the server carries
+        # every sign-in. An account's own lock (LOGIN_MAX_FAILURES) is what stops guessing.
+        "login": "60/minute",
+        "session": "600/minute",  # the CSRF cookie and the token's renewal, per IP
+        "password_check": "10/minute",  # one's own password again, per user
         "otp": "5/hour",  # per email target
         # Per IP, and a lab or a phone network is one IP: creating one account asks three times,
         # so 20 an hour stopped the seventh student (2026-12-24). What stops guessing a code is
