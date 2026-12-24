@@ -196,12 +196,12 @@ export function ImportCourses({
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-2 p-4">
-            {changes > 0 && (
+            {changes > 0 && file && (
               <Button
-                disabled={send.isPending || !file}
+                disabled={send.isPending}
                 onClick={() => {
                   setPreview(result);
-                  send.mutate({ file: file!, digest: result.digest });
+                  send.mutate({ file, digest: result.digest });
                 }}
               >
                 {send.isPending ? "لحظة…" : `اعتماد (${num(changes)})`}
