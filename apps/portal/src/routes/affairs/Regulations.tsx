@@ -20,8 +20,10 @@ import { can } from "../../lib/nav";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { ZONE } from "../../lib/time";
 
 const date = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   day: "numeric",
   month: "long",
   year: "numeric",

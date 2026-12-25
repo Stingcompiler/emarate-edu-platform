@@ -7,6 +7,7 @@ import { TEACHER_STATUS, days, num, pct } from "../../lib/reports";
 import { STATUS_LABEL } from "../../lib/visitor";
 import { PrintLayout, PrintStats, PrintTable } from "./PrintLayout";
 import { count, N } from "../../lib/format";
+import { ZONE } from "../../lib/time";
 
 /** Print view of a frozen report snapshot (any kind). */
 export function PrintReport() {
@@ -29,7 +30,7 @@ export function PrintReport() {
     );
   const meta = (
     <>
-      <p>أُصدر {new Date(s.created_at).toLocaleString("ar-u-nu-latn")}</p>
+      <p>أُصدر {new Date(s.created_at).toLocaleString("ar-u-nu-latn", { timeZone: ZONE })}</p>
       <p>بواسطة {s.created_by_name}</p>
       <p dir="ltr" className="font-mono">
         #{s.digest.slice(0, 12)}

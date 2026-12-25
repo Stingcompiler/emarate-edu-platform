@@ -463,6 +463,10 @@ class _PublicRead(_Public):
     throttle_classes = [PublicReadThrottle]
 
 
+# The static site builds a page for each row it is given: what falls off the list loses its page.
+PUBLIC_ROWS = 1000
+
+
 @PUBLIC_CACHE
 @extend_schema(tags=["public"])
 class PublicPageView(_PublicRead):
@@ -476,7 +480,7 @@ class PublicPageView(_PublicRead):
 class PublicNewsList(_PublicRead):
     @extend_schema(responses=PublicNewsSerializer(many=True))
     def get(self, request):
-        rows = _published(News.objects.select_related("cover", "event"))[:30]
+        rows = _published(News.objects.select_related("cover", "event"))[:PUBLIC_ROWS]
         return Response(PublicNewsSerializer(rows, many=True).data)
 
 
@@ -505,7 +509,7 @@ class PublicEventList(_PublicRead):
             rows = published.filter(ends_at__lt=now).order_by("-starts_at")
         else:
             rows = published.filter(ends_at__gte=now)
-        return Response(EventSerializer(rows[:50], many=True).data)
+        return Response(EventSerializer(rows[:PUBLIC_ROWS], many=True).data)
 
 
 @PUBLIC_CACHE
@@ -524,7 +528,9 @@ class PublicAnnouncementList(_PublicRead):
         operation_id="public_announcements_list", responses=PublicAnnouncementSerializer(many=True)
     )
     def get(self, request):
-        rows = Announcement.objects.filter(services.public_q()).select_related("cover")[:30]
+        rows = Announcement.objects.filter(services.public_q()).select_related("cover")[
+            :PUBLIC_ROWS
+        ]
         return Response(PublicAnnouncementSerializer(rows, many=True).data)
 
 

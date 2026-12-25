@@ -22,10 +22,15 @@ import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { ZONE, dayOf, yourTime } from "../../lib/time";
 
 type Session = Schemas["LiveSession"];
-const time = new Intl.DateTimeFormat("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
-const day = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long" });
+const time = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
+const day = new Intl.DateTimeFormat("ar-u-nu-latn", { timeZone: ZONE, weekday: "long" });
 const PROVIDER: Record<string, string> = {
   teams: "Teams",
   meet: "Meet",
@@ -66,7 +71,7 @@ export function LiveList() {
   for (const s of upcoming) {
     const g =
       new Date(s.starts_at).getTime() > now
-        ? new Date(s.starts_at).toDateString() === new Date().toDateString()
+        ? dayOf(s.starts_at) === dayOf(now)
           ? "today"
           : "week"
         : "today";
@@ -120,7 +125,10 @@ export function LiveList() {
               {s.title}
             </p>
             <p className="text-sm text-text-muted">
-              {s.host_name} · {PROVIDER[s.provider]} · بدأ {time.format(new Date(s.starts_at))}
+              {s.host_name} · {PROVIDER[s.provider]} · بدأ{" "}
+              {[time.format(new Date(s.starts_at)), yourTime(s.starts_at)]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             {s.can_join && (
               <Button
@@ -151,6 +159,11 @@ export function LiveList() {
                       {s.course_code ? `${s.course_code} · ` : ""}
                       {s.title}
                     </span>
+                    {yourTime(s.starts_at) && (
+                      <span className="block text-xs font-semibold text-text">
+                        {yourTime(s.starts_at)}
+                      </span>
+                    )}
                     <span className="text-xs text-text-muted">
                       {PROVIDER[s.provider]} · {s.host_name}
                       {s.program_name ? ` · ${s.program_name} — المستوى ${s.level}` : ""}

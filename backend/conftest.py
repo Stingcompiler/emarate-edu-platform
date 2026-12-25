@@ -188,8 +188,9 @@ def count_queries(api):
 
 
 def last_code() -> str:
-    """The 6-digit code in the most recent email."""
-    return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+    """The newest 6-digit code sent: codes leave before the ordinary mail waiting with them."""
+    codes = [re.search(r"رمز[^:\n]*: (\d{6})\b", m.body) for m in mail.outbox]
+    return [c for c in codes if c][-1].group(1)
 
 
 @pytest.fixture

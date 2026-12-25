@@ -8,16 +8,20 @@ OPS_ALERT_EMAIL when set, and leaves an in-app notification. One alert per unit 
 
 from __future__ import annotations
 
+import logging
 import socket
 import tempfile
 import time
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError
 from django.utils import timezone
 
 from notifications.mail import send_mail
+
+logger = logging.getLogger(__name__)
 
 QUIET_SECONDS = 3600
 
@@ -62,28 +66,39 @@ class Command(BaseCommand):
         from notifications.models import Category
         from notifications.services import notify
 
-        admins = list(
-            User.objects.filter(
-                is_active=True,
-                role_assignments__role__in=[Role.SYSTEM_ADMIN, Role.SYSTEM_SUPERVISOR],
-            ).distinct()
-        )
-        recipients = sorted({u.email for u in admins if u.email})
-        if getattr(settings, "OPS_ALERT_EMAIL", ""):
-            recipients.append(settings.OPS_ALERT_EMAIL)
+        try:
+            admins = list(
+                User.objects.filter(
+                    is_active=True,
+                    role_assignments__role__in=[Role.SYSTEM_ADMIN, Role.SYSTEM_SUPERVISOR],
+                ).distinct()
+            )
+        except DatabaseError:  # the database is what stopped: OPS_ALERT_EMAIL still hears
+            logger.exception("could not read who the system admins are")
+            admins = []
+        # A set: the address kept in the settings may be an admin's own.
+        recipients = sorted({*(u.email for u in admins), settings.OPS_ALERT_EMAIL} - {""})
+        if not recipients:
+            raise CommandError("nobody to tell: no system admin was read, OPS_ALERT_EMAIL is empty")
         when = timezone.localtime().strftime("%Y-%m-%d %H:%M")
         host = socket.gethostname()
         label = unit_label(unit)
         title = f"تنبيه تشغيل: تعثّر {label}"
         body = f"{label} لم يكتمل على الخادم في {when}. {detail_ar(detail)}".strip()
+        if unit == "ecst-health" and detail:
+            title = "تنبيه تشغيل: خلل في المنصة"
+            body = f"{detail_ar(detail)} رُصد في {when}."
         # The unit's own name goes to the e-mail only, for whoever has to look at the server.
         email_body = (
             f"{body}\n\nالخادم: {host}\nالوحدة: {unit}\nالتفاصيل في دليل التشغيل (القسم 9)."
         )
-        sent = 0
-        if recipients:
-            sent = send_mail(title, email_body, None, recipients, fail_silently=False)
+        # In the portal first: a mail provider that refuses must not hide the alert.
         if admins:
-            notify(admins, category=Category.OPS, title=title, body=body, channels=["inapp"])
+            try:
+                notify(admins, category=Category.OPS, title=title, body=body, channels=["inapp"])
+                stamp.touch()
+            except Exception:  # Redis is what stopped: the e-mail still goes
+                logger.exception("the alert did not reach the portal")
+        sent = send_mail(title, email_body, None, recipients, fail_silently=False)
         stamp.touch()
         self.stdout.write(f"alert for {unit}: {sent} email(s) to {len(recipients)} recipient(s)")

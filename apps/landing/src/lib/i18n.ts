@@ -94,10 +94,16 @@ export const fmtDate = (
   lang: Lang,
   iso: string,
   opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
-) => new Date(iso).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en-GB", opts);
+) =>
+  new Date(iso).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en-GB", {
+    // The college's day and hour: the site is built on a server whose clock is UTC.
+    timeZone: "Africa/Khartoum",
+    ...opts,
+  });
 /** A time of day alone («3:00 م» · «15:00»): toLocaleDateString would add the date. */
 export const fmtTime = (lang: Lang, iso: string) =>
   new Date(iso).toLocaleTimeString(lang === "ar" ? "ar-u-nu-latn" : "en-GB", {
+    timeZone: "Africa/Khartoum",
     hour: "numeric",
     minute: "2-digit",
   });

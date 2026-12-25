@@ -172,6 +172,7 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     "me-courses": ("/api/v1/me/courses", EVERYONE, frozenset()),
     "system-settings": ("/api/v1/system-settings", frozenset({R.SYSTEM_ADMIN}), frozenset()),
     "system-status": ("/api/v1/system-status", frozenset({R.SYSTEM_ADMIN}), frozenset()),
+    "failed-emails": ("/api/v1/failed-emails", frozenset({R.SYSTEM_ADMIN}), frozenset()),
     "backups": ("/api/v1/backups", frozenset({R.SYSTEM_ADMIN}), frozenset()),
     # Requests to delete an announcement or a sent notification (owner, 2026-11-05).
     "deletion-request-list": (
@@ -264,6 +265,11 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     ),
     "audit-log-list": ("/api/v1/audit-logs", AUDIT | AUDIT_DOMAIN | AUDIT_PROGRAMME, frozenset()),
     # The world's entry is filed under the department only: not a programme's to read.
+    "audit-log-export": (
+        "/api/v1/audit-logs/export",
+        AUDIT | AUDIT_DOMAIN | AUDIT_PROGRAMME,
+        frozenset(),
+    ),
     "audit-log-detail": ("/api/v1/audit-logs/{audit}", AUDIT, AUDIT_DOMAIN | AUDIT_PROGRAMME),
     "lecture-list": ("/api/v1/lectures", LEARNING, frozenset()),
     "lecture-detail": ("/api/v1/lectures/{lecture}", LEARNING, SHUT),

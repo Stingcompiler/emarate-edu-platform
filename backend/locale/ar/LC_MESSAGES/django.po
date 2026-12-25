@@ -2128,3 +2128,6 @@ msgstr "سطران يبدآن من الدرجة نفسها."
 
 msgid "The band starting at 0 is the fail: its letter must be F."
 msgstr "السطر الذي يبدأ من الصفر هو الرسوب، فتقديره F."
+
+msgid "The file is too large."
+msgstr "الملف أكبر من الحد المسموح."

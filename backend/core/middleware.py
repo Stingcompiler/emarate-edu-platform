@@ -5,6 +5,8 @@ only for origins listed in ``PUBLIC_SITE_ORIGINS`` (the Astro site). No
 credentials are allowed: those endpoints use no cookies or sessions.
 """
 
+import re
+
 from django.conf import settings
 from django.http import HttpResponse
 from django.utils.cache import patch_vary_headers
@@ -82,6 +84,48 @@ class NulByteMiddleware:
         return self.get_response(request)
 
 
+class BodyLimitMiddleware:
+    """Refuse a body larger than anything the platform takes, before it is read: the file rules
+    look at a size only once the whole file has arrived on the disk. A lecture video alone may
+    be long, and only its own address takes one."""
+
+    MB = 1024 * 1024
+    # The largest file of the signed-in pages is a lecture's (100 MB); visitors send 10 MB.
+    SIGNED_IN = 110 * MB
+    VISITORS = 12 * MB
+    VISITOR_PATHS = ("/api/public/", "/api/visitor/", "/api/v1/auth/")
+    VIDEO = re.compile(r"^/api/v1/videos/[0-9a-f-]+/upload$")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def _limit(self, path: str) -> int:
+        if path.startswith(self.VISITOR_PATHS):
+            return self.VISITORS
+        if self.VIDEO.match(path):
+            return (settings.VIDEO_MAX_MB + 1) * self.MB
+        return self.SIGNED_IN
+
+    def __call__(self, request):
+        try:
+            size = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            size = 0
+        if size > self._limit(request.path):
+            from django.http import JsonResponse
+            from django.utils.translation import gettext
+
+            from core.exceptions import PROBLEM_CONTENT_TYPE, problem
+
+            return JsonResponse(
+                problem(413, detail=gettext("The file is too large."), code="too_large"),
+                status=413,
+                content_type=PROBLEM_CONTENT_TYPE,
+                json_dumps_params={"ensure_ascii": False},
+            )
+        return self.get_response(request)
+
+
 class AtomicWritesMiddleware:
     """A write request runs in one transaction (review 2026-10-04 C5): when anything raises
     after a business change, the change and its audit entry go away together instead of
@@ -117,7 +161,7 @@ class MaintenanceMiddleware:
     the question «is it over?» stay open — the first so that monitoring does not take a
     planned pause for a failure, the second for the portal's waiting screen."""
 
-    OPEN = frozenset({"/api/public/health", "/api/public/maintenance"})
+    OPEN = frozenset({"/api/public/health", "/api/public/health/all", "/api/public/maintenance"})
     CLOSED = ("/api/", "/admin")
     SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 

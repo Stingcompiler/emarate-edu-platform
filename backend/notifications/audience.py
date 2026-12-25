@@ -15,7 +15,7 @@ An audience is JSON:
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q, QuerySet
+from django.db.models import Count, Q, QuerySet
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -346,6 +346,33 @@ def options(sender) -> list[dict]:
                 keep_empty=False,
             )
 
+    def add_courses(where: Q) -> None:
+        """This term's courses of a place the sender manages, counted in one query (three for
+        each course before). Whom each reaches is ``resolve``'s rule for an offering."""
+        reached = Q(
+            enrollments__status="active",
+            enrollments__student_record__status="active",
+            enrollments__student_record__user__is_active=True,
+        )
+        for offering in (
+            CourseOffering.objects.filter(where, term__is_current=True)
+            .select_related("course")
+            .annotate(
+                reach=Count("enrollments__student_record__user", filter=reached, distinct=True)
+            )
+            .order_by("course__code", "section", "id")
+        ):
+            if offering.reach:
+                found.append(
+                    {
+                        "group": "course",
+                        "label": f"{offering.course.code} — {offering.course.name_ar} "
+                        f"({offering.section})",
+                        "audience": {"type": "offering", "ids": [offering.pk]},
+                        "count": offering.reach,
+                    }
+                )
+
     scope = rbac.scope_for(sender, "learning.manage")
     if not scope.none and not scope.everything:
         for department in Department.objects.filter(pk__in=scope.departments):
@@ -363,15 +390,7 @@ def options(sender) -> list[dict]:
                         keep_empty=False,
                     )
                 add_tracks(program)
-            for offering in CourseOffering.objects.filter(
-                course__department=department, term__is_current=True
-            ).select_related("course"):
-                add(
-                    "course",
-                    f"{offering.course.code} — {offering.course.name_ar} ({offering.section})",
-                    {"type": "offering", "ids": [offering.pk]},
-                    keep_empty=False,
-                )
+            add_courses(Q(course__department=department))
             add(
                 "staff",
                 f"أساتذة ومعيدو قسم {department.name_ar}",
@@ -399,15 +418,7 @@ def options(sender) -> list[dict]:
                     keep_empty=False,
                 )
             add_tracks(program)
-            for offering in CourseOffering.objects.filter(
-                course__program=program, term__is_current=True
-            ).select_related("course"):
-                add(
-                    "course",
-                    f"{offering.course.code} — {offering.course.name_ar} ({offering.section})",
-                    {"type": "offering", "ids": [offering.pk]},
-                    keep_empty=False,
-                )
+            add_courses(Q(course__program=program))
     teaching = (
         rbac.teaching(sender)
         .filter(offering__term__is_current=True)

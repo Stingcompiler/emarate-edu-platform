@@ -161,7 +161,7 @@ class OfferingViewSet(ScopedModelViewSet):
 
     def get_queryset(self):
         self.queryset = (
-            CourseOffering.objects.select_related("course", "term")
+            CourseOffering.objects.select_related("course__program", "term")
             .prefetch_related(_INSTRUCTORS, "course__tracks")
             .annotate(enrolled_count=Count("enrollments", filter=Q(enrollments__status="active")))
             # GROUP BY drops the model's default ordering; restate it for pagination.
@@ -381,7 +381,7 @@ class EnrollmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
 
     def get_queryset(self):
         queryset = Enrollment.objects.select_related(
-            "student_record", "offering__course", "offering__term"
+            "student_record", "offering__course__program", "offering__term"
         ).prefetch_related(
             Prefetch(
                 "offering__instructors", queryset=OfferingInstructor.objects.select_related("user")

@@ -1043,8 +1043,11 @@ def _registration_details(locked: Application, program) -> dict:
             )
         details["university_number"] = number
     schema = locked.form_template.schema if locked.form_template_id else {}
-    own = {f["key"] for f in applicant_fields(schema)}
-    answers = {k: v for k, v in locked.answers.items() if not own or k in own}
+    fields = applicant_fields(schema)
+    # A field its condition hides is not answered: a national number typed before choosing the
+    # passport stays in the draft and is not the student's.
+    own = {f["key"] for f in fields if _visible(f, locked.answers)}
+    answers = {k: v for k, v in locked.answers.items() if not fields or k in own}
     if isinstance(answers.get("full_name_en"), str):
         details["full_name_en"] = answers["full_name_en"].strip()[:200]
     gender = {"ذكر": "male", "أنثى": "female"}.get(answers.get("gender"))

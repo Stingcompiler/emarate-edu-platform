@@ -73,7 +73,7 @@ const jsonLd = {
   <PageHead
     lang={lang}
     title={e.title}
-    lead={`${when}${until ? ` – ${until}` : ""}${e.location ? ` · ${e.location}` : ""}`}
+    lead={`${when}${until ? ` – ${until}` : ""} ${L("بتوقيت الخرطوم", "Khartoum time")}${e.location ? ` · ${e.location}` : ""}`}
     crumbs={[[lang === "ar" ? "الفعاليات" : "Events", "events/"]]}
   >
     {ended && (

@@ -19,9 +19,11 @@ import { useMe } from "../../lib/auth";
 import { count, N } from "../../lib/format";
 import { ALL, Pager, useLocalPages } from "../../components/Pager";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { yourTime, ZONE } from "../../lib/time";
 
 type Exam = Schemas["Exam"];
 const when = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   weekday: "short",
   day: "numeric",
   month: "short",
@@ -116,6 +118,13 @@ export function Exams() {
                 {rows.map((exam) => {
                   const [top, bottom] = splitCode(exam.course_code);
                   const phase = examPhase(exam, now);
+                  const at = phase.key === "published" ? exam.closes_at : exam.opens_at;
+                  const schedule = [
+                    `${phase.key === "published" ? "يُغلق " : ""}${when.format(new Date(at))}`,
+                    yourTime(at),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
                   return (
                     <Link
                       key={exam.public_id}
@@ -130,16 +139,14 @@ export function Exams() {
                           </span>
                           {/* Phones: one meta line; desktop: its own columns (DesktopDeptExams). */}
                           <span className="text-xs text-text-muted lg:hidden">
-                            {exam.course_name} · {when.format(new Date(exam.opens_at))} ·{" "}
+                            {exam.course_name} · {schedule} ·{" "}
                             {count(exam.duration_minutes, N.minute)}
                           </span>
                           <span className="hidden truncate text-xs text-text-muted lg:block">
                             {exam.course_name}
                           </span>
                         </span>
-                        <span className="hidden text-sm text-text lg:block">
-                          {when.format(new Date(exam.opens_at))}
-                        </span>
+                        <span className="hidden text-sm text-text lg:block">{schedule}</span>
                         <span className="hidden text-sm text-text-muted lg:block">
                           {count(exam.duration_minutes, N.minute)}
                         </span>

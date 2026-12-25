@@ -1,11 +1,21 @@
 from celery import shared_task
 
 
-@shared_task
-def trigger_site_rebuild() -> bool:
+@shared_task(bind=True, max_retries=5)
+def trigger_site_rebuild(self) -> bool:
+    """A hook that does not answer is asked again after 1, 2, 4, 8 and 16 minutes: what was
+    published stayed off the site until the next save or the six-hourly build."""
+    from django.conf import settings
+
     from .services import call_rebuild_hook
 
-    return call_rebuild_hook()
+    if call_rebuild_hook():
+        return True
+    if not settings.SITE_REBUILD_HOOK_URL.startswith("https://"):
+        return False  # not set up: nothing to try again
+    if self.request.retries >= self.max_retries or settings.CELERY_TASK_ALWAYS_EAGER:
+        return False
+    raise self.retry(countdown=60 * 2**self.request.retries)
 
 
 @shared_task

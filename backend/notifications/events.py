@@ -11,6 +11,8 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
+from core.times import moment
+
 from .models import Category
 from .services import claim_reminder, notify, notify_audience
 
@@ -36,7 +38,7 @@ def lecture_published(lecture) -> None:
 
 def assignment_published(assignment) -> None:
     offering = assignment.offering
-    due = timezone.localtime(assignment.due_at).strftime("%Y-%m-%d %H:%M")
+    due = moment(assignment.due_at)
     notify_audience(
         {"type": "offering", "ids": [offering.pk]},
         category=Category.COURSE,

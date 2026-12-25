@@ -26,6 +26,7 @@ import { ALL } from "../../components/Pager";
 import { Select } from "../../components/Select";
 import { useKept } from "../../lib/kept";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { ZONE } from "../../lib/time";
 
 /** Board: DesktopDeptProfessors (desktop, list + detail); phone derived — list then detail. */
 export function Members() {
@@ -156,6 +157,7 @@ export function Members() {
                   <span className="text-xs text-text-muted">
                     {selected.kind === "ta" ? "معيد" : "أستاذ"} · انضم{" "}
                     {new Date(selected.created_at).toLocaleDateString("ar-u-nu-latn", {
+                      timeZone: ZONE,
                       month: "long",
                       year: "numeric",
                     })}{" "}

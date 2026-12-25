@@ -28,10 +28,15 @@ import { useConfirm } from "../../components/Confirm";
 import { Inbox, inboxState } from "../homes/Inbox";
 import { useKept } from "../../lib/kept";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { ZONE, ZONE_LABEL, fromWall, toWall } from "../../lib/time";
 
-const day = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric" });
-const month = new Intl.DateTimeFormat("ar-u-nu-latn", { month: "long" });
-const time = new Intl.DateTimeFormat("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+const day = new Intl.DateTimeFormat("ar-u-nu-latn", { timeZone: ZONE, day: "numeric" });
+const month = new Intl.DateTimeFormat("ar-u-nu-latn", { timeZone: ZONE, month: "long" });
+const time = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
 const LABEL: Record<string, string> = { draft: "مسودة", published: "منشورة", cancelled: "ملغاة" };
 
 /** Board: EventsManagerHome (phone); desktop derived. */
@@ -200,11 +205,6 @@ export function Events() {
   );
 }
 
-const local = (iso: string) =>
-  new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-
 /** Board: EventsManagerEventNew (phone): details + live preview card; desktop derived side by side. */
 export function EventEditor() {
   const confirm = useConfirm();
@@ -231,8 +231,8 @@ export function EventEditor() {
     description: "",
     location: "",
     registration_url: "",
-    starts_at: local(start.toISOString()),
-    ends_at: local(new Date(start.getTime() + 3 * 3_600_000).toISOString()),
+    starts_at: toWall(start.toISOString()),
+    ends_at: toWall(new Date(start.getTime() + 3 * 3_600_000).toISOString()),
   });
   useEffect(() => {
     const e = event.data;
@@ -243,8 +243,8 @@ export function EventEditor() {
         description: htmlToText(e.description),
         location: e.location ?? "",
         registration_url: e.registration_url ?? "",
-        starts_at: local(e.starts_at),
-        ends_at: local(e.ends_at),
+        starts_at: toWall(e.starts_at),
+        ends_at: toWall(e.ends_at),
       });
   }, [event.data]);
   const save = useMutation({
@@ -252,8 +252,8 @@ export function EventEditor() {
       const body = {
         ...form,
         description: textToHtml(form.description),
-        starts_at: new Date(form.starts_at).toISOString(),
-        ends_at: new Date(form.ends_at).toISOString(),
+        starts_at: fromWall(form.starts_at),
+        ends_at: fromWall(form.ends_at),
         status,
       } as never;
       const res = creating
@@ -323,13 +323,13 @@ export function EventEditor() {
                 hint="يُملأ من العنوان تلقائيًا؛ يمكن تعديله (حروف وأرقام وشرطات)"
               />
               <Field
-                label="يبدأ"
+                label={`يبدأ (${ZONE_LABEL})`}
                 type="datetime-local"
                 value={form.starts_at}
                 onChange={(e) => set({ starts_at: e.target.value })}
               />
               <Field
-                label="ينتهي"
+                label={`ينتهي (${ZONE_LABEL})`}
                 type="datetime-local"
                 value={form.ends_at}
                 onChange={(e) => set({ ends_at: e.target.value })}

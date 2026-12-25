@@ -179,3 +179,30 @@ def test_a_number_typed_in_lower_case_is_the_same_number(
     assert _staff(api, registrar, two, {"university_number": "26-IT-5000"}).status_code == 400
     make_student(it_program, "26-IT-6000")
     assert _staff(api, registrar, two, {"university_number": "26-it-6000"}).status_code == 400
+
+
+def test_a_number_the_condition_hides_does_not_reach_the_record(
+    api, intake, make_user, django_capture_on_commit_callbacks
+):
+    """Review 2026-12-24, P2: the applicant chooses the document. A national number typed
+    before choosing the passport stays in the draft; it is not the student's number."""
+    head = make_user(Role.HEAD_REGISTRAR)
+    kind = {"key": "id_type", "type": "select", "label": "نوع الهوية", "options": ["وطني", "جواز"]}
+    number = {
+        "key": "national_id",
+        "type": "text",
+        "label": "الرقم الوطني",
+        "show_if": {"key": "id_type", "in": ["وطني"]},
+    }
+    _default(head, _form(kind, number))
+    records = []
+    for i, chosen in enumerate(["وطني", "جواز"]):
+        application = _application(intake, email=f"id{i}@example.test")
+        Application.objects.filter(pk=application.pk).update(
+            status=Application.Status.ACCEPTED,
+            answers={"id_type": chosen, "national_id": "12345678901"},
+        )
+        application.refresh_from_db()
+        with django_capture_on_commit_callbacks(execute=True):
+            records.append(services.register_applicant(RequestMeta(actor=head), application))
+    assert records[0].national_id_hash and records[1].national_id_hash == ""

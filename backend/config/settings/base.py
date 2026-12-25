@@ -54,6 +54,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "core.middleware.NulByteMiddleware",
+    "core.middleware.BodyLimitMiddleware",
     "core.middleware.PublicCorsMiddleware",
     "core.middleware.MaintenanceMiddleware",
     "core.middleware.PermissionsPolicyMiddleware",
@@ -166,6 +167,7 @@ VAPID_PRIVATE_KEY = ""
 VAPID_SUBJECT = "mailto:it@ecst.edu.sd"
 
 CELERY_BEAT_SCHEDULE = {
+    "heartbeat": {"task": "core.tasks.heartbeat", "schedule": 60},  # core.worker
     "remind-due-assignments": {
         "task": "notifications.tasks.remind_due_assignments",
         "schedule": 30 * 60,
@@ -190,6 +192,7 @@ CELERY_BEAT_SCHEDULE = {
     "resume-stuck-videos": {"task": "files.tasks.resume_stuck_videos", "schedule": 15 * 60},
     # Idempotency-Keys live 24 hours (core.idempotency).
     "purge-idempotency-keys": {"task": "core.tasks.purge_idempotency_keys", "schedule": 24 * 3600},
+    "purge-expired-tokens": {"task": "core.tasks.purge_expired_tokens", "schedule": 24 * 3600},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -255,6 +258,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/(v1|public|visitor)",
     "ENUM_NAME_OVERRIDES": {
         "CheckResultEnum": ["ok", "error"],
+        "HealthStatusEnum": ["ok", "degraded"],
         "RecordDeletionJobStateEnum": ["queued", "running", "done", "failed"],
         "RecordDeletionKindEnum": ["student", "course", "program", "department"],
         "RecordDeletionRequestKindEnum": ["student", "course", "program"],

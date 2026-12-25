@@ -114,6 +114,7 @@ urlpatterns = [
     path("roles", accounts.RolesView.as_view(), name="roles"),
     path("me/courses", academic.MyCoursesView.as_view(), name="me-courses"),
     path("system-settings", organization.SystemSettingsView.as_view(), name="system-settings"),
+    path("failed-emails", notifications.FailedMailView.as_view(), name="failed-emails"),
     path("system-status", organization.SystemStatusView.as_view(), name="system-status"),
     path("backups", backup_views.BackupsView.as_view(), name="backups"),
     path("backups/download", backup_views.BackupDownloadView.as_view(), name="backup-download"),

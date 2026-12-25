@@ -25,6 +25,7 @@ import { DEPARTMENT_ROLES, PROGRAM_ROLES, ROLE_LABEL, ROLE_ORDER } from "./roles
 import { useConfirm } from "../../components/Confirm";
 import { useToast } from "../../components/Toast";
 import { Select } from "../../components/Select";
+import { ZONE } from "../../lib/time";
 
 /** Board: SystemAdminUser (phone); desktop derived — account beside roles and scopes. */
 export function AdminUser() {
@@ -167,7 +168,7 @@ export function AdminUser() {
                 [
                   "آخر دخول",
                   u.last_login
-                    ? new Date(u.last_login).toLocaleString("ar-u-nu-latn")
+                    ? new Date(u.last_login).toLocaleString("ar-u-nu-latn", { timeZone: ZONE })
                     : "لم يفعّل الحساب بعد",
                 ],
               ].map(([k, v]) => (

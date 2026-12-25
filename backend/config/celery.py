@@ -14,6 +14,7 @@ ALWAYS_RUN = frozenset(
         "core.tasks.restore_backup",
         "core.tasks.create_backup",
         "core.tasks.ping",
+        "core.tasks.heartbeat",
         # Reads the backups only: the copy a restore makes of the present goes off the server too.
         "core.tasks.sync_offsite_backups",
     }

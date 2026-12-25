@@ -8,14 +8,18 @@ import { teaching } from "../../lib/access";
 import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { examPhase } from "./Exams";
+import { yourTime, ZONE } from "../../lib/time";
 
 const at = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   weekday: "long",
   day: "numeric",
   month: "long",
   hour: "numeric",
   minute: "2-digit",
 });
+/** The college's time, and the reader's own beside it when they are elsewhere. */
+const both = (iso: string) => [at.format(new Date(iso)), yourTime(iso)].filter(Boolean).join(" · ");
 const VISIBILITY: Record<string, string> = {
   immediate: "فور الإرسال",
   after_close: "بعد الإغلاق",
@@ -151,8 +155,8 @@ export function ExamDetail() {
             <SectionLabel>النافذة والقواعد</SectionLabel>
             <Card className="divide-y divide-border-soft text-sm">
               {[
-                ["يفتح", at.format(new Date(e.opens_at))],
-                ["يُغلق", at.format(new Date(e.closes_at))],
+                ["يفتح", both(e.opens_at)],
+                ["يُغلق", both(e.closes_at)],
                 [
                   "درجة النجاح",
                   `${Number(e.pass_marks ?? 0).toLocaleString("ar-u-nu-latn")} من ${Number(e.total_marks).toLocaleString("ar-u-nu-latn")}`,

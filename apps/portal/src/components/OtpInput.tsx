@@ -1,5 +1,7 @@
 import { type InputHTMLAttributes, useId, useState } from "react";
 
+import { latinDigits } from "../lib/digits";
+
 /**
  * A one-time code as separate boxes (owner, 2026-10-02), one per digit, read left to right as
  * codes are. One real input sits over the boxes, transparent: it keeps what split fields lose —
@@ -61,7 +63,9 @@ export function OtpInput({
           aria-invalid={error ? true : undefined}
           value={value}
           // No maxLength: the browser would cut a pasted «98 76 54» before the spaces go.
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
+          onChange={(e) =>
+            onChange(latinDigits(e.target.value).replace(/\D/g, "").slice(0, length))
+          }
           onFocus={(e) => {
             setFocused(true);
             // The caret always sits after the last digit, like the boxes show.

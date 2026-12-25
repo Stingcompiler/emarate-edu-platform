@@ -56,7 +56,7 @@ export function ForgotPassword() {
     <AuthLayout
       title={sent ? "كلمة مرور جديدة" : "نسيت كلمة المرور"}
       subtitle={
-        sent ? "إن كان البريد مسجلًا وصلك رمز من 6 أرقام." : "أدخل بريد حسابك وسنرسل لك رمزًا."
+        sent ? "إن كان البريد مسجلًا فسيصلك رمز من 6 أرقام." : "أدخل بريد حسابك وسنرسل لك رمزًا."
       }
     >
       <form onSubmit={sent ? reset : request} className="space-y-4">
@@ -77,7 +77,7 @@ export function ForgotPassword() {
             <>
               <OtpInput
                 label="الرمز"
-                hint="6 أرقام وصلت إلى بريدك"
+                hint="قد يتأخر دقيقة أو اثنتين؛ وانظر أيضًا في الرسائل غير المرغوب فيها (Spam)"
                 value={code}
                 onChange={setCode}
                 required

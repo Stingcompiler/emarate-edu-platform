@@ -16,6 +16,21 @@ def purge_idempotency_keys() -> int:
     return purge_expired()
 
 
+@shared_task
+def purge_expired_tokens() -> None:
+    """Beat, daily: refresh tokens past their life, and their blacklist entries."""
+    from django.core.management import call_command
+
+    call_command("flushexpiredtokens")
+
+
+@shared_task
+def heartbeat() -> None:
+    from core import worker
+
+    worker.mark()
+
+
 RUNNING = "backup-running"  # the backups' lock: core.backups.LOCK (holding)
 LAST_ERROR = "backup-last-error"
 

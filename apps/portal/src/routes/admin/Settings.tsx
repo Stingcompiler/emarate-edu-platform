@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import { Button, Card, Notice, SectionLabel, Switch, problemMessage } from "../../components/ui";
 import { api, ok } from "../../lib/api";
-import { count, N } from "../../lib/format";
+import { count, N, when } from "../../lib/format";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { useToast } from "../../components/Toast";
 import { Backups } from "./Backups";
+import { FailedMail } from "./FailedMail";
 
 type S = {
   student_registration_requires_approval: boolean;
@@ -38,7 +40,19 @@ export function AdminSettings() {
       return data ?? error ?? null;
     },
   });
+  const system = useQuery({
+    queryKey: ["system-status"],
+    queryFn: async () => ok(await api.GET("/api/v1/system-status")) ?? null,
+  });
+  const worker = system.data?.worker as { ok: boolean; last_seen: string | null } | undefined;
   const [f, setF] = useState<S | null>(null);
+  const { hash } = useLocation();
+  const ready = f !== null;
+  // The admin home's item on the background service opens the page here.
+  useEffect(() => {
+    if (hash === "#services" && worker && ready)
+      document.getElementById("services")?.scrollIntoView({ block: "center" });
+  }, [hash, worker, ready]);
   useEffect(() => {
     if (settings.data) setF(settings.data as S);
   }, [settings.data]);
@@ -144,7 +158,10 @@ export function AdminSettings() {
             {number("upload_min_percent", "حد انتظام رفع المحاضرات (٪)", "", 10, 100)}
             {number("planned_lectures_per_week", "المحاضرات المخططة أسبوعيًا لكل مادة", "", 1, 10)}
           </Card>
-          <SectionLabel>التكاملات</SectionLabel>
+          <FailedMail />
+          <SectionLabel>
+            <span id="services">التكاملات</span>
+          </SectionLabel>
           <Card className="divide-y divide-border-soft text-sm">
             <p className="flex justify-between px-4 py-2.5">
               <span className="text-text-muted">قاعدة البيانات</span>
@@ -154,6 +171,20 @@ export function AdminSettings() {
               <span className="text-text-muted">الذاكرة المؤقتة</span>
               <b>{health.data?.cache === "ok" ? "تعمل" : "خلل"}</b>
             </p>
+            <div className="px-4 py-2.5">
+              <p className="flex justify-between">
+                <span className="text-text-muted">الخدمة الخلفية (البريد والتذكيرات والنسخ)</span>
+                <b className={worker && !worker.ok ? "text-danger-strong" : undefined}>
+                  {!worker ? "—" : worker.ok ? "تعمل" : "متوقفة"}
+                </b>
+              </p>
+              {worker && !worker.ok && (
+                <p className="mt-1 text-xs leading-5 text-text-muted">
+                  {worker.last_seen && <>آخر إشارة منها {when(worker.last_seen)}. </>}
+                  اطلب من المسؤول عن الخادم إعادة تشغيلها.
+                </p>
+              )}
+            </div>
             <p className="flex justify-between px-4 py-2.5">
               <span className="text-text-muted">الإصدار</span>
               <bdi>{health.data?.version ?? "—"}</bdi>

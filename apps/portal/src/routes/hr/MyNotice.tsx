@@ -6,6 +6,7 @@ import { Button, Card, Notice, SectionLabel, problemMessage, WithSide } from "..
 import { api, ok } from "../../lib/api";
 import { TOPIC_LABEL, days, num, pct } from "../../lib/reports";
 import { fmtDate } from "../../lib/format";
+import { ZONE } from "../../lib/time";
 
 /** A teacher reads an HR notice (notification action URL) and acknowledges it. */
 export function MyNotice() {
@@ -41,7 +42,8 @@ export function MyNotice() {
             <div className="space-y-4">
               {n.acknowledged_at ? (
                 <Notice tone="success">
-                  أقررت بالاطلاع في {new Date(n.acknowledged_at).toLocaleString("ar-u-nu-latn")}.
+                  أقررت بالاطلاع في{" "}
+                  {new Date(n.acknowledged_at).toLocaleString("ar-u-nu-latn", { timeZone: ZONE })}.
                 </Notice>
               ) : n.requires_ack ? (
                 <Button onClick={() => ack.mutate()} disabled={ack.isPending}>
