@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from accounts import rbac
+from accounts.models import User
 from accounts.rbac import Role
 from accounts.staff_profile import site_changed
 from audit.services import RequestMeta, record
@@ -137,9 +138,34 @@ def remove_member(meta: RequestMeta, membership: DepartmentMembership) -> None:
 # ─── Instructors on an offering ───────────────────────────────────────────
 
 
+def _staff_links(course):
+    """The memberships that let someone teach ``course``: its programme's, and those of the
+    department itself, from before programmes. A course with no programme: any in the department."""
+    linked = Q(program__isnull=True) | Q(program_id=course.program_id)
+    return DepartmentMembership.objects.filter(
+        Q() if course.program_id is None else linked, department_id=course.department_id
+    )
+
+
+def instructor_candidates(meta: RequestMeta, offering: CourseOffering, role: str):
+    """Who may be put on ``offering`` as its teacher or TA: every active account that holds the
+    role and is not on the course yet, the programme's own staff first (``member``)."""
+    course = offering.course
+    _require(meta, "courses.manage", course.department_id, course.program_id)
+    return (
+        User.objects.filter(is_active=True, role_assignments__role=_KIND_ROLE[role])
+        .exclude(pk__in=offering.instructors.values("user_id"))
+        .annotate(member=Exists(_staff_links(course).filter(user=OuterRef("pk"))))
+        .distinct()
+        .order_by("-member", "full_name_ar", "pk")
+    )
+
+
 def add_instructor(
-    meta: RequestMeta, offering: CourseOffering, user, role: str
+    meta: RequestMeta, offering: CourseOffering, user, role: str, *, join: bool = False
 ) -> OfferingInstructor:
+    """``join``: someone from outside the course's programme becomes one of its staff in the
+    same step (the caller must be allowed to add members); without it they are refused."""
     department_id = offering.course.department_id
     _require(meta, "courses.manage", department_id, offering.course.program_id)
     if _KIND_ROLE[role] not in rbac.roles_of(user):
@@ -154,19 +180,19 @@ def add_instructor(
     # department itself, before programmes, too); academic affairs / admin assign anyone.
     college_wide = rbac.scope_for(meta.actor, "courses.manage").everything
     course = offering.course
-    linked = Q(program__isnull=True) | Q(program_id=course.program_id)
-    if course.program_id is None:
-        linked = Q()
     try:
         with transaction.atomic():
             # The membership is locked while the assignment is made: removing it at the same
             # moment (remove_member, which locks it too) waits, then takes this assignment
             # with it — or this one waits, and finds it gone (review 2026-11-15, R98).
             member = list(
-                DepartmentMembership.objects.select_for_update()
-                .filter(linked, department_id=department_id, user=user)
+                _staff_links(course)
+                .select_for_update()
+                .filter(user=user)
                 .values_list("pk", flat=True)[:1]
             )
+            if join and not member and course.program_id:
+                member = [add_member(meta, course.department, user, role, course.program).pk]
             if not college_wide and not member:
                 raise ValidationError(
                     {"user": [gettext("Add this person to the programme first.")]}

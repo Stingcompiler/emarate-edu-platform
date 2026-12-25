@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { Link } from "react-router";
 import { useState } from "react";
 
+import { AssignInstructor } from "../../components/AssignInstructor";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { RequestDeletionDialog } from "../../components/RequestDeletion";
 import { DepartmentSwitch } from "../../components/DepartmentSwitch";
@@ -53,16 +54,6 @@ export function Offerings() {
   const { id, department } = useDepartment();
   const term = useCurrentTerm();
   const offerings = useOfferings(id, term.data?.id);
-  const members = useQuery({
-    queryKey: ["members", id],
-    enabled: !!id,
-    queryFn: async () =>
-      ok(
-        await api.GET("/api/v1/departments/{department_id}/members", {
-          params: { path: { department_id: id! } },
-        }),
-      ) ?? [],
-  });
   const report = useQuery({
     queryKey: ["reports", "department", "dash", id],
     enabled: !!id,
@@ -72,6 +63,10 @@ export function Offerings() {
   });
   const canRemove = can(me.data, "courses.unassign");
   const [error, setError] = useState<unknown>(null);
+  const [assigning, setAssigning] = useState<{
+    offering: NonNullable<typeof offerings.data>[number];
+    role: "teacher" | "ta";
+  } | null>(null);
   const refresh = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: ["offerings"] }),
@@ -103,25 +98,6 @@ export function Offerings() {
   const asks = canDelete && !deletesAll;
   const [refused, setRefused] = useState<number | null>(null);
   const [asking, setAsking] = useState<number | null>(null);
-  const assign = useMutation({
-    mutationFn: async ({
-      offering,
-      user,
-      role,
-    }: {
-      offering: number;
-      user: string;
-      role: "teacher" | "ta";
-    }) => {
-      const { data, error } = await api.POST("/api/v1/offerings/{id}/instructors", {
-        params: { path: { id: offering } },
-        body: { user, role },
-      });
-      if (!data) throw error;
-    },
-    onSuccess: refresh,
-    onError: setError,
-  });
   const unassign = useMutation({
     mutationFn: async ({ offering, instructor }: { offering: number; instructor: number }) => {
       const { error, response } = await api.DELETE(
@@ -130,9 +106,23 @@ export function Offerings() {
       );
       if (!response.ok) throw error;
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setError(null);
+      return refresh();
+    },
     onError: setError,
   });
+  const takeOff = async (
+    o: { id: number; course_detail: { name_ar: string } },
+    person: { id: number; user: { full_name_ar: string } },
+  ) => {
+    const sure = await confirm({
+      title: `إزالة ${person.user.full_name_ar} من «${o.course_detail.name_ar}»؟`,
+      body: "لا يصل بعدها إلى المادة وطلابها. يبقى حسابه وعضويته في البرنامج، وما نشره في المادة.",
+      confirm: "إزالة",
+    });
+    if (sure && !unassign.isPending) unassign.mutate({ offering: o.id, instructor: person.id });
+  };
   // What the course's TA may do: grade, and announce to its students.
   const toggleTa = useMutation({
     mutationFn: async ({ offering, ...body }: { offering: number } & TaPermission) => {
@@ -151,17 +141,6 @@ export function Offerings() {
   const all = offerings.data ?? [];
   const rows = all.filter((o) => placement.matches(o.course_detail));
   const stats = new Map((report.data?.rows ?? []).map((r) => [r.public_id, r]));
-  // A course is taught by the staff linked to its programme (owner, 2026-11-13); those who
-  // joined the department itself, before programmes, teach in any of them.
-  const staffOf = (kind: "teacher" | "ta", program: number | null | undefined) => [
-    ...new Map(
-      (members.data ?? [])
-        .filter(
-          (m) => m.kind === kind && (m.program == null || program == null || m.program === program),
-        )
-        .map((m) => [m.user.public_id, m]),
-    ).values(),
-  ];
   // Search and filters above the table; on large screens they stay under the top bar.
   const [q, setQ] = useKeptText();
   // ?filter= (teacher | ta | behind), so the dashboard's «بلا أستاذ» row opens this list filtered.
@@ -204,6 +183,7 @@ export function Offerings() {
       back={homeBack(me.data)}
     >
       <DepartmentSwitch />
+      {assigning && <AssignInstructor {...assigning} onClose={() => setAssigning(null)} />}
       {deletingCourse != null && (
         <DeleteEverythingDialog
           kind="course"
@@ -337,40 +317,18 @@ export function Offerings() {
               </span>
               <Slot
                 label="الأستاذ"
+                course={o.course_detail.name_ar}
                 current={teacher}
-                options={staffOf("teacher", o.course_detail.program).map((m) => ({
-                  id: m.user.public_id,
-                  name: m.user.full_name_ar,
-                }))}
-                onAssign={(user) =>
-                  !assign.isPending && assign.mutate({ offering: o.id, user, role: "teacher" })
-                }
-                onRemove={
-                  canRemove && teacher
-                    ? () =>
-                        !unassign.isPending &&
-                        unassign.mutate({ offering: o.id, instructor: teacher.id })
-                    : undefined
-                }
+                onAssign={manage ? () => setAssigning({ offering: o, role: "teacher" }) : undefined}
+                onRemove={canRemove && teacher ? () => takeOff(o, teacher) : undefined}
               />
               <div>
                 <Slot
                   label="المعيد"
+                  course={o.course_detail.name_ar}
                   current={ta}
-                  options={staffOf("ta", o.course_detail.program).map((m) => ({
-                    id: m.user.public_id,
-                    name: m.user.full_name_ar,
-                  }))}
-                  onAssign={(user) =>
-                    !assign.isPending && assign.mutate({ offering: o.id, user, role: "ta" })
-                  }
-                  onRemove={
-                    canRemove && ta
-                      ? () =>
-                          !unassign.isPending &&
-                          unassign.mutate({ offering: o.id, instructor: ta.id })
-                      : undefined
-                  }
+                  onAssign={manage ? () => setAssigning({ offering: o, role: "ta" }) : undefined}
+                  onRemove={canRemove && ta ? () => takeOff(o, ta) : undefined}
                 />
                 {ta && (
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
@@ -494,15 +452,16 @@ export function Offerings() {
 
 function Slot({
   label,
+  course,
   current,
-  options,
   onAssign,
   onRemove,
 }: {
   label: string;
+  course: string;
   current?: { user: { full_name_ar: string } };
-  options: { id: string; name: string }[];
-  onAssign: (user: string) => void;
+  /** Left out for whoever only reads the courses. */
+  onAssign?: () => void;
   onRemove?: () => void;
 }) {
   if (current)
@@ -515,7 +474,7 @@ function Slot({
         {onRemove && (
           <button
             type="button"
-            aria-label={`إزالة ${label}`}
+            aria-label={`إزالة ${label} من ${course}`}
             onClick={onRemove}
             className="grid size-10 place-items-center rounded-full text-text-muted hover:bg-surface-alt hover:text-danger-strong lg:size-7"
           >
@@ -524,20 +483,23 @@ function Slot({
         )}
       </span>
     );
+  if (!onAssign)
+    return (
+      <span className="text-xs text-text-muted">
+        <span className="xl:hidden">{label}: </span>لم يُعيَّن
+      </span>
+    );
   return (
-    <Select
-      aria-label={`تعيين ${label}`}
-      value=""
-      onChange={(e) => e.target.value && onAssign(e.target.value)}
-      className="min-h-9 w-full rounded-md border border-dashed border-border bg-surface px-2 text-xs text-primary"
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`تعيين ${label}: ${course}`}
+      onClick={onAssign}
+      className="flex min-h-11 w-full items-center gap-1.5 rounded-md border border-dashed border-border bg-surface px-3 text-xs text-primary hover:border-primary hover:bg-surface-alt lg:min-h-9"
     >
-      <option value="">+ تعيين {label}</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
-    </Select>
+      <Plus size={14} aria-hidden />
+      تعيين {label}
+    </button>
   );
 }
 

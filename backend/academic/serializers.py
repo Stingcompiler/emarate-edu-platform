@@ -278,6 +278,17 @@ class CourseInstructorSerializer(serializers.ModelSerializer):
 class InstructorAddSerializer(serializers.Serializer):
     user = serializers.SlugRelatedField(slug_field="public_id", queryset=User.objects.all())
     role = serializers.ChoiceField(choices=OfferingInstructor.Kind.choices)
+    # Someone from outside the course's programme joins it in the same step.
+    join = serializers.BooleanField(default=False)
+
+
+class InstructorCandidateSerializer(PersonSerializer):
+    """Someone who may teach a course; ``member``: already on its programme's staff."""
+
+    member = serializers.BooleanField()
+
+    class Meta(PersonSerializer.Meta):
+        fields = [*PersonSerializer.Meta.fields, "member"]
 
 
 class CourseSummarySerializer(serializers.ModelSerializer):
