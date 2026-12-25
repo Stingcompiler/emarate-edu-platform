@@ -2137,3 +2137,15 @@ msgstr "مسجّل من قبل: يوجد سجل آخر بالرمز أو الب�
 
 msgid "Choose teacher or TA."
 msgstr "اختر: أستاذ أو معيد."
+
+msgid "This is the current term. Make another term current first."
+msgstr "هذا هو الفصل الحالي. عيّن فصلًا آخر كحالي أولًا."
+
+msgid "This is the current year. Make a term of another year current first."
+msgstr "هذا هو العام الحالي. عيّن فصلًا من عام آخر كحالي أولًا."
+
+msgid "This term is in use and stays: %(held)s."
+msgstr "لا يُحذف فصل مستعمل. المرتبط به: %(held)s."
+
+msgid "This year is in use. Delete what is in it first: %(held)s."
+msgstr "لا يُحذف عام مستعمل. احذف ما فيه أولًا: %(held)s."
