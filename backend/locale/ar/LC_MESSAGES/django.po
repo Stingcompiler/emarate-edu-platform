@@ -2134,3 +2134,6 @@ msgstr "الملف أكبر من الحد المسموح."
 
 msgid "The fields {field_names} must make a unique set."
 msgstr "مسجّل من قبل: يوجد سجل آخر بالرمز أو البيانات نفسها."
+
+msgid "Choose teacher or TA."
+msgstr "اختر: أستاذ أو معيد."

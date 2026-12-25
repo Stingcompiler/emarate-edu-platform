@@ -42,6 +42,7 @@ from .serializers import (
     EnrollmentCreateSerializer,
     EnrollmentSerializer,
     InstructorAddSerializer,
+    InstructorCandidateSerializer,
     InstructorSerializer,
     LeaderSerializer,
     MembershipAddSerializer,
@@ -194,8 +195,28 @@ class OfferingViewSet(ScopedModelViewSet):
             offering,
             data.validated_data["user"],
             data.validated_data["role"],
+            join=data.validated_data["join"],
         )
         return Response(InstructorSerializer(instructor).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        operation_id="offering_candidates",
+        parameters=[
+            OpenApiParameter("role", enum=OfferingInstructor.Kind.values, required=True),
+        ],
+        responses=InstructorCandidateSerializer(many=True),
+    )
+    @action(detail=True, methods=["get"], pagination_class=None, filter_backends=[])
+    def candidates(self, request, pk=None):
+        """Who may be assigned to this course as its teacher or TA, its programme's staff first."""
+        offering = self.get_object()
+        role = request.query_params.get("role")
+        if role not in OfferingInstructor.Kind.values:
+            raise ValidationError({"role": [gettext("Choose teacher or TA.")]})
+        people = services.instructor_candidates(RequestMeta.from_request(request), offering, role)
+        return Response(
+            InstructorCandidateSerializer(people.select_related("photo"), many=True).data
+        )
 
     @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=["delete"], url_path=r"instructors/(?P<instructor_id>\d+)")
@@ -240,6 +261,8 @@ class OfferingViewSet(ScopedModelViewSet):
     def get_permissions(self):
         if self.action in ("ta_grading", "ta_announcing"):
             return [IsAuthenticated()]  # the course's teacher, too: the service decides
+        if self.action == "candidates":
+            return [IsAuthenticated(), capability("courses.manage")()]
         # Instructor removal is a delete (supervisors cannot); adding is a write.
         if self.action == "remove_instructor":
             return [IsAuthenticated(), capability("courses.view", "courses.unassign")()]

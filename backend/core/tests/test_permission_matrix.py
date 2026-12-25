@@ -205,6 +205,12 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     "course-detail": ("/api/v1/courses/{course}", COURSES, frozenset()),
     "offering-list": ("/api/v1/offerings", COURSES, frozenset()),
     "offering-detail": ("/api/v1/offerings/{offering}", COURSES, frozenset()),
+    # Who may be put on a course, for whoever assigns (courses.manage).
+    "offering-candidates": (
+        "/api/v1/offerings/{offering}/candidates?role=teacher",
+        COURSES - {R.HEAD_REGISTRAR},
+        frozenset(),
+    ),
     "department-members": ("/api/v1/departments/{dept}/members", COURSES, frozenset()),
     # Its head and supervisor, on the department's page (review 2026-11-12).
     "department-leaders": ("/api/v1/departments/{dept}/leaders", COURSES, frozenset()),
