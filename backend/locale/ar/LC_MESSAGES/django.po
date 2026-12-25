@@ -2095,3 +2095,6 @@ msgstr "الساعات: رقم صحيح من 1 إلى 12"
 
 msgid "The programme's courses changed meanwhile. Check the file again."
 msgstr "تغيّرت مواد البرنامج أثناء ذلك. افحص الملف من جديد."
+
+msgid "Only who may delete this assignment links it to this lecture."
+msgstr "يربط هذا الواجب بهذه المحاضرة من يملك حذفه فقط."

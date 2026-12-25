@@ -19,11 +19,11 @@ from accounts import rbac
 from accounts.throttles import OTPIPThrottle, OTPTargetThrottle
 from audit.services import RequestMeta, record, snapshot
 from contacts import visitor
-from contacts.visitor import IsVisitor, VisitorAuthentication
+from contacts.visitor import IsVisitor, VisitorAuthentication, VisitorThrottle
 from core.permissions import capability
 from inquiries.models import Inquiry, InquiryMessage
 from inquiries.services import visitor_reply
-from inquiries.views import ContactThrottle
+from inquiries.views import ContactStatusThrottle
 
 from . import services
 from .models import (
@@ -445,7 +445,8 @@ class PublicIntakeView(_Public):
 class VisitorOTPView(_Public):
     # Per IP and per email: many IPs can't request (and then guess) endless codes for one
     # applicant's inbox.
-    throttle_classes = [ContactThrottle, OTPIPThrottle, OTPTargetThrottle]
+    # Not the contact form's limit: many applicants share one network.
+    throttle_classes = [OTPIPThrottle, OTPTargetThrottle]
 
     @extend_schema(
         operation_id="public_visitor_otp_post", request=OTPStartSerializer, responses={200: dict}
@@ -480,7 +481,7 @@ class VisitorVerifyView(_Public):
 
 @extend_schema(tags=["public"])
 class PublicApplicationStatusView(_Public):
-    throttle_classes = [ContactThrottle]
+    throttle_classes = [ContactStatusThrottle]
 
     @extend_schema(operation_id="public_application_status", responses=StatusOnlySerializer)
     def get(self, request, reference_no):
@@ -500,6 +501,7 @@ class PublicApplicationStatusView(_Public):
 class _Visitor(APIView):
     authentication_classes = [VisitorAuthentication]
     permission_classes = [IsVisitor]
+    throttle_classes = [VisitorThrottle]
 
 
 @extend_schema(tags=["visitor"])

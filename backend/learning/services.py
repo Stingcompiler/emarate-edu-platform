@@ -169,8 +169,10 @@ def lecture_holds(lecture: Lecture) -> dict:
     """What deleting the lecture takes with it, for its confirmation (owner, 2026-11-16)."""
     files, videos = _own_media(lecture)
     return {
-        "assignments": lecture.assignments.count(),
-        "submissions": Submission.objects.filter(assignment__lecture=lecture).count(),
+        "assignments": lecture.assignments.filter(offering_id=lecture.offering_id).count(),
+        "submissions": Submission.objects.filter(
+            assignment__lecture=lecture, assignment__offering_id=lecture.offering_id
+        ).count(),
         "files": len(files),
         "videos": len(videos),
     }
@@ -187,7 +189,9 @@ def delete_lecture(meta: RequestMeta, lecture: Lecture) -> None:
     if not found.can_delete(meta.actor, lecture):
         raise PermissionDenied(gettext("You cannot delete this lecture."))
     with transaction.atomic():
-        assignments = list(lecture.assignments.all())
+        # Its own course's: another course's, linked here before that was refused, is let go
+        # (SET_NULL), not deleted.
+        assignments = list(lecture.assignments.filter(offering_id=lecture.offering_id))
         submissions = list(
             Submission.objects.filter(assignment__in=assignments)
             .select_related("student_record", "grade")
@@ -335,7 +339,17 @@ def create_assignment(meta: RequestMeta, link_fields=None, **data) -> Assignment
 def update_assignment(
     meta: RequestMeta, assignment: Assignment, link_fields=None, **data
 ) -> Assignment:
-    require(meta.actor, assignment.offering, "edit")
+    found = require(meta.actor, assignment.offering, "edit")
+    lecture = data.get("lecture")
+    if lecture is not None and lecture.pk != assignment.lecture_id:
+        if lecture.offering_id != assignment.offering_id:
+            raise ValidationError({"lecture": [gettext("Pick a lecture of the same course.")]})
+        # A lecture takes its assignments with it when it is deleted: linking a colleague's
+        # assignment to a lecture of one's own must not be a way to delete it.
+        if found.can_delete(meta.actor, lecture) and not found.can_delete(meta.actor, assignment):
+            raise PermissionDenied(
+                gettext("Only who may delete this assignment links it to this lecture.")
+            )
     old, due = snapshot(assignment), assignment.due_at
     with transaction.atomic():
         for field, value in data.items():

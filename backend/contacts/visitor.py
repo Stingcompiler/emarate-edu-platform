@@ -18,6 +18,7 @@ from rest_framework import authentication, exceptions, permissions
 from accounts import otp
 from accounts.models import OneTimeCode
 from core.errors import Locked
+from core.throttles import SimpleRateThrottle
 from notifications.models import Outbox
 from organization.models import SystemSettings
 
@@ -63,8 +64,16 @@ def verify(
     now = timezone.now()
     with transaction.atomic():
         contact = Contact.objects.filter(email=email).first()
+        given = name.strip()[:200]
         if contact is None:
-            contact = Contact.objects.create(email=email, name=name.strip() or email.split("@")[0])
+            contact = Contact.objects.create(
+                email=email, name=given or email.split("@")[0], name_from_email=not given
+            )
+        elif contact.email_verified_at is None or (given and contact.name_from_email):
+            # Known until now from messages anyone could have sent with this address: the name in
+            # them is a guess until its owner gives theirs.
+            contact.name, contact.name_from_email = given or contact.name, not given
+            contact.save(update_fields=["name", "name_from_email", "updated_at"])
         if contact.email_verified_at is None:
             contact.email_verified_at = now
             contact.save(update_fields=["email_verified_at", "updated_at"])
@@ -102,6 +111,18 @@ class VisitorAuthentication(authentication.BaseAuthentication):
 
     def authenticate_header(self, request):
         return self.keyword
+
+
+class VisitorThrottle(SimpleRateThrottle):
+    """Per verified contact, not per address: the form saves itself while it is filled, and two
+    applicants on one network ran out of the default visitor rate."""
+
+    scope = "visitor"
+
+    def get_cache_key(self, request, view):
+        contact = getattr(request, "contact", None)
+        ident = f"contact-{contact.pk}" if contact else self.get_ident(request)
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class IsVisitor(permissions.BasePermission):
