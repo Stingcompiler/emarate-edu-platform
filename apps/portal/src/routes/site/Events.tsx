@@ -19,6 +19,7 @@ import {
   TextArea,
   WithSide,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api, ok, everyPage } from "../../lib/api";
 import { htmlToText, textToHtml } from "../../lib/richText";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
@@ -272,7 +273,9 @@ export function EventEditor() {
     },
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const s = new Date(form.starts_at);
+  // Empty while the date is being typed.
+  const s = form.starts_at ? new Date(fromWall(form.starts_at)) : null;
+  const noDates = !form.starts_at || !form.ends_at;
   // What's missing before publishing, said instead of a silently disabled button.
   const endsBeforeStart =
     !!form.starts_at && !!form.ends_at && new Date(form.ends_at) <= new Date(form.starts_at);
@@ -280,6 +283,7 @@ export function EventEditor() {
     !form.title && "العنوان",
     !form.slug && "الرابط",
     !form.description.trim() && "الوصف",
+    noDates && "موعدا البداية والنهاية",
   ].filter(Boolean) as string[];
   const status = event.data?.status;
   const statusLine =
@@ -322,17 +326,19 @@ export function EventEditor() {
                 }}
                 hint="يُملأ من العنوان تلقائيًا؛ يمكن تعديله (حروف وأرقام وشرطات)"
               />
-              <Field
+              <DateField
+                row
+                kind="datetime"
                 label={`يبدأ (${ZONE_LABEL})`}
-                type="datetime-local"
                 value={form.starts_at}
-                onChange={(e) => set({ starts_at: e.target.value })}
+                onChange={(v) => set({ starts_at: v })}
               />
-              <Field
+              <DateField
+                row
+                kind="datetime"
                 label={`ينتهي (${ZONE_LABEL})`}
-                type="datetime-local"
                 value={form.ends_at}
-                onChange={(e) => set({ ends_at: e.target.value })}
+                onChange={(v) => set({ ends_at: v })}
               />
               <Field
                 label="المكان"
@@ -368,7 +374,7 @@ export function EventEditor() {
               <Button
                 variant="secondary"
                 onClick={() => save.mutate("draft")}
-                disabled={!form.slug || !form.title || endsBeforeStart || save.isPending}
+                disabled={!form.slug || !form.title || noDates || endsBeforeStart || save.isPending}
               >
                 حفظ مسودة
               </Button>
@@ -383,7 +389,7 @@ export function EventEditor() {
                 <Button
                   variant="secondary"
                   className="text-danger-strong"
-                  disabled={save.isPending || status === "cancelled"}
+                  disabled={save.isPending || noDates || status === "cancelled"}
                   onClick={async () =>
                     (await confirm({
                       title: "إلغاء الفعالية؟",
@@ -403,15 +409,15 @@ export function EventEditor() {
             <Card className="flex gap-3 p-4">
               {/* ui-allow: the date block holds the date itself */}
               <span className="grid w-14 shrink-0 place-items-center rounded-lg bg-accent-soft py-1 text-accent">
-                <span className="text-lg font-bold">{day.format(s)}</span>
-                <span className="text-[11px]">{month.format(s)}</span>
+                <span className="text-lg font-bold">{s ? day.format(s) : "—"}</span>
+                <span className="text-[11px]">{s && month.format(s)}</span>
               </span>
               <span>
                 <span className="block font-semibold text-text">
                   {form.title || "عنوان الفعالية"}
                 </span>
                 <span className="text-xs text-text-muted">
-                  {time.format(s)}
+                  {s && time.format(s)}
                   {form.location ? ` · ${form.location}` : ""}
                 </span>
               </span>

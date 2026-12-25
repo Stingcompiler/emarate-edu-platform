@@ -16,6 +16,7 @@ import {
   TextArea,
   problemMessage,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { type QType, TYPE_LABEL } from "../../lib/exam";
@@ -156,6 +157,14 @@ export function ExamEditor() {
   const started = (e?.started_count ?? 0) > 0;
   const total = (questions.data ?? []).reduce((sum, q) => sum + Number(q.marks ?? 0), 0);
 
+  const missing =
+    creating && !form.offering
+      ? "اختر المادة"
+      : !form.title
+        ? "اكتب اسم الاختبار"
+        : !form.opens_at || !form.closes_at
+          ? "أكمل موعدَي الفتح والإغلاق"
+          : undefined;
   return (
     <PortalShell
       title={creating ? "اختبار جديد" : (e?.title ?? "اختبار")}
@@ -192,18 +201,20 @@ export function ExamEditor() {
                 onChange={(ev) => set({ title: ev.target.value })}
                 disabled={!editable}
               />
-              <Field
+              <DateField
+                row
+                kind="datetime"
                 label={`يفتح (${ZONE_LABEL})`}
-                type="datetime-local"
                 value={form.opens_at}
-                onChange={(ev) => set({ opens_at: ev.target.value })}
+                onChange={(v) => set({ opens_at: v })}
                 disabled={!settable}
               />
-              <Field
+              <DateField
+                row
+                kind="datetime"
                 label={`يُغلق (${ZONE_LABEL})`}
-                type="datetime-local"
                 value={form.closes_at}
-                onChange={(ev) => set({ closes_at: ev.target.value })}
+                onChange={(v) => set({ closes_at: v })}
                 disabled={!settable}
               />
               <Field
@@ -292,7 +303,8 @@ export function ExamEditor() {
               className="mt-4 w-full"
               variant={creating ? "primary" : "secondary"}
               onClick={() => save.mutate()}
-              disabled={save.isPending || !form.title || (creating && !form.offering) || !editable}
+              disabled={save.isPending || !editable || !!missing}
+              why={editable ? missing : undefined}
             >
               {creating ? "التالي: الأسئلة" : "حفظ الإعدادات"}
             </Button>

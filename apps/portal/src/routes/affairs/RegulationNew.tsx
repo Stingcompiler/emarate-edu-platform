@@ -15,6 +15,7 @@ import {
   problemMessage,
   WithSide,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api } from "../../lib/api";
 import { asForm, formData } from "../../lib/upload";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
@@ -35,6 +36,8 @@ export function RegulationNew() {
   const [ack, setAck] = useState(true);
   const [isPublic, setPublic] = useState(false);
   const [effective, setEffective] = useState("");
+  // Half a date is not «no date»: finish it or empty it before saving.
+  const [settled, setSettled] = useState(true);
   const [file, setFile] = useState<File | null>(null);
 
   const unsaved = useUnsavedChanges();
@@ -111,11 +114,14 @@ export function RegulationNew() {
                     onChange={(e) => setPublic(e.target.checked)}
                   />
                 </label>
-                <Field
+                <DateField
+                  row
                   label="تاريخ السريان"
-                  type="date"
                   value={effective}
-                  onChange={(e) => setEffective(e.target.value)}
+                  onChange={(v, whole) => {
+                    setEffective(v);
+                    setSettled(whole);
+                  }}
                 />
               </Card>
               {save.isError && (
@@ -126,14 +132,15 @@ export function RegulationNew() {
               <div className="mt-5 flex gap-2">
                 <Button
                   variant="secondary"
-                  disabled={!title || save.isPending}
+                  disabled={!title || !settled || save.isPending}
                   onClick={() => save.mutate(false)}
                 >
                   حفظ مسودة
                 </Button>
                 <Button
                   className="flex-1"
-                  disabled={!title || (!body && !file) || save.isPending}
+                  disabled={!title || (!body && !file) || !settled || save.isPending}
+                  why={settled ? undefined : "أكمل تاريخ السريان أو امسحه"}
                   onClick={() => save.mutate(true)}
                 >
                   نشر اللائحة

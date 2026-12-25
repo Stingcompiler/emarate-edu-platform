@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { choose, lastCode, signIn } from "./helpers";
+import { choose, fillDate, lastCode, signIn } from "./helpers";
 
 // Review 2026-11-10 §3, «مسجل ومسؤول قبول وقسم»: one application from the visitor's first
 // screen to a student record, and back to the visitor. Each side checks what the other did,
@@ -16,7 +16,7 @@ async function apply(page: Page, email: string, name: string): Promise<string> {
   await page.getByRole("button", { name: "متابعة", exact: true }).click();
   await page.getByRole("button", { name: /البرنامج الذي اخترته من الموقع/ }).click();
   await page.getByLabel("الهاتف").fill("+249912345671");
-  await page.getByLabel(/^تاريخ الميلاد/).fill("2008-03-14");
+  await fillDate(page, /^تاريخ الميلاد/, "2008-03-14");
   await choose(page.getByLabel(/^نوع الشهادة/), "سودانية");
   await page.getByLabel(/^النسبة المئوية/).fill("88");
   await expect(page.getByText(/محفوظة على الخادم/)).toBeVisible({ timeout: 8000 });

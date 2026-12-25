@@ -14,6 +14,7 @@ import {
   SectionLabel,
   StatusBadge,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
 import { count, N, fmtDate } from "../../lib/format";
@@ -172,8 +173,8 @@ export function Cycles() {
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
           دورة جديدة
         </summary>
-        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
-          <Labeled label="اسم الدورة">
+        <div className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_16rem_16rem_auto]">
+          <Labeled label="اسم الدورة" className="sm:col-span-2 xl:col-span-1">
             <input
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -181,25 +182,18 @@ export function Cycles() {
               className="min-h-10 w-full rounded-md border border-border bg-surface px-3"
             />
           </Labeled>
-          <label className="flex items-center gap-2 text-xs text-text-muted">
-            يفتح
-            <input
-              type="date"
-              value={draft.opens}
-              onChange={(e) => setDraft({ ...draft, opens: e.target.value })}
-              className="min-h-10 flex-1 rounded-md border border-border bg-surface px-2"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-xs text-text-muted">
-            يُغلق
-            <input
-              type="date"
-              value={draft.closes}
-              onChange={(e) => setDraft({ ...draft, closes: e.target.value })}
-              className="min-h-10 flex-1 rounded-md border border-border bg-surface px-2"
-            />
-          </label>
+          <DateField
+            label="يفتح"
+            value={draft.opens}
+            onChange={(opens) => setDraft({ ...draft, opens })}
+          />
+          <DateField
+            label="يُغلق"
+            value={draft.closes}
+            onChange={(closes) => setDraft({ ...draft, closes })}
+          />
           <Button
+            className="sm:col-span-2 xl:col-span-1 xl:mt-5 xl:self-start"
             onClick={() => create.mutate()}
             disabled={!draft.name || !draft.opens || !draft.closes || create.isPending}
           >
@@ -450,32 +444,18 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
         e.preventDefault();
         save.mutate();
       }}
-      className="mt-3 grid gap-2 border-t border-border-soft pt-3 sm:grid-cols-[minmax(0,1fr)_170px_170px]"
+      className="mt-3 grid gap-x-5 gap-y-2 border-t border-border-soft pt-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_16rem_16rem]"
     >
-      <Labeled label="اسم الدورة">
+      <Labeled label="اسم الدورة" className="sm:col-span-2 xl:col-span-1">
         <input
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
           className="min-h-10 w-full rounded-md border border-border bg-surface px-3"
         />
       </Labeled>
-      <Labeled label="يفتح">
-        <input
-          type="date"
-          value={f.opens}
-          onChange={(e) => setF({ ...f, opens: e.target.value })}
-          className="min-h-10 w-full rounded-md border border-border bg-surface px-2"
-        />
-      </Labeled>
-      <Labeled label="يُغلق">
-        <input
-          type="date"
-          value={f.closes}
-          onChange={(e) => setF({ ...f, closes: e.target.value })}
-          className="min-h-10 w-full rounded-md border border-border bg-surface px-2"
-        />
-      </Labeled>
-      <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-3">
+      <DateField label="يفتح" value={f.opens} onChange={(opens) => setF({ ...f, opens })} />
+      <DateField label="يُغلق" value={f.closes} onChange={(closes) => setF({ ...f, closes })} />
+      <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2 xl:col-span-3">
         <input
           type="checkbox"
           className="size-4 accent-primary"
@@ -485,11 +465,11 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
         الدورة جارية (أزل العلامة لإيقافها دون حذف)
       </label>
       {save.isError && (
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2 xl:col-span-3">
           <Notice>{problemMessage(save.error)}</Notice>
         </div>
       )}
-      <div className="flex gap-2 sm:col-span-3">
+      <div className="flex gap-2 sm:col-span-2 xl:col-span-3">
         <Button
           type="submit"
           disabled={missing || save.isPending}

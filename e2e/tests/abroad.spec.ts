@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { ADMISSION_PRESET } from "../../apps/portal/src/lib/admissionPreset";
-import { choose, lastCode, offscreen, signIn } from "./helpers";
+import { choose, fillDate, lastCode, offscreen, signIn } from "./helpers";
 
 // Review 2026-12-24: people outside Sudan. A device in Dubai is two hours ahead of the college.
 // Mocked replies must reach the page: no service worker in between.
@@ -85,9 +85,8 @@ test("a teacher abroad writes the exam's hour as the college reads it", async ({
   await page.goto("/exams/new");
   await page.getByLabel("المادة").click();
   await page.getByRole("option").nth(1).click();
-  const opens = page.getByLabel("يفتح (بتوقيت الخرطوم)");
-  await opens.fill("2027-03-01T10:00");
-  await page.getByLabel("يُغلق (بتوقيت الخرطوم)").fill("2027-03-01T12:00");
+  await fillDate(page, "يفتح (بتوقيت الخرطوم)", "2027-03-01T10:00");
+  await fillDate(page, "يُغلق (بتوقيت الخرطوم)", "2027-03-01T12:00");
   await page.getByLabel("اسم الاختبار").fill(`خارج السودان ${info.project.name}`);
   await fits(page, "exam-new", info.project.name);
   const sent = page.waitForResponse(
