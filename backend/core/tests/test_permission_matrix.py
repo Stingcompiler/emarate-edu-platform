@@ -529,6 +529,8 @@ _RECORD_REQUESTS = (
     "test_a_head_asks_within_their_scope_and_nothing_changes_until_decided"
 )
 COVERED_ELSEWHERE = {
+    # POST only: a programme's courses from a file, within its writers' scope (2026-12-25).
+    "course-import-file": "academic.tests.test_course_import::test_who_may_import",
     # Deciding a deletion request; a sender's own notification (owner, 2026-11-05).
     "deletion-request-approve": _DELETIONS + "test_an_author_asks_and_the_supervisor_approves",
     "deletion-request-reject": _DELETIONS + "test_a_rejected_request_keeps_the_announcement",

@@ -2,9 +2,12 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,9 +18,10 @@ from core.permissions import capability
 from core.viewsets import ScopedModelViewSet
 from learning.access import for_offering
 from organization.models import Department
+from students.importer import MAX_BYTES, ImportFileError
 from students.models import StudentRecord
 
-from . import services
+from . import importer, services
 from .models import (
     AcademicYear,
     Course,
@@ -31,6 +35,8 @@ from .serializers import (
     AcademicYearSerializer,
     BulkEnrollResultSerializer,
     BulkEnrollSerializer,
+    CourseImportResultSerializer,
+    CourseImportSerializer,
     CourseSerializer,
     DirectoryPersonSerializer,
     EnrollmentCreateSerializer,
@@ -114,6 +120,30 @@ class CourseViewSet(ScopedModelViewSet):
 
     def snapshot_of(self, obj):
         return {**snapshot(obj), "tracks": list(obj.tracks.values_list("name_ar", flat=True))}
+
+    @extend_schema(
+        request={"multipart/form-data": CourseImportSerializer},
+        responses={200: CourseImportResultSerializer},
+    )
+    @action(detail=False, methods=["post"], url_path="import", parser_classes=[MultiPartParser])
+    def import_file(self, request):
+        """A programme's courses from a file: what it would do, then, with that answer's
+        ``digest``, doing it."""
+        sent = CourseImportSerializer(data=request.data)
+        sent.is_valid(raise_exception=True)
+        program, file = sent.validated_data["program"], sent.validated_data["file"]
+        self.require_scope(program.department_id, program.pk)
+        if file.size > MAX_BYTES:
+            raise ValidationError({"file": [gettext("The file is larger than 5 MB.")]})
+        try:
+            answer = importer.import_courses(
+                self.meta, program, file.name, file.read(), sent.validated_data.get("digest", "")
+            )
+        except ImportFileError as error:
+            raise ValidationError({"file": [str(error)]}) from None
+        except UnicodeDecodeError:
+            raise ValidationError({"file": [gettext("Save the CSV as UTF-8.")]}) from None
+        return Response(CourseImportResultSerializer(answer).data)
 
 
 class OfferingViewSet(ScopedModelViewSet):

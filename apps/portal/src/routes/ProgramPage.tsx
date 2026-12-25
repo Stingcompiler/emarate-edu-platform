@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { FileUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { DeleteEverythingDialog } from "../components/DeleteEverything";
+import { ImportCourses } from "../components/ImportCourses";
 import { PortalShell } from "../components/PortalShell";
 import { RequestDeletionDialog } from "../components/RequestDeletion";
 import { Avatar, Button, Card, Notice, problemMessage, SectionLabel } from "../components/ui";
@@ -80,6 +81,7 @@ export function ProgramPage() {
     null,
   );
   const [gone, setGone] = useState(false);
+  const [importing, setImporting] = useState(false);
   return (
     <PortalShell
       title={p?.name_ar ?? "البرنامج"}
@@ -156,6 +158,22 @@ export function ProgramPage() {
               <SectionLabel>
                 <span id="prog-courses">{counted("مواد البرنامج", courses.data?.length)}</span>
               </SectionLabel>
+              {can(me.data, "courses.manage") && (
+                <div className="mb-3">
+                  {importing ? (
+                    <ImportCourses
+                      program={id}
+                      department={p.department}
+                      onClose={() => setImporting(false)}
+                    />
+                  ) : (
+                    <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
+                      <FileUp size={16} aria-hidden />
+                      استيراد المواد من ملف
+                    </Button>
+                  )}
+                </div>
+              )}
               <Card className="divide-y divide-border-soft">
                 {(courses.data ?? []).map((c) => (
                   <div key={c.id} className="flex items-start justify-between gap-3 px-4 py-3">

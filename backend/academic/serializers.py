@@ -182,6 +182,44 @@ class CourseSerializer(serializers.ModelSerializer):
             )
 
 
+class CourseImportSerializer(serializers.Serializer):
+    """The file, and the digest of the preview to apply it."""
+
+    program = serializers.PrimaryKeyRelatedField(queryset=Program.objects.all())
+    file = serializers.FileField()
+    digest = serializers.CharField(required=False, allow_blank=True, max_length=64)
+
+
+class CourseImportChangeSerializer(serializers.Serializer):
+    field = serializers.CharField()
+    old = serializers.CharField()
+    new = serializers.CharField()
+
+
+class CourseImportRowSerializer(serializers.Serializer):
+    row_no = serializers.IntegerField()
+    code = serializers.CharField()
+    name_ar = serializers.CharField()
+    action = serializers.ChoiceField(choices=["create", "update", "skip", "error"])
+    credit_hours = serializers.IntegerField(allow_null=True)
+    level = serializers.IntegerField(allow_null=True)
+    semester = serializers.IntegerField(allow_null=True)
+    tracks = serializers.ListField(child=serializers.CharField())
+    stopped = serializers.BooleanField()
+    changes = CourseImportChangeSerializer(many=True)
+    errors = serializers.ListField(child=serializers.CharField())
+
+
+class CourseImportResultSerializer(serializers.Serializer):
+    applied = serializers.BooleanField()
+    digest = serializers.CharField()
+    create = serializers.IntegerField()
+    update = serializers.IntegerField()
+    skip = serializers.IntegerField()
+    error = serializers.IntegerField()
+    rows = CourseImportRowSerializer(many=True)
+
+
 class PersonSerializer(serializers.ModelSerializer):
     # The profile photo's id, for /api/v1/photos/<id> (owner, 2026-10-30).
     photo = serializers.SlugRelatedField(slug_field="public_id", read_only=True)

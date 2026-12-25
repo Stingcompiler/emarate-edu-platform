@@ -5,11 +5,14 @@ Older rounds: `.claude/handoff/archive/2026-10-24_to_2026-11-02.md`, `.claude/ha
 
 ## State
 
+- **A programme's courses from a file (owner, 2026-12-25, «توصياتك»)** — branch `feat/import-courses`, on top of `feat/open-existing-course`.
+  - `/programs/:id` → «استيراد المواد من ملف» (`components/ImportCourses.tsx`), for `courses.manage` in scope.
+  - `POST /api/v1/courses/import` (`academic/importer.py`): the file alone gives the preview; the same file with the preview's `digest` applies it, or 409 `plan_changed`. Nothing is stored in between; each course has its audit entry.
+  - The students' and results' imports now also answer a broken Excel file with a message.
 - **Opening courses the plan already has (owner, 2026-12-25, «توصياتك»)** — branch `feat/open-existing-course`, on top of the sign-in branch.
   - `/department/courses` has «فتح مواد من الخطة» (`routes/department/OpenFromPlan.tsx`): the term's courses not open yet, chosen together; «كل مواد الخطة» for a second section. The section letter is the next free one (`lib/sections.ts`).
   - «مادة جديدة» recognises a code the programme has and offers to open that course.
   - Removing a course from a term no longer deletes it from the plan; the plan list has its own delete.
-  - Next: import a programme's courses from an Excel file (own branch).
 - **Sign-in from one network (owner, 2026-12-25, «توصياتك»)** — branch `fix/sign-in-from-one-network`.
   - `login` is 60 a minute per address (was 10): enough for a lab. Do not raise it further without measuring a password check on the server first.
   - `session` (600/minute per address) covers the CSRF cookie and the token's renewal; `password_check` (10/minute per user) covers typing one's own password again (change, backups, deletions), which used the sign-in limit.
