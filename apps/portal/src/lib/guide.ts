@@ -1,3 +1,4 @@
+import { fmtDate } from "./format";
 import type { Field } from "./visitor";
 
 /**
@@ -123,7 +124,7 @@ export function explain(field: Field): Explained {
       example ||= "1500.50";
       break;
     case "date":
-      how.push("اختر اليوم والشهر والسنة من التقويم الذي يظهر عند الضغط على الحقل.");
+      how.push("اكتب اليوم، واختر الشهر من القائمة، ثم اكتب السنة بأربعة أرقام.");
       example ||= "2008-05-01";
       break;
     case "year":
@@ -165,11 +166,8 @@ export function explain(field: Field): Explained {
   return { help, how, example, required };
 }
 
-/** How a date or value reads in an example (dates as day/month/year, as the picker shows). */
+/** How a date or value reads in an example (a date as its field takes it: day, month by name, year). */
 export function exampleText(field: Field, example: string): string {
-  if (field.type === "date") {
-    const [y, m, d] = example.split("-");
-    if (y && m && d) return `${d}/${m}/${y}`;
-  }
+  if (field.type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(example)) return fmtDate(example);
   return example;
 }

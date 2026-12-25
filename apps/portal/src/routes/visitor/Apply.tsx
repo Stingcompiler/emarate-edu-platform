@@ -15,6 +15,7 @@ import {
 } from "../../components/ui";
 import { useConfirm } from "../../components/Confirm";
 import { SuccessMark } from "../../components/motion";
+import { DateField } from "../../components/DateField";
 import { formData, postWithProgress } from "../../lib/upload";
 import { type Upload as UploadItem, UploadStatus } from "../../components/UploadStatus";
 import {
@@ -301,7 +302,7 @@ export function FieldInput({
   );
   const head = (
     <div className="flex items-start justify-between gap-2">
-      {field.type === "multiselect" ? (
+      {field.type === "multiselect" || field.type === "date" ? (
         <span id={`${id}-label`}>{label}</span>
       ) : (
         <label htmlFor={id}>{label}</label>
@@ -374,6 +375,20 @@ export function FieldInput({
         ))}
       </Select>
     );
+  } else if (field.type === "date") {
+    input = (
+      <div className="mt-1.5">
+        <DateField
+          id={id}
+          labelledBy={`${id}-label`}
+          value={(value as string) ?? ""}
+          onChange={(v) => onChange(v)}
+          required={field.required}
+          invalid={!!error}
+          describedBy={described || undefined}
+        />
+      </div>
+    );
   } else if (field.type === "multiselect") {
     const picked = (value as string[]) ?? [];
     input = (
@@ -428,14 +443,7 @@ export function FieldInput({
     );
   } else {
     const numeric = field.type === "number" || field.type === "money";
-    const type =
-      field.type === "date"
-        ? "date"
-        : field.type === "email"
-          ? "email"
-          : field.type === "phone"
-            ? "tel"
-            : "text";
+    const type = field.type === "email" ? "email" : field.type === "phone" ? "tel" : "text";
     input = (
       <input
         {...common}

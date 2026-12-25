@@ -13,6 +13,7 @@ import {
   problemMessage,
   WithSide,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api } from "../../lib/api";
 import { CoursePick } from "../../components/CoursePick";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
@@ -51,6 +52,13 @@ export function LiveNew() {
       navigate("/live");
     },
   });
+  const missing = !offering
+    ? "اختر المادة"
+    : !title || !url
+      ? "العنوان والرابط مطلوبان"
+      : !date || !start || !end
+        ? "أكمل تاريخ الجلسة ووقتها"
+        : undefined;
   return (
     <PortalShell
       title="جلسة بث جديدة"
@@ -64,24 +72,9 @@ export function LiveNew() {
             <div>
               <SectionLabel>الموعد ({ZONE_LABEL})</SectionLabel>
               <Card>
-                <Field
-                  label="التاريخ"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-                <Field
-                  label="من"
-                  type="time"
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                />
-                <Field
-                  label="إلى"
-                  type="time"
-                  value={end}
-                  onChange={(e) => setEnd(e.target.value)}
-                />
+                <DateField row label="التاريخ" value={date} onChange={(v) => setDate(v)} />
+                <DateField row kind="time" label="من" value={start} onChange={(v) => setStart(v)} />
+                <DateField row kind="time" label="إلى" value={end} onChange={(v) => setEnd(v)} />
               </Card>
               <p className="mt-3 px-1 text-xs text-text-muted">
                 يُذكَّر الطلاب قبل 30 دقيقة، ويُفتح الرابط لهم قبل البدء بـ 15 دقيقة.
@@ -94,10 +87,8 @@ export function LiveNew() {
               <Button
                 className="mt-4 w-full"
                 onClick={() => save.mutate()}
-                disabled={!offering || !title || !url || save.isPending}
-                why={
-                  !offering ? "اختر المادة" : !title || !url ? "العنوان والرابط مطلوبان" : undefined
-                }
+                disabled={!!missing || save.isPending}
+                why={missing}
               >
                 حفظ الجلسة
               </Button>

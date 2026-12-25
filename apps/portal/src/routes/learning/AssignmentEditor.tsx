@@ -13,6 +13,7 @@ import {
   StatusBadge,
   problemMessage,
 } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { useLectures, useCourse } from "../../lib/learning";
@@ -47,6 +48,8 @@ export function AssignmentEditor() {
   const offering = a?.offering ?? picked;
   const back = a?.offering ?? from;
   const course = useCourse(offering).data;
+  // Half an opening time is not «no opening time».
+  const [opensSettled, setOpensSettled] = useState(true);
   const lectures = useLectures(offering);
   const [f, setF] = useState({
     title: "",
@@ -143,7 +146,11 @@ export function AssignmentEditor() {
     ? "اختر المادة"
     : !f.title.trim() || !f.due_at
       ? "العنوان وموعد التسليم مطلوبان"
-      : undefined;
+      : !opensSettled
+        ? "أكمل موعد الفتح أو امسحه"
+        : f.late !== "none" && !f.late_until
+          ? "أكمل آخر موعد للمتأخر"
+          : undefined;
   const input =
     "mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal";
   return (
@@ -211,24 +218,28 @@ export function AssignmentEditor() {
             </Card>
             <SectionLabel>2 · المواعيد ({ZONE_LABEL}) والدرجة</SectionLabel>
             <Card className="grid gap-3 p-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold">
-                يفتح (اختياري)
-                <input
-                  type="datetime-local"
+              <div className="sm:col-span-2">
+                <DateField
+                  kind="datetime"
+                  label="يفتح (اختياري)"
+                  labelClassName="text-sm font-semibold"
                   value={f.opens_at}
-                  onChange={(e) => set("opens_at", e.target.value)}
-                  className={input}
+                  onChange={(v, whole) => {
+                    set("opens_at", v);
+                    setOpensSettled(whole);
+                  }}
                 />
-              </label>
-              <label className="block text-sm font-semibold">
-                آخر موعد
-                <input
-                  type="datetime-local"
+              </div>
+              <div className="sm:col-span-2">
+                <DateField
+                  kind="datetime"
+                  label="آخر موعد"
+                  labelClassName="text-sm font-semibold"
+                  required
                   value={f.due_at}
-                  onChange={(e) => set("due_at", e.target.value)}
-                  className={input}
+                  onChange={(v) => set("due_at", v)}
                 />
-              </label>
+              </div>
               <label className="block text-sm font-semibold">
                 الدرجة القصوى
                 <input
@@ -394,17 +405,15 @@ export function AssignmentEditor() {
                 </label>
               )}
               {f.late !== "none" && (
-                <label className="block text-xs text-text-muted">
-                  آخر موعد للمتأخر (مطلوب)
-                  <input
-                    type="datetime-local"
+                <div className="">
+                  <DateField
+                    kind="datetime"
+                    label="آخر موعد للمتأخر (مطلوب)"
                     required
-                    aria-required="true"
                     value={f.late_until}
-                    onChange={(e) => set("late_until", e.target.value)}
-                    className={input}
+                    onChange={(v) => set("late_until", v)}
                   />
-                </label>
+                </div>
               )}
               <div>
                 <p className="mb-2 text-xs text-text-muted">التصحيح</p>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, lastCode } from "./helpers";
+import { choose, fillDate, lastCode } from "./helpers";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
@@ -35,7 +35,12 @@ test("a visitor verifies the email, fills the application, uploads documents and
   // 3. The application form (default template).
   await expect(page.getByLabel("الاسم الكامل *")).toHaveValue("سلمى عثمان الأمين");
   await page.getByLabel("الهاتف").fill("+249912345678");
-  await page.getByLabel(/^تاريخ الميلاد/).fill("2008-05-01");
+  await fillDate(page, /^تاريخ الميلاد/, "2008-05-01");
+  if (process.env.E2E_SHOTS)
+    await page
+      .getByRole("group", { name: /^تاريخ الميلاد/ })
+      .locator("xpath=ancestor::*[3]")
+      .screenshot({ path: `${process.env.E2E_SHOTS}/${test.info().project.name}-date-apply.png` });
   await choose(page.getByLabel(/^نوع الشهادة/), "سودانية");
   await page.getByLabel(/^النسبة المئوية/).fill("82.5");
   await page.getByLabel("المدرسة").fill("مدرسة الخرطوم الثانوية");
@@ -79,7 +84,7 @@ test("the filling guide lists the form's fields with their explanations and prin
   await expect(page.getByRole("heading", { name: "المستندات", exact: true })).toBeVisible();
   // Every item explained with an example (owner, 2026-11-01): no empty «—».
   await expect(page.getByRole("definition").filter({ hasText: /^—$/ })).toHaveCount(0);
-  await expect(page.getByText("مثال: 01/05/2008")).toBeVisible();
+  await expect(page.getByText("مثال: 1 مايو 2008")).toBeVisible();
   await expect(page.getByRole("button", { name: "طباعة / حفظ PDF" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

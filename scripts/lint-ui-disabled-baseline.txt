@@ -14,11 +14,11 @@ apps/portal/src/routes/admissions/FormBuilder.tsx 5
 apps/portal/src/routes/affairs/CaseDetail.tsx 2
 apps/portal/src/routes/affairs/CaseNew.tsx 1
 apps/portal/src/routes/affairs/RegulationDetail.tsx 1
-apps/portal/src/routes/affairs/RegulationNew.tsx 2
+apps/portal/src/routes/affairs/RegulationNew.tsx 1
 apps/portal/src/routes/announcements/AnnouncementNew.tsx 1
 apps/portal/src/routes/department/Approvals.tsx 1
 apps/portal/src/routes/department/Offerings.tsx 1
-apps/portal/src/routes/exams/ExamEditor.tsx 9
+apps/portal/src/routes/exams/ExamEditor.tsx 8
 apps/portal/src/routes/exams/ExamMonitor.tsx 2
 apps/portal/src/routes/exams/ExamStats.tsx 1
 apps/portal/src/routes/exams/TakeExam.tsx 3

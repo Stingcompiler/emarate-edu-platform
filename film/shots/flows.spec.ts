@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, lastCode } from "../../e2e/tests/helpers";
+import { choose, fillDate, lastCode } from "../../e2e/tests/helpers";
 import { attempt, collegeLogo, file, open, settle, signIn } from "./common";
 
 // The stills that need a story: an application from the visitor's phone to the office's
@@ -32,7 +32,7 @@ test("an application, from the phone to the decision", async ({ browser }) => {
   await page.getByRole("button", { name: /البرنامج الذي اخترته من الموقع/ }).click();
 
   await page.getByLabel("الهاتف").fill("+249912345678");
-  await page.getByLabel(/^تاريخ الميلاد/).fill("2008-05-01");
+  await fillDate(page, /^تاريخ الميلاد/, "2008-05-01");
   await choose(page.getByLabel(/^نوع الشهادة/), "سودانية");
   await page.getByLabel(/^النسبة المئوية/).fill("88.5");
   await page.getByLabel("المدرسة").fill("مدرسة الخرطوم الثانوية");

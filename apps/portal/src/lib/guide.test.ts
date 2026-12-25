@@ -6,9 +6,9 @@ it("explains every field with an example even when the registrar wrote nothing (
   // The form on production before the college template: fields with no help at all.
   const date = explain({ key: "birth_date", type: "date", label: "تاريخ الميلاد", required: true });
   expect(date.help).toMatch(/شهادة الميلاد/);
-  expect(date.how[0]).toMatch(/التقويم/);
+  expect(date.how[0]).toMatch(/اختر الشهر من القائمة/);
   expect(exampleText({ key: "birth_date", type: "date", label: "" }, date.example!)).toBe(
-    "01/05/2008",
+    "1 مايو 2008",
   );
   expect(date.required).toBe("مطلوب");
 
