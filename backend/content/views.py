@@ -1,5 +1,7 @@
+from urllib.parse import unquote
+
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -143,6 +145,13 @@ class EventViewSet(_Managed):
     search_fields = ["title", "slug"]
 
 
+def _picture_used(title: str) -> Conflict:
+    return Conflict(
+        gettext("«%(title)s» uses this picture. Choose another there first.") % {"title": title},
+        code="in_use",
+    )
+
+
 @extend_schema(tags=["content"])
 class MediaAssetViewSet(
     mixins.ListModelMixin,
@@ -189,15 +198,28 @@ class MediaAssetViewSet(
                 gettext("This picture is a photo on the site's staff page. Change it there first."),
                 code="in_use",
             )
-        if instance.pk in {site.logo_id, site.share_image_id}:
+        if instance.pk in {site.logo_id, site.share_image_id, site.hero_image_id}:
             raise Conflict(
                 gettext("The site uses this picture. Choose another in the site settings first."),
                 code="in_use",
             )
+        # Its item would lose the picture without a word.
+        for model in (News, Event, Announcement):
+            used = model.objects.filter(cover=instance).first()
+            if used is not None:
+                raise _picture_used(used.title)
+        # A page keeps the picture's address, not a link to it: written in full or as a path, and
+        # escaped when the file's name is Arabic.
+        name = instance.file.name
+        for page in Page.objects.only("title_ar", "blocks"):
+            if any(
+                isinstance(b, dict) and unquote(str(b.get("url") or "")).endswith(f"/{name}")
+                for b in page.blocks or []
+            ):
+                raise _picture_used(page.title_ar)
         from files import trash
 
         record(_meta(self.request), "media.delete", instance)
-        name = instance.file.name
         instance.delete()
         trash.discard(name, storage="public")
 
@@ -295,8 +317,6 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
         if getattr(self, "swagger_fake_view", False):
             return Announcement.objects.none()
         user = self.request.user
-        from django.db.models import Q
-
         mine = Q(created_by=user)
         if rbac.can(user, "content.manage"):
             mine |= Q(scope=Announcement.Scope.COLLEGE)
@@ -556,7 +576,13 @@ class PublicRedirectView(_PublicRead):
         parameters=[OpenApiParameter("path", str, required=True)], responses=RedirectSerializer
     )
     def get(self, request):
-        redirect = get_object_or_404(Redirect, from_path=request.query_params.get("path", ""))
+        # One saved before its target was checked leads nowhere rather than off the site.
+        redirect = get_object_or_404(
+            Redirect.objects.filter(
+                Q(to_path__startswith="/") | Q(to_path__startswith="https://")
+            ).exclude(Q(to_path__startswith="//") | Q(to_path__startswith="/\\")),
+            from_path=request.query_params.get("path", ""),
+        )
         Redirect.objects.filter(pk=redirect.pk).update(hits=F("hits") + 1)
         return Response(RedirectSerializer(redirect).data, status=status.HTTP_200_OK)
 

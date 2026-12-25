@@ -25,12 +25,13 @@ ENTRY_FIELDS = ["name_ar", "name_en", "title_ar", "title_en"]
 
 
 def teaching_q() -> Q:
-    """A department head or a member of a department: who the faculty group holds by itself."""
+    """A department head or a member of a department who still teaches or assists: who
+    the faculty group holds by itself."""
     from academic.models import DepartmentMembership
 
     return Q(
         Exists(RoleAssignment.objects.filter(user=OuterRef("pk"), role=Role.DEPARTMENT_MANAGER))
-    ) | Q(Exists(DepartmentMembership.objects.filter(user=OuterRef("pk"))))
+    ) | Q(Exists(DepartmentMembership.objects.standing().filter(user=OuterRef("pk"))))
 
 
 def consenting():

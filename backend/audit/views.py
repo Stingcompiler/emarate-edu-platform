@@ -8,6 +8,22 @@ from accounts.rbac import Role
 
 from .models import AuditLog
 
+# Columns of a student's record that no page of students shows; the log keeps the whole row, for
+# the system admin.
+STUDENT_HIDDEN = {"national_id_hash", "nationality", "notes"}
+# What student affairs wrote for itself about a case or a report of cheating: it and the
+# administration read it, not the student's department (owner, 2026-12-25).
+CASE_HIDDEN = {"description", "attachments", "note"}
+
+
+def _hidden_from(user, action: str) -> set[str]:
+    """The columns of an entry's copies this reader is not shown."""
+    if action.startswith("student") and not rbac.has_role(user, Role.SYSTEM_ADMIN):
+        return STUDENT_HIDDEN
+    if action.startswith(("case.", "misconduct.")) and not rbac.can(user, "cases.manage"):
+        return CASE_HIDDEN
+    return set()
+
 
 class AuditLogSerializer(serializers.ModelSerializer):
     actor = serializers.CharField(source="actor.full_name_ar", default=None, read_only=True)
@@ -18,6 +34,14 @@ class AuditLogSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         user = getattr(request, "user", None)
         return entry.ip if user is not None and rbac.has_role(user, Role.SYSTEM_ADMIN) else None
+
+    def to_representation(self, entry):
+        data = super().to_representation(entry)
+        hidden = _hidden_from(getattr(self.context.get("request"), "user", None), entry.action)
+        for side in ("old", "new") if hidden else ():
+            if isinstance(data[side], dict):
+                data[side] = {k: v for k, v in data[side].items() if k not in hidden}
+        return data
 
     class Meta:
         model = AuditLog
@@ -80,6 +104,11 @@ ADMINISTRATION = _starts(
 )
 
 
+# The copy kept of a student, a course or a programme deleted with everything it held
+# (core.deletions) is the administration's, whatever its action is filed under.
+DELETED_WITH_EVERYTHING = Q(action__endswith=".delete_all")
+
+
 def _admission_inquiries():
     from django.db.models import CharField
     from django.db.models.functions import Cast
@@ -113,7 +142,7 @@ def visible_logs(user) -> Q:
             departments = user.role_assignments.filter(role=Role.REGISTRAR).values("department_id")
             actions = actions & Q(department__in=departments)
         allowed |= actions
-    return allowed
+    return allowed & (~DELETED_WITH_EVERYTHING | Q(actor=user))
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):

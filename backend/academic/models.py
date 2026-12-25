@@ -60,6 +60,12 @@ class Term(BilingualNameModel, TimestampedModel):
     def current(cls):
         return cls.objects.filter(is_current=True).first()
 
+    @property
+    def is_closed(self) -> bool:
+        """Closing a term stops what is new in it: no section opens and no student is enrolled.
+        Grading and results go on (owner, 2026-12-25)."""
+        return self.status == self.Status.CLOSED
+
 
 def for_track(track_id: int | None, prefix: str = "") -> models.Q:
     """Courses a student of this track takes: the common ones and the track's. With no track
@@ -185,6 +191,21 @@ class OfferingInstructor(TimestampedModel):
         ]
 
 
+class DepartmentMembershipQuerySet(models.QuerySet):
+    def standing(self):
+        """Memberships whose holder still has the role they name (teacher, TA): revoking a role
+        leaves the row, and a former teacher is not the department's any more."""
+        from accounts.models import RoleAssignment
+
+        return self.filter(
+            models.Exists(
+                RoleAssignment.objects.filter(
+                    user=models.OuterRef("user"), role=models.OuterRef("kind")
+                )
+            )
+        )
+
+
 class DepartmentMembership(TimestampedModel):
     """A teacher or TA linked to a programme — any programme of any department, as many as they
     teach in (owner, 2026-11-13). The department is the programme's, derived on save; a
@@ -211,6 +232,8 @@ class DepartmentMembership(TimestampedModel):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )
+
+    objects = DepartmentMembershipQuerySet.as_manager()
 
     class Meta:
         ordering = ["id"]

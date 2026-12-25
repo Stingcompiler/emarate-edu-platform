@@ -57,7 +57,8 @@ import { API, PORTAL } from "../lib/api";
   fetch(`${api}/api/public/redirects?path=${encodeURIComponent(location.pathname)}`)
     .then((r) => (r.ok ? r.json() : null))
     .then((hit) => {
-      if (hit?.to_path) location.replace(hit.to_path);
+      // A path of this site or an https address, nothing else ("//host" leaves the site).
+      if (/^(\/(?![/\\])|https:\/\/)/.test(hit?.to_path ?? "")) location.replace(hit.to_path);
     })
     .catch(() => {});
 </script>

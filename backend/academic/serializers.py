@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.utils.translation import gettext
 from rest_framework import serializers
 
+from accounts import rbac
+from accounts.rbac import Role
 from organization.models import Program
 from organization.serializers import TrackBriefSerializer
 from students.models import StudentRecord
@@ -251,6 +253,25 @@ class InstructorSerializer(serializers.ModelSerializer):
         fields = ["id", "user", "role"]
 
 
+class CoursePersonSerializer(serializers.ModelSerializer):
+    """Who teaches a course, as its students see them: the name and the picture, not the address
+    they sign in with nor the account's id."""
+
+    photo = serializers.SlugRelatedField(slug_field="public_id", read_only=True)
+
+    class Meta:
+        model = User
+        fields = ["full_name_ar", "full_name_en", "photo"]
+
+
+class CourseInstructorSerializer(serializers.ModelSerializer):
+    user = CoursePersonSerializer(read_only=True)
+
+    class Meta:
+        model = OfferingInstructor
+        fields = ["id", "user", "role"]
+
+
 class InstructorAddSerializer(serializers.Serializer):
     user = serializers.SlugRelatedField(slug_field="public_id", queryset=User.objects.all())
     role = serializers.ChoiceField(choices=OfferingInstructor.Kind.choices)
@@ -302,6 +323,22 @@ class OfferingSerializer(serializers.ModelSerializer):
     def validate_course(self, value):
         _in_scope(self, value.department_id, value.program_id)
         return value
+
+    def validate(self, attrs):
+        # In a closed term no section opens: not a new one, not one moved into it, not one that
+        # was closed or a draft (owner, 2026-12-25). The rest of a section stays editable, and
+        # the system admin corrects anything.
+        now = self.instance
+        term = attrs.get("term", getattr(now, "term", None))
+        opens = now is None or term.pk != now.term_id
+        if attrs.get("status") == CourseOffering.Status.ACTIVE:
+            opens = opens or now.status != CourseOffering.Status.ACTIVE
+        user = getattr(self.context.get("request"), "user", None)
+        if opens and term.is_closed and not rbac.has_role(user, Role.SYSTEM_ADMIN):
+            raise serializers.ValidationError(
+                {"term": [gettext("This term is closed: no course opens in it.")]}
+            )
+        return attrs
 
 
 class TaGradingSerializer(serializers.Serializer):
@@ -393,6 +430,6 @@ class MyCourseSerializer(serializers.Serializer):
     # What a TA may do in this offering (docs/03 §3.9); ignored for other roles.
     ta_can_grade = serializers.BooleanField()
     ta_can_notify = serializers.BooleanField()
-    instructors = InstructorSerializer(many=True)
+    instructors = CourseInstructorSerializer(many=True)
     # Active enrolments, for the course card (owner, 2026-10-30: more detail on «موادي»).
     students_count = serializers.IntegerField(default=0)

@@ -747,12 +747,23 @@ def applicant_message(contact, application: Application, body: str) -> Applicati
     )
     own = application.assigned_registrar
     notify(
-        [own] if own is not None and own.is_active else _registrars(application),
+        # Whoever holds it, while they may still review it; otherwise those who can act.
+        [own] if own is not None and can_review(own, application) else _registrars(application),
         category=Category.COLLEGE,
         title=f"رد من المتقدم {application.full_name}",
         action_url=f"/applications/{application.public_id}",
     )
     return message
+
+
+def release(meta: RequestMeta, user) -> None:
+    """``user`` lost a registrar's role: the open applications they may no longer review go back
+    to «غير موزعة»."""
+    for application in Application.objects.filter(assigned_registrar=user).exclude(
+        status__in=FINISHED
+    ):
+        if not can_review(user, application):
+            _assign(meta, application, None)
 
 
 # ─── Staff side ───────────────────────────────────────────────────────────

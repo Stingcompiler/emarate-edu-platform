@@ -382,10 +382,12 @@ class MyPublicProfileView(APIView):
 
     @extend_schema(request=PublicProfileSerializer, responses=PublicProfileSerializer, tags=["me"])
     def patch(self, request):
-        if not staff_profile.on_staff(request.user):
-            raise PermissionDenied(gettext("Only staff appear on the public pages."))
         serializer = PublicProfileSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        # Leaving the site is anyone's own right; appearing on it is the staff's.
+        leaving = serializer.validated_data == {"public_profile": False}
+        if not leaving and not staff_profile.on_staff(request.user):
+            raise PermissionDenied(gettext("Only staff appear on the public pages."))
         old = snapshot(request.user, self.FIELDS)
         with transaction.atomic():
             # Only the fields sent: a full-row save of the request's user wrote back a photo

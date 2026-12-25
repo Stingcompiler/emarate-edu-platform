@@ -289,6 +289,24 @@ def assign(meta: RequestMeta, inquiry: Inquiry, user) -> Inquiry:
     return inquiry
 
 
+def release(meta: RequestMeta, user) -> None:
+    """``user`` lost a registrar's role: the open inquiries they may no longer answer are
+    nobody's again."""
+    for inquiry in Inquiry.objects.filter(assigned_to=user).exclude(status=Inquiry.Status.CLOSED):
+        if can_reply(user, inquiry):
+            continue
+        inquiry.assigned_to = None
+        inquiry.save(update_fields=["assigned_to", "updated_at"])
+        record(
+            meta,
+            "inquiry.assign",
+            inquiry,
+            old={"user": user.pk},
+            new={"user": None},
+            department_id=inquiry.department_id,
+        )
+
+
 def reroute(meta: RequestMeta, inquiry: Inquiry, *, type: str, department) -> Inquiry:
     """The site manager (or admin) corrects the type/department; handlers change accordingly."""
     if not (rbac.has_role(meta.actor, Role.SITE_MANAGER) or rbac.is_admin(meta.actor)):

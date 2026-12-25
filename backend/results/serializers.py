@@ -217,6 +217,17 @@ class TermReleaseSerializer(serializers.ModelSerializer):
         fields = ["id", "term", "program", "is_visible"]
         read_only_fields = ["id"]
 
+    def validate(self, attrs):
+        # One college-wide setting per term: the database refuses a second.
+        term = attrs.get("term", getattr(self.instance, "term", None))
+        program = attrs.get("program", getattr(self.instance, "program", None))
+        same = TermResultRelease.objects.filter(term=term, program__isnull=True)
+        if program is None and same.exclude(pk=getattr(self.instance, "pk", None)).exists():
+            raise serializers.ValidationError(
+                {"term": [gettext("This term already has a college-wide setting; change that.")]}
+            )
+        return attrs
+
 
 class MyResultRowSerializer(serializers.Serializer):
     correction_pending = serializers.BooleanField()

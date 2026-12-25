@@ -259,8 +259,10 @@ def resolve(audience: dict) -> QuerySet:
         students = _student_users(
             Q(student_record__program__in=audience["ids"]) & level_q & track_q
         )
-        member_ids = DepartmentMembership.objects.filter(program__in=audience["ids"]).values(
-            "user_id"
+        member_ids = (
+            DepartmentMembership.objects.standing()
+            .filter(program__in=audience["ids"])
+            .values("user_id")
         )
         staff = Q(pk__in=member_ids) | Q(role_assignments__program__in=audience["ids"])
         q = {"students": students, "staff": staff, "all": students | staff}[
@@ -268,8 +270,10 @@ def resolve(audience: dict) -> QuerySet:
         ]
     elif kind == "department":
         students = _student_users(Q(student_record__department__in=audience["ids"]) & level_q)
-        member_ids = DepartmentMembership.objects.filter(department__in=audience["ids"]).values(
-            "user_id"
+        member_ids = (
+            DepartmentMembership.objects.standing()
+            .filter(department__in=audience["ids"])
+            .values("user_id")
         )
         # Its own roles, and the heads and supervisors of its programmes.
         staff = (
@@ -288,9 +292,11 @@ def resolve(audience: dict) -> QuerySet:
     elif kind == "role":
         q = Q(role_assignments__role__in=audience["roles"])
         if audience.get("departments"):
-            members = DepartmentMembership.objects.filter(
-                department__in=audience["departments"]
-            ).values("user_id")
+            members = (
+                DepartmentMembership.objects.standing()
+                .filter(department__in=audience["departments"])
+                .values("user_id")
+            )
             q &= Q(role_assignments__department__in=audience["departments"]) | Q(pk__in=members)
     else:  # users
         q = Q(public_id__in=audience["ids"])

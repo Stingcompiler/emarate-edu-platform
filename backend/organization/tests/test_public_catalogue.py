@@ -170,7 +170,7 @@ def test_department_page_lists_faculty_only_with_their_consent(api, it_dept, mak
 
     head = make_user(Role.DEPARTMENT_MANAGER, department=it_dept, full_name_ar="د. رئيس")
     teacher = make_user(Role.TEACHER, full_name_ar="أ. أستاذ")
-    ta = make_user(Role.TEACHER, full_name_ar="م. معيد")
+    ta = make_user(Role.TA, full_name_ar="م. معيد")
     shy = make_user(Role.TEACHER, full_name_ar="أ. لا يظهر")
     for user, kind in [(teacher, "teacher"), (ta, "ta"), (shy, "teacher")]:
         DepartmentMembership.objects.create(department=it_dept, user=user, kind=kind)

@@ -144,6 +144,12 @@ def add_instructor(
     _require(meta, "courses.manage", department_id, offering.course.program_id)
     if _KIND_ROLE[role] not in rbac.roles_of(user):
         raise _lacks_role(role)
+    # Nobody gives themself a course they may only read: academic affairs who also teach are put
+    # on a course by its department (owner, 2026-11-12).
+    if user.pk == meta.actor.pk and not rbac.can_for(
+        meta.actor, "learning.manage", offering.course
+    ):
+        raise PermissionDenied(gettext("The department assigns you to its courses."))
     # Department roles assign the members of the course's programme (those who joined the
     # department itself, before programmes, too); academic affairs / admin assign anyone.
     college_wide = rbac.scope_for(meta.actor, "courses.manage").everything
@@ -233,20 +239,35 @@ def _set_ta_permission(
 # ─── Enrollment ───────────────────────────────────────────────────────────
 
 
+def _require_own_student(meta: RequestMeta, student: StudentRecord) -> None:
+    """The student is one the actor may enrol, by the same capability that opens the course: a
+    role that only reads every student does not lend its reach to one that enrols."""
+    if not rbac.can_for(meta.actor, "enrollment.manage", student):
+        raise PermissionDenied(gettext("This student belongs to another department."))
+
+
+def _require_open_term(actor, term: Term, field: str) -> None:
+    """A closed term takes no new enrolment; the system admin corrects it (owner, 2026-12-25)."""
+    if term.is_closed and not rbac.has_role(actor, Role.SYSTEM_ADMIN):
+        raise ValidationError(
+            {field: [gettext("This term is closed: no student is enrolled in it.")]}
+        )
+
+
 def enroll(meta: RequestMeta, offering: CourseOffering, student: StudentRecord) -> Enrollment:
     department_id = offering.course.department_id
     _require(meta, "enrollment.manage", department_id, offering.course.program_id)
     # A department role enrolls its own department's students, a programme head their
     # programme's; another department's student (a service course) goes through the head
     # registrar (owner 2026-09-29: a department sees nothing of the others).
-    if not rbac.can_for(meta.actor, "students.view", student):
-        raise PermissionDenied(gettext("This student belongs to another department."))
+    _require_own_student(meta, student)
     if student.status != StudentRecord.Status.ACTIVE:
         raise ValidationError(
             {"student_record": [gettext("Only active students can be enrolled.")]}
         )
     if offering.status == CourseOffering.Status.CLOSED:
         raise ValidationError({"offering": [gettext("This offering is closed.")]})
+    _require_open_term(meta.actor, offering.term, "offering")
     with transaction.atomic():
         enrollment, created = Enrollment.objects.get_or_create(
             offering=offering, student_record=student, defaults={"source": Enrollment.Source.MANUAL}
@@ -272,8 +293,7 @@ def drop(meta: RequestMeta, enrollment: Enrollment) -> Enrollment:
     # As enroll(): the student must be one this role manages. Another department's student in
     # this department's course (enrolled by the head registrar) is seen in the list, not
     # dropped from here (review 2026-11-15, R99; owner's decision 1).
-    if not rbac.can_for(meta.actor, "students.view", enrollment.student_record):
-        raise PermissionDenied(gettext("This student belongs to another department."))
+    _require_own_student(meta, enrollment.student_record)
     if enrollment.status != Enrollment.Status.ACTIVE:
         raise Conflict(gettext("This enrollment is not active."), code="not_active")
     with transaction.atomic():
@@ -300,6 +320,7 @@ def bulk_enroll(meta: RequestMeta, term: Term, program: Program, level: int) -> 
     only picks up students or offerings added since.
     """
     _require(meta, "enrollment.manage", program.department_id, program.pk)
+    _require_open_term(meta.actor, term, "term")
     # A course from before programmes (none) belongs to the whole department: its manager
     # enrolls in it, a programme's head does not — they neither see it nor could drop anyone
     # from it (review 2026-11-15, R102; owner's decision 2).
