@@ -172,10 +172,14 @@ export function downloadCsv(
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const text = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }));
+  saveFile(`${name}.csv`, new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }));
+}
+
+export function saveFile(name: string, content: Blob) {
+  const url = URL.createObjectURL(content);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${name}.csv`;
+  a.download = name;
   a.click();
   URL.revokeObjectURL(url);
 }

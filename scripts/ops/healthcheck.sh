@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs every 5 minutes on the server as the ecst user (ecst-healthcheck.timer, runbook §7).
-# Checks the API the way Caddy reaches it and that the API and worker units are up. On a
+# Checks the API the way Caddy reaches it, that the API, worker and scheduler units are up, and
+# that the worker really works (it leaves a mark every minute: core/worker.py). On a
 # failure it calls `manage.py notify_ops`; when Django itself cannot start (the 2026-10-04
 # outage: libraries removed from the venv) it sends the mail directly over SMTP with curl,
 # to OPS_ALERT_EMAIL, using the SMTP settings in /opt/ecst/env.
@@ -10,16 +11,22 @@ val() { grep "^$1=" "$ENV" | head -1 | cut -d= -f2- | sed 's/^"//; s/"$//'; }
 
 host=$(val DJANGO_ALLOWED_HOSTS | cut -d, -f1)
 problem=""
-code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 -H "Host: $host" \
-  -H 'X-Forwarded-Proto: https' http://127.0.0.1:8100/api/public/health)
-[ "$code" = 200 ] || problem="API health answered ${code:-nothing}"
-for unit in ecst-api ecst-worker; do
-  systemctl is-active --quiet "$unit" || problem="${problem:+$problem; }$unit is not active"
-done
-# The long-jobs worker, once installed (scripts/vps/install-server-files.sh).
-if systemctl cat ecst-worker-heavy.service >/dev/null 2>&1; then
-  systemctl is-active --quiet ecst-worker-heavy || problem="${problem:+$problem; }ecst-worker-heavy is not active"
+say() { problem="${problem:+$problem }$1"; }
+answer=$(mktemp)
+code=$(curl -s -o "$answer" -w '%{http_code}' -m 10 -H "Host: $host" \
+  -H 'X-Forwarded-Proto: https' http://127.0.0.1:8100/api/public/health/all)
+if [ "$code" = 503 ] && grep -q '"worker":"error"' "$answer"; then
+  say "الخدمة الخلفية متوقفة: لا يخرج بريد ولا تذكيرات، ولا تُصنع النسخ من الصفحة."
 fi
+grep -q '"database":"error"' "$answer" && say "قاعدة البيانات لا تعمل."
+grep -q '"cache":"error"' "$answer" && say "الذاكرة المؤقتة لا تعمل."
+rm -f "$answer"
+[ "$code" = 200 ] || [ -n "$problem" ] || say "المنصة لا ترد كما يجب (${code:-لا رد})."
+# The scheduler and the long-jobs worker, once installed (scripts/vps/install-server-files.sh).
+for unit in ecst-api ecst-worker ecst-beat ecst-worker-heavy; do
+  systemctl cat "$unit.service" >/dev/null 2>&1 || continue
+  systemctl is-active --quiet "$unit" || say "$unit ليست شغّالة."
+done
 [ -z "$problem" ] && exit 0
 
 echo "unhealthy: $problem"

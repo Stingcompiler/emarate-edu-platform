@@ -66,7 +66,8 @@ export function AdminHome() {
     queryFn: async () =>
       (ok(await api.GET("/api/v1/system-status")) as {
         backups: { count: number; latest: string | null };
-        email: { backend: string; sends_real_mail: boolean };
+        email: { backend: string; sends_real_mail: boolean; failed: number; late: number };
+        worker: { ok: boolean; last_seen: string | null };
         students: { records: number; accounts: number };
       } | null) ?? null,
   });
@@ -156,7 +157,34 @@ export function AdminHome() {
       action: "التفاصيل",
     },
     {
-      n: status.data && (backupDays == null || backupDays >= 8) ? (backupDays ?? 1) : 0,
+      n: status.data && !status.data.worker.ok ? 1 : 0,
+      title: "الخدمة الخلفية متوقفة",
+      meta: "لا يخرج بريد ولا تذكيرات، ولا تُصنع النسخة اليومية",
+      to: "/system/settings#services",
+      tone: "danger",
+      action: "التفاصيل",
+    },
+    {
+      // With the worker stopped the item above says it.
+      n: status.data?.worker.ok ? status.data.email.late : 0,
+      title: "البريد متوقف: رسائل تنتظر",
+      meta: "لا تخرج أي رسالة، ومنها رموز التحقق",
+      to: "/system/settings#mail",
+      tone: "danger",
+      action: "التفاصيل",
+    },
+    {
+      n: status.data?.email.failed ?? 0,
+      title: "رسائل بريد لم تصل",
+      meta: "توقفت المنصة عن المحاولة؛ راجع السبب وأعد إرسالها",
+      to: "/system/settings#mail",
+      tone: "danger",
+      action: "المراجعة",
+    },
+    {
+      n:
+        // The server makes one every night.
+        status.data && (backupDays == null || backupDays >= 2) ? (backupDays ?? 1) : 0,
       title: backupDays == null ? "لا نسخ احتياطية بعد" : "النسخ الاحتياطي متأخر",
       meta: latest ? `آخر نسخة ${when(latest)} — الرقم بالأيام` : "لم تُسجَّل أي نسخة",
       to: "/system/settings",

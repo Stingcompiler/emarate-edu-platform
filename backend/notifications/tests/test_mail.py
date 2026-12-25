@@ -55,6 +55,7 @@ def test_account_emails_get_a_button_named_for_what_it_does(settings):
 
     settings.PORTAL_BASE_URL = "https://portal.ecst.test"
     emails.account_invitation("t@example.com", "سارة", "tok123", 7)
+    tasks.deliver_outbox()
     html = _html(mail.outbox[0])
     assert 'href="https://portal.ecst.test/activate/tok123"' in html
     assert ">اختيار كلمة المرور</a>" in html

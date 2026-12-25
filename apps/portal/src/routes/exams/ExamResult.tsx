@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Notice, StatusBadge } from "../../components/
 import { api } from "../../lib/api";
 import { formatClock, textParts } from "../../lib/exam";
 import { count, N } from "../../lib/format";
+import { ZONE } from "../../lib/time";
 
 type Review = {
   order: number;
@@ -23,6 +24,7 @@ type Review = {
 };
 
 const closes = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   weekday: "long",
   day: "numeric",
   month: "long",

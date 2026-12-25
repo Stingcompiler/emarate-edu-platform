@@ -24,15 +24,22 @@ import { clearDraft, readDraft, writeDraft } from "../../lib/localDraft";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { WhenEmpty } from "../../components/WhenEmpty";
 import { useMe } from "../../lib/auth";
+import { yourTime, ZONE } from "../../lib/time";
 
 const absolute = (iso: string) =>
-  new Date(iso).toLocaleString("ar-u-nu-latn", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  [
+    new Date(iso).toLocaleString("ar-u-nu-latn", {
+      timeZone: ZONE,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+    yourTime(iso),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 /** Boards: StudentAssignment (student); staff see the submissions (TeacherGrading). */
 export function Assignment() {

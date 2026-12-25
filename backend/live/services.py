@@ -13,6 +13,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from academic.models import Enrollment
 from accounts import rbac
 from audit.services import RequestMeta, record
+from core.times import moment
 from learning import access
 from notifications.models import Category
 from notifications.services import claim_reminder, moved, notify_audience, renew_reminder
@@ -75,11 +76,12 @@ def save(
                 new={"starts_at": session.starts_at.isoformat()},
                 department_id=session.department_id,
             )
+            opens = moment(session.starts_at)
             notify_audience(
                 _audience(session),
                 category=Category.COURSE,
                 title=f"جلسة بث: {session.title}",
-                body=_starts(session),
+                body=opens,
                 action_url="/live",
             )
             return session

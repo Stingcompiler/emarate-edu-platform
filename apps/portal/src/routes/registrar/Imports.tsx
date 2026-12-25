@@ -19,6 +19,7 @@ import { downloadCsv, num } from "../../lib/reports";
 import { asForm, formData } from "../../lib/upload";
 import { Pager, useServerPages } from "../../components/Pager";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { useOnce } from "../../lib/useOnce";
 
 export const IMPORT_STATUS: Record<string, string> = {
   validated: "جاهز للاعتماد",
@@ -201,6 +202,7 @@ export function StudentImportDetail() {
 
 function ImportDetailBody({ id }: { id: string }) {
   const client = useQueryClient();
+  const once = useOnce();
   const path = { params: { path: { public_id: id } } };
   const batch = useQuery({
     queryKey: ["student-imports", id],
@@ -229,7 +231,10 @@ function ImportDetailBody({ id }: { id: string }) {
     mutationFn: async (kind: "commit" | "reject") => {
       const res =
         kind === "commit"
-          ? await api.POST("/api/v1/student-imports/{public_id}/commit", path)
+          ? await api.POST("/api/v1/student-imports/{public_id}/commit", {
+              ...path,
+              headers: once.header(id),
+            })
           : await api.POST("/api/v1/student-imports/{public_id}/reject", path);
       if (!res.response.ok) throw (res as { error?: unknown }).error;
     },

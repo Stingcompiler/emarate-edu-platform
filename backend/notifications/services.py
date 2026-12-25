@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import ValidationError
@@ -107,6 +108,119 @@ def notify_admins(title: str, body: str, action_url: str = "/system/settings") -
         action_url=action_url,
         channels=[Channel.INAPP, Channel.EMAIL],
     )
+
+
+# ─── The mail queue ───────────────────────────────────────────────────────
+
+
+def queue_email(to: str, subject: str, body: str, *, valid_for: timedelta | None = None) -> Outbox:
+    """One email for the worker to send. With ``valid_for`` (a code, a link) it is not sent once
+    that time is up, and it replaces the same email still waiting: the older code is dead."""
+    from .tasks import deliver_outbox
+
+    now = timezone.now()
+    with transaction.atomic():
+        if valid_for:
+            Outbox.objects.filter(
+                to=to,
+                subject=subject,
+                expires_at__isnull=False,
+                status__in=[Outbox.Status.PENDING, Outbox.Status.FAILED],
+            ).update(status=Outbox.Status.CANCELLED, body="", updated_at=now)
+        row = Outbox.objects.create(
+            to=to, subject=subject, body=body, expires_at=now + valid_for if valid_for else None
+        )
+        # robust: with the broker down the row is saved all the same, and Beat sends it later.
+        transaction.on_commit(lambda: deliver_outbox.delay(), robust=True)
+    return row
+
+
+# Waiting longer than this without a try: Beat looks every five minutes.
+LATE = timedelta(minutes=10)
+
+
+def late_mail():
+    """Mail nobody is sending: the worker is stopped (review 2026-12-24, P8). While it still
+    sends, what waits is only a long queue."""
+    since = timezone.now() - LATE
+    waiting = Outbox.objects.filter(status=Outbox.Status.PENDING, updated_at__lt=since)
+    if Outbox.objects.filter(status=Outbox.Status.SENT, updated_at__gte=since).exists():
+        return waiting.none()
+    return waiting
+
+
+# ─── Mail that never arrived (review 2026-12-24, P4) ──────────────────────
+
+FAILED_MAIL_URL = "/system/settings#mail"
+# Older than this, a message says nothing useful any more: it is dropped, not sent again.
+RESEND_WITHIN = timedelta(days=7)
+
+
+def alert_failed_mail() -> None:
+    """The system admins hear, once a day at most, that messages are not arriving: in the portal
+    and by push, never by the mail that just failed."""
+    from accounts.models import User
+    from accounts.rbac import Role
+
+    if Notification.objects.filter(
+        category=Category.OPS,
+        action_url=FAILED_MAIL_URL,
+        created_at__gt=timezone.now() - timedelta(days=1),
+    ).exists():
+        return
+    admins = User.objects.filter(
+        is_active=True, role_assignments__role=Role.SYSTEM_ADMIN
+    ).distinct()
+    notify(
+        list(admins),
+        category=Category.OPS,
+        title="رسائل بريد لم تصل إلى أصحابها",
+        body="تعذّر إرسالها بعد عدة محاولات. راجع السبب ثم أعد الإرسال من الإعدادات.",
+        action_url=FAILED_MAIL_URL,
+        channels=[Channel.INAPP, Channel.PUSH],
+    )
+
+
+def failed_mail():
+    """What gave up and nobody has dealt with yet."""
+    return Outbox.objects.filter(status=Outbox.Status.FAILED)
+
+
+def _worth_sending(now) -> Q:
+    return (
+        Q(created_at__gt=now - RESEND_WITHIN)
+        & (Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+        & (Q(notification__isnull=True) | Q(notification__hidden_at__isnull=True))
+    )
+
+
+def settle_failed_mail(meta: RequestMeta, *, resend: bool) -> dict[str, int]:
+    """Clear the failed list: send again what is still worth reading (``resend``), and drop the
+    rest — an expired code, a message a week old, one its sender has hidden since."""
+    now = timezone.now()
+    with transaction.atomic():
+        ids = list(failed_mail().select_for_update().values_list("pk", flat=True))
+        again = []
+        if resend:
+            again = list(
+                Outbox.objects.filter(_worth_sending(now), pk__in=ids).values_list("pk", flat=True)
+            )
+            Outbox.objects.filter(pk__in=again).update(
+                status=Outbox.Status.PENDING, attempts=0, next_try_at=None, updated_at=now
+            )
+        dropped = (
+            Outbox.objects.filter(pk__in=ids)
+            .exclude(pk__in=again)
+            .update(status=Outbox.Status.CANCELLED, updated_at=now)
+        )
+        result = {"resent": len(again), "dropped": dropped}
+        if ids:
+            record(meta, "mail.resend" if resend else "mail.dismiss", meta.actor, new=result)
+        if again:
+            from .tasks import deliver_outbox
+
+            transaction.on_commit(lambda: deliver_outbox.delay())
+    return result
 
 
 def notify_audience(audience: dict, **kwargs) -> Notification:

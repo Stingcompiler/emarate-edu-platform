@@ -18,6 +18,7 @@ import {
 } from "../components/ui";
 import { api, ok } from "../lib/api";
 import { Select } from "../components/Select";
+import { useOnce } from "../lib/useOnce";
 import { useUnsavedChanges } from "../lib/useUnsavedChanges";
 
 type Option = Schemas["AudienceOption"];
@@ -52,28 +53,32 @@ export function Compose() {
   const audience: Option | undefined = picked === null ? undefined : options.data?.[picked];
 
   const unsaved = useUnsavedChanges();
+  const once = useOnce();
   const send = useMutation({
     mutationFn: async () => {
+      const message = {
+        title: title.trim(),
+        body: body.trim(),
+        action_url: link.trim(),
+        category,
+        priority: urgent ? ("urgent" as const) : ("normal" as const),
+        audience: audience!.audience,
+        channels: [
+          "inapp" as const,
+          ...(push ? (["push"] as const) : []),
+          ...(email ? (["email"] as const) : []),
+        ],
+      };
       const { data, error } = await api.POST("/api/v1/notifications/sent", {
-        body: {
-          title: title.trim(),
-          body: body.trim(),
-          action_url: link.trim(),
-          category,
-          priority: urgent ? "urgent" : "normal",
-          audience: audience!.audience,
-          channels: [
-            "inapp",
-            ...(push ? (["push"] as const) : []),
-            ...(email ? (["email"] as const) : []),
-          ],
-        },
+        body: message,
+        headers: once.header(message),
       });
       if (!data) throw error;
       return data;
     },
     onSuccess: () => {
       unsaved.saved();
+      once.done();
       setSent(`أُرسل «${title.trim()}» إلى ${audience!.label}.`);
       setTitle("");
       setBody("");

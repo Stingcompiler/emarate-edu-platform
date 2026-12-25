@@ -1,18 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PortalShell } from "../../components/PortalShell";
-import { FilterBar, Button, Card, WithSide } from "../../components/ui";
+import { FilterBar, Button, Card, Notice, WithSide, problemMessage } from "../../components/ui";
 import { isWide } from "../../lib/media";
 import { api, ok } from "../../lib/api";
 import { homeBack, useMe } from "../../lib/auth";
 import { useDepartment } from "../../lib/department";
 import { can } from "../../lib/nav";
-import { downloadCsv } from "../../lib/reports";
+import { saveFile } from "../../lib/reports";
 import { count, N } from "../../lib/format";
 import { Pager, useLastPage } from "../../components/Pager";
 import { useKeptPage, useKeptText } from "../../lib/kept";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { ZONE } from "../../lib/time";
 
 /** Arabic wording for audit actions; unknown ones fall back to "<object>: <verb>". */
 const ACTIONS: Record<string, string> = {
@@ -106,6 +107,7 @@ const ACTIONS: Record<string, string> = {
   "results.unpublish": "ألغى نشر نتائج",
   "results.release": "أتاح النتائج للطلاب",
   "results.export": "صدّر النتائج",
+  "audit.export": "صدّر سجل العمليات",
   "results.correct": "عدّل نتيجة",
   "results.correction_request": "طلب تعديل نتيجة",
   "results.correction_approve": "وافق على تعديل نتيجة",
@@ -144,6 +146,8 @@ const ACTIONS: Record<string, string> = {
   "redirect.delete": "حذف تحويل رابط",
   "site.settings": "عدّل إعدادات الموقع",
   "settings.update": "عدّل إعدادات النظام",
+  "mail.resend": "أعاد إرسال رسائل البريد المتعثرة",
+  "mail.dismiss": "تجاهل رسائل البريد المتعثرة",
   "reports.snapshot": "حفظ لقطة تقرير",
   "backup.create": "أنشأ نسخة احتياطية",
   "backup.download": "نزّل نسخة احتياطية كاملة",
@@ -229,6 +233,7 @@ function AuditDetail({ r }: { r: Entry }) {
         <b className="block text-text">{actionLabel(r.action)}</b>
         <span className="text-xs text-text-muted">
           {new Date(r.at).toLocaleString("ar-u-nu-latn", {
+            timeZone: ZONE,
             weekday: "long",
             day: "numeric",
             month: "long",
@@ -300,6 +305,7 @@ function AuditDetail({ r }: { r: Entry }) {
 
 const dayKey = (iso: string) =>
   new Date(iso).toLocaleDateString("ar-u-nu-latn", {
+    timeZone: ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -341,23 +347,22 @@ export function Audit() {
     if (last && last[0] === k) last[1].push(r);
     else groups.push([k, [r]]);
   }
-  const csv = () =>
-    downloadCsv(
-      `audit-${department?.code ?? "all"}`,
-      ["الوقت", "المنفّذ", "العملية", "الهدف", "قبل", "بعد"],
-      rows.map((r) => [
-        r.at,
-        r.actor,
-        r.action,
-        r.target_repr,
-        JSON.stringify(r.old ?? ""),
-        JSON.stringify(r.new ?? ""),
-      ]),
-    );
+  const total = list.data?.count ?? 0;
+  // The server writes the file: every entry that matches, not the page on screen.
+  const csv = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.GET("/api/v1/audit-logs/export", {
+        params: { query: { department: id, search: search || undefined } },
+        parseAs: "blob",
+      });
+      if (!data) throw error;
+      saveFile(`audit-${department?.code ?? "all"}.csv`, data as unknown as Blob);
+    },
+  });
   return (
     <PortalShell
       title="سجل العمليات"
-      subtitle={`${domain ? "عمليات مجال عملك" : (department?.name_ar ?? "كل الكلية")} · ${count(list.data?.count ?? 0, N.operation)} · كل عملية تُسجَّل بالقيمة قبل/بعد ولا تُحذف`}
+      subtitle={`${domain ? "عمليات مجال عملك" : (department?.name_ar ?? "كل الكلية")} · ${count(total, N.operation)} · كل عملية تُسجَّل بالقيمة قبل/بعد ولا تُحذف`}
       back={
         everything
           ? { label: "إدارة النظام", to: "/system" }
@@ -376,12 +381,25 @@ export function Audit() {
             }}
             placeholder="بحث في السجل (اسم، مادة، طالب…)"
             aria-label="بحث في السجل (اسم، مادة، طالب)"
-            className="min-h-10 flex-1 rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-md"
+            className="min-h-10 min-w-56 flex-1 rounded-full border border-border-soft bg-surface px-4 text-sm sm:max-w-md"
           />
-          <Button size="sm" variant="secondary" onClick={csv}>
-            تصدير CSV
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => csv.mutate()}
+            disabled={csv.isPending || !total}
+            why={total ? undefined : "لا عمليات لتصديرها"}
+          >
+            {csv.isPending
+              ? "جارٍ التصدير…"
+              : `تصدير الكل CSV${total ? ` (${total.toLocaleString("ar-u-nu-latn")})` : ""}`}
           </Button>
         </div>
+        {csv.isError && (
+          <div className="mt-2">
+            <Notice>{problemMessage(csv.error, "تعذّر تصدير السجل.")}</Notice>
+          </div>
+        )}
       </FilterBar>
       <WithSide
         side={
@@ -426,6 +444,7 @@ export function Audit() {
                     >
                       <span className="w-12 shrink-0 text-xs text-text-muted lg:w-auto">
                         {new Date(r.at).toLocaleTimeString("ar-u-nu-latn", {
+                          timeZone: ZONE,
                           hour: "numeric",
                           minute: "2-digit",
                         })}

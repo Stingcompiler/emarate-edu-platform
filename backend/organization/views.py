@@ -246,6 +246,7 @@ class SystemSettingsView(generics.RetrieveUpdateAPIView):
 class SystemStatusSerializer(serializers.Serializer):
     backups = serializers.DictField()
     email = serializers.DictField()
+    worker = serializers.DictField()
     students = serializers.DictField()
 
 
@@ -260,7 +261,8 @@ class SystemStatusView(APIView):
     permission_classes = [IsAuthenticated, capability("settings.manage")]
 
     def get(self, request):
-        from core import backups
+        from core import backups, worker
+        from notifications.services import failed_mail, late_mail
         from students.models import StudentRecord
 
         names = backups.existing()
@@ -287,7 +289,12 @@ class SystemStatusView(APIView):
                         or backend.rsplit(".", 2)[-2]
                     ),
                     "sends_real_mail": not any(t in backend.lower() for t in _TEST_MAILERS),
+                    "failed": failed_mail().count(),
+                    # Nothing leaves: the worker is stopped.
+                    "late": late_mail().count(),
                 },
+                # Sends the mail and the reminders, makes the daily copy.
+                "worker": worker.status(),
                 "students": {
                     "records": records.count(),
                     "accounts": records.filter(user__isnull=False, user__is_active=True).count(),

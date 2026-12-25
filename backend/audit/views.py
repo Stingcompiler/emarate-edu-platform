@@ -1,5 +1,12 @@
+import csv
+import json
+
 from django.db.models import Q
+from django.http import StreamingHttpResponse
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 
@@ -7,6 +14,7 @@ from accounts import rbac
 from accounts.rbac import Role
 
 from .models import AuditLog
+from .services import RequestMeta, record
 
 # Columns of a student's record that no page of students shows; the log keeps the whole row, for
 # the system admin.
@@ -161,3 +169,53 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         if not (rbac.can(user, "audit.view") or rbac.can(user, "audit.domain")):
             raise PermissionDenied()
         return AuditLog.objects.select_related("actor").filter(visible_logs(user))
+
+    @extend_schema(filters=True, responses={(200, "text/csv"): str}, tags=["audit"])
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def export(self, request):
+        """Every entry the list holds for this reader and search, not the page on screen
+        (review 2026-12-24, P7). Exporting is itself an entry, and not one of the file's."""
+        rows = self.filter_queryset(self.get_queryset())
+        entry = record(
+            RequestMeta.from_request(request),
+            "audit.export",
+            request.user,
+            new={"search": request.query_params.get("search", ""), "rows": rows.count()},
+        )
+        response = StreamingHttpResponse(
+            self._csv(rows.filter(pk__lt=entry.pk)), content_type="text/csv; charset=utf-8"
+        )
+        response["Content-Disposition"] = 'attachment; filename="audit.csv"'
+        return response
+
+    def _csv(self, rows):
+        writer = csv.writer(_Echo())
+        yield "\ufeff"  # Excel opens UTF-8 CSV with Arabic correctly
+        yield writer.writerow(["الوقت (الخرطوم)", "المنفّذ", "العملية", "الهدف", "قبل", "بعد"])
+        shown = self.get_serializer()
+        for entry in rows.iterator(chunk_size=500):
+            row = shown.to_representation(entry)  # hides what the page hides
+            yield writer.writerow(
+                [
+                    timezone.localtime(entry.at).strftime("%Y-%m-%d %H:%M:%S"),
+                    _cell(row["actor"] or "النظام"),
+                    row["action"],
+                    _cell(row["target_repr"]),
+                    *(
+                        json.dumps(row[side], ensure_ascii=False) if row[side] else ""
+                        for side in ("old", "new")
+                    ),
+                ]
+            )
+
+
+class _Echo:
+    """A file that hands back what is written to it, for csv.writer to stream."""
+
+    def write(self, value: str) -> str:
+        return value
+
+
+def _cell(value: str) -> str:
+    """Names are typed by people: one that starts as a formula must stay text in Excel."""
+    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value

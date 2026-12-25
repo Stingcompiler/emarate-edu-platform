@@ -21,6 +21,7 @@ import { num } from "../../lib/reports";
 import { Pager, useServerPages } from "../../components/Pager";
 import { useConfirm } from "../../components/Confirm";
 import { useToast } from "../../components/Toast";
+import { useOnce } from "../../lib/useOnce";
 
 type Summary = { rows?: number; create?: number; error?: number; committed?: number };
 
@@ -39,6 +40,7 @@ export function ResultImportDetail() {
   const confirm = useConfirm();
   const { id = "" } = useParams();
   const client = useQueryClient();
+  const once = useOnce();
   const navigate = useNavigate();
   const [only, setOnly] = useState<"error" | "all">("all");
   const path = { params: { path: { public_id: id } } };
@@ -68,7 +70,10 @@ export function ResultImportDetail() {
       const call =
         kind === "delete"
           ? api.DELETE("/api/v1/result-imports/{public_id}", path)
-          : api.POST(`/api/v1/result-imports/{public_id}/${kind}`, path);
+          : api.POST(`/api/v1/result-imports/{public_id}/${kind}`, {
+              ...path,
+              ...(kind === "commit" ? { headers: once.header(id) } : {}),
+            });
       const { error, response } = await call;
       if (!response.ok) throw error;
       return kind;

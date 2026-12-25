@@ -331,6 +331,7 @@ def request_site_rebuild() -> None:
 
 
 def call_rebuild_hook() -> bool:
+    """False when the hook did not answer: the task tries again."""
     url = getattr(settings, "SITE_REBUILD_HOOK_URL", "")
     cache.delete("site-rebuild-pending")
     if not url.startswith("https://"):

@@ -38,3 +38,21 @@ kernel's listen backlog (`kern.ipc.somaxconn = 128`) and resets connections
 before they reach gunicorn — a limit of the test machine, not the app.
 Arrivals are therefore spread over the first minute, as a real class arrives.
 Production sits behind a load balancer with its own connection handling.
+
+# The exam morning, set as production is
+
+The run above signs in with a cheap hash, has no rate limits and nine workers, so it says how fast
+the exam is, not whether the live server carries it (review L2-003). `exam-day.js` sends what the
+portal really sends (the sign-in page, «اليوم», the exam's page, the clock) against production's
+password hashing, rate limits and two workers of four threads:
+
+```bash
+# PostgreSQL as above, and a Redis (or `uv run --with fakeredis` and its TcpFakeServer)
+export LOADTEST_LIKE_PRODUCTION=1 REDIS_URL=redis://127.0.0.1:6379/0
+uv run --extra prod gunicorn config.wsgi:application --bind 127.0.0.1:8100 \
+  --workers 2 --threads 4 --worker-class gthread &
+uv run --with psutil python ../scripts/loadtest/cap.py <gunicorn pid> 2.4   # a smaller server
+k6 run -e EXAM=<public_id> -e PASSWORD='…' -e NETWORK=home scripts/loadtest/exam-day.js
+```
+
+`NETWORK=college` puts everyone behind one address. Do not edit the code while it runs.

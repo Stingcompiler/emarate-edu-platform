@@ -20,6 +20,7 @@ import {
 import { STATUS_LABEL } from "../../lib/visitor";
 import { count, N } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { ZONE } from "../../lib/time";
 
 const STAGES = ["submitted", "under_review", "missing_documents", "accepted", "rejected"] as const;
 const STAGE_TONE: Record<string, string> = {
@@ -184,6 +185,7 @@ export function AdmissionsReport() {
                   const inWindow = r.daily.reduce((n, d) => n + d.count, 0);
                   const lastDay = r.last_submitted
                     ? new Date(r.last_submitted).toLocaleDateString("ar-u-nu-latn", {
+                        timeZone: ZONE,
                         day: "numeric",
                         month: "long",
                       })

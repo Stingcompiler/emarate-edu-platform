@@ -5,6 +5,7 @@ import { api, ok } from "../../lib/api";
 import { num } from "../../lib/reports";
 import { PrintLayout, PrintTable } from "./PrintLayout";
 import { count, N, fmtDate, programTrack } from "../../lib/format";
+import { ZONE } from "../../lib/time";
 
 /** Official transcript for results staff (board StudentTranscript's «سجل أكاديمي رسمي PDF»). */
 export function PrintTranscript() {
@@ -113,7 +114,7 @@ export function PrintMyResults() {
   return (
     <PrintLayout
       title="كشف النتائج"
-      meta={<p>طُبع {new Date().toLocaleDateString("ar-u-nu-latn")}</p>}
+      meta={<p>طُبع {new Date().toLocaleDateString("ar-u-nu-latn", { timeZone: ZONE })}</p>}
       footer="نسخة للاطلاع — السجل الرسمي يصدر من مسؤول النتائج."
     >
       {d.cumulative_gpa && (

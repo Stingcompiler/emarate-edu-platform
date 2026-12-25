@@ -10,6 +10,7 @@ import os
 from datetime import date, timedelta
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -103,8 +104,10 @@ class Command(BaseCommand):
                 for i in range(1, n + 1)
                 if f"lt{i:04d}@loadtest.ecst.test" not in existing
             ]
+            # One hash for all: the password is the same.
+            hashed = make_password(password)
             for user in users:
-                user.set_password(password)
+                user.password = hashed
             User.objects.bulk_create(users)
             all_users = {
                 u.email: u for u in User.objects.filter(email__endswith="@loadtest.ecst.test")

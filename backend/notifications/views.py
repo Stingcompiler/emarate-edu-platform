@@ -1,8 +1,8 @@
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -13,6 +13,7 @@ from accounts import rbac
 from accounts.rbac import Role
 from audit.services import RequestMeta, record
 from core.idempotency import run_once
+from core.permissions import capability
 
 from . import audience as audiences
 from . import push, services
@@ -181,6 +182,60 @@ class SentViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, viewsets.Gene
     @action(detail=False, methods=["get"], pagination_class=None)
     def audiences(self, request):
         return Response(audiences.options(request.user))
+
+
+class FailedMailRowSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    to = serializers.EmailField()
+    error = serializers.CharField(source="last_error")
+    created_at = serializers.DateTimeField()
+
+
+class FailedMailSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    latest = FailedMailRowSerializer(many=True)
+    late = serializers.IntegerField(help_text="Waiting while nothing is being sent.")
+    late_since = serializers.DateTimeField(allow_null=True)
+
+
+class FailedMailActionSerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=["resend", "dismiss"])
+
+
+class FailedMailResultSerializer(serializers.Serializer):
+    resent = serializers.IntegerField()
+    dropped = serializers.IntegerField()
+
+
+class FailedMailView(APIView):
+    """Messages that gave up (review 2026-12-24, P4): to whom, why, and one button to send them
+    again. Their subject and text stay out of it: they are the recipient's."""
+
+    permission_classes = [IsAuthenticated, capability("settings.manage")]
+
+    @extend_schema(responses=FailedMailSerializer, tags=["system"])
+    def get(self, request):
+        rows = services.failed_mail()
+        late = services.late_mail().aggregate(n=Count("pk"), since=Min("created_at"))
+        data = {
+            "count": rows.count(),
+            "latest": rows.order_by("-id")[:20],
+            "late": late["n"] or 0,
+            "late_since": late["since"],
+        }
+        return Response(FailedMailSerializer(data).data)
+
+    @extend_schema(
+        request=FailedMailActionSerializer, responses=FailedMailResultSerializer, tags=["system"]
+    )
+    def post(self, request):
+        data = FailedMailActionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(
+            services.settle_failed_mail(
+                RequestMeta.from_request(request), resend=data.validated_data["action"] == "resend"
+            )
+        )
 
 
 @extend_schema(tags=["notifications"])

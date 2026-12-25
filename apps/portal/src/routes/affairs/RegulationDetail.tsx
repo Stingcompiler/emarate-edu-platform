@@ -18,6 +18,7 @@ import { useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
 import { CATEGORIES } from "./RegulationNew";
 import { useToast } from "../../components/Toast";
+import { ZONE } from "../../lib/time";
 
 /** Board: StudentRegulations (reading + acknowledgement sheet). Desktop: derived. */
 export function RegulationDetail() {
@@ -87,6 +88,7 @@ export function RegulationDetail() {
                       "تسري من",
                       r.effective_from
                         ? new Date(r.effective_from).toLocaleDateString("ar-u-nu-latn", {
+                            timeZone: ZONE,
                             dateStyle: "long",
                           })
                         : "—",

@@ -12,6 +12,7 @@ vi.mock("../../lib/visitor", async (importOriginal) => ({
   visitorApi: { PATCH: (...a: unknown[]) => patch(...a), POST: vi.fn(), GET: vi.fn() },
 }));
 
+import { ADMISSION_PRESET } from "../../lib/admissionPreset";
 import { FormStep } from "./Apply";
 
 const app = {
@@ -173,4 +174,45 @@ it("the college's form: sections, bold labels tied to inputs, «تعليمات»
   // The guide lists the same explanation and says when the conditional field applies.
   expect(screen.getByText("دليل تعبئة الاستمارة")).toBeTruthy();
   expect(screen.getByText(/^يظهر عند اختيار «تجسير» في «مسار التقديم»/)).toBeTruthy();
+});
+
+it("the ready-made form takes a passport, and a wrong shape is said on leaving the field (review 2026-12-24)", async () => {
+  patch.mockResolvedValue({ data: { ok: true } });
+  show({ form: { schema: ADMISSION_PRESET } });
+  // Which number is asked follows the document chosen.
+  expect(screen.queryByLabelText(/^الرقم الوطني/)).toBeNull();
+  fireEvent.click(screen.getByLabelText(/^نوع الهوية/));
+  fireEvent.click(screen.getByRole("option", { name: "جواز السفر" }));
+  expect(screen.queryByLabelText(/^الرقم الوطني/)).toBeNull();
+  const passport = screen.getByLabelText(/^رقم جواز السفر/) as HTMLInputElement;
+
+  // While first typing: nothing; on leaving: the problem; once right: gone.
+  fireEvent.change(passport, { target: { value: "P 1" } });
+  expect(passport.getAttribute("aria-invalid")).toBeNull();
+  fireEvent.blur(passport);
+  expect(passport.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText(/^الصيغة غير صحيحة/)).toBeTruthy();
+  // An Arabic keyboard's digits are read as 0–9.
+  fireEvent.change(passport, { target: { value: "P٠١٢٣٤٥٦٧" } });
+  expect(passport.value).toBe("P01234567");
+  expect(passport.getAttribute("aria-invalid")).toBeNull();
+
+  // A wrong phone never left still stops the way to the documents, and never the draft.
+  fireEvent.change(screen.getByLabelText(/^الاسم الكامل باللغة العربية/), {
+    target: { value: "سلمى عثمان" },
+  });
+  const phone = screen.getByLabelText(/^رقم هاتف الطالب/);
+  fireEvent.change(phone, { target: { value: "0501234567" } });
+  patch.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "التالي: المستندات" }));
+  expect(phone.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText(/^رقم الهاتف غير صحيح/)).toBeTruthy();
+  expect(patch).not.toHaveBeenCalled();
+  await waitFor(() => expect(patch).toHaveBeenCalledTimes(1), { timeout: 4000 });
+  expect(patch.mock.calls[0]![1].body).not.toHaveProperty("phone_e164");
+  fireEvent.change(phone, { target: { value: "+971501234567" } });
+  patch.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "التالي: المستندات" }));
+  await waitFor(() => expect(patch).toHaveBeenCalled());
+  expect(patch.mock.calls[0]![1].body.phone_e164).toBe("+971501234567");
 });

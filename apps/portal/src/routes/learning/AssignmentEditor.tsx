@@ -17,19 +17,13 @@ import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { useLectures, useCourse } from "../../lib/learning";
 import { Select } from "../../components/Select";
+import { ZONE_LABEL, fromWall, toWall } from "../../lib/time";
 
 const EXTENSIONS = ["pdf", "docx", "xlsx", "pptx", "sql", "zip", "jpg", "png", "txt"];
 type Types = "file" | "link" | "text";
 type Late = "none" | "allow" | "penalty";
 
-/** "2026-10-05T23:59" ⇄ ISO, in the browser's timezone. */
-const toLocal = (iso?: string | null) =>
-  iso
-    ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16)
-    : "";
-const toIso = (local: string) => (local ? new Date(local).toISOString() : null);
+const toIso = (wall: string) => (wall ? fromWall(wall) : null);
 
 /** Board: TeacherAssignmentNew (phone, 4 steps); desktop derived — the four steps as sections of one form. */
 export function AssignmentEditor() {
@@ -74,8 +68,8 @@ export function AssignmentEditor() {
         title: a.title,
         description: a.description ?? "",
         lecture: a.lecture ?? "",
-        opens_at: toLocal(a.opens_at),
-        due_at: toLocal(a.due_at),
+        opens_at: toWall(a.opens_at),
+        due_at: toWall(a.due_at),
         max_grade: String(Number(a.max_grade ?? 10)),
         types: (a.submission_types ?? []) as Types[],
         extensions: a.allowed_extensions ?? [],
@@ -85,7 +79,7 @@ export function AssignmentEditor() {
         resubmit: !!a.allow_resubmission,
         late: (a.late_policy as Late) ?? "none",
         penalty: a.late_penalty_percent ?? 10,
-        late_until: toLocal(a.late_until),
+        late_until: toWall(a.late_until),
         grading: (a.grading_mode as "manual" | "rule") ?? "manual",
       });
   }, [a]);
@@ -190,7 +184,7 @@ export function AssignmentEditor() {
                 </Select>
               </label>
             </Card>
-            <SectionLabel>2 · المواعيد والدرجة</SectionLabel>
+            <SectionLabel>2 · المواعيد ({ZONE_LABEL}) والدرجة</SectionLabel>
             <Card className="grid gap-3 p-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold">
                 يفتح (اختياري)

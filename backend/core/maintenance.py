@@ -15,9 +15,12 @@ already inside instead of a fixed few seconds (R121).
 from __future__ import annotations
 
 import contextlib
+import json
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
@@ -29,8 +32,21 @@ SECONDS = 180
 BEAT = 30
 
 
+def _marker() -> Path:
+    """Beside the uploads: every process of the platform sees it, and a restart of the cache
+    does not lose it. Only ``stay_closed`` writes it."""
+    return Path(settings.MEDIA_ROOT) / ".platform-closed"
+
+
+def _kept_closed() -> dict | None:
+    try:
+        return json.loads(_marker().read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def state() -> dict | None:
-    return cache.get(KEY)
+    return cache.get(KEY) or _kept_closed()
 
 
 def begin(reason: str) -> None:
@@ -39,11 +55,17 @@ def begin(reason: str) -> None:
 
 def end() -> None:
     cache.delete(KEY)
+    with contextlib.suppress(OSError):
+        _marker().unlink(missing_ok=True)
 
 
 def stay_closed(reason: str) -> None:
-    """Closed until ``manage.py maintenance --open``: nothing renews it, nothing ends it."""
-    cache.set(KEY, {"reason": reason, "since": timezone.now().isoformat()}, timeout=None)
+    """Closed until ``manage.py maintenance --open``: nothing renews it, nothing ends
+    it, and a cache that lost it (a crash) does not open the platform."""
+    closed = {"reason": reason, "since": timezone.now().isoformat()}
+    cache.set(KEY, closed, timeout=None)
+    with contextlib.suppress(OSError):  # no uploads folder (development): the cache alone
+        _marker().write_text(json.dumps(closed))
 
 
 class _Hold:
@@ -150,4 +172,4 @@ def check() -> dict | None:
         ContentType.objects.clear_cache()
         services.forget_session_epoch()  # read again from the restored rows
         _seen_epoch = epoch
-    return found.get(KEY)
+    return found.get(KEY) or _kept_closed()

@@ -9,6 +9,7 @@ import { hasRole, useMe, useSignOut } from "../lib/auth";
 import { navFor } from "../lib/nav";
 import { AppShell, Badge } from "./AppShell";
 import { ConnectivityBar } from "./ConnectivityBar";
+import { ZoneNote } from "./ZoneNote";
 import { InstallHint } from "./InstallHint";
 import { InstallPopup } from "./InstallPopup";
 import { PushPrompt } from "./PushPrompt";
@@ -40,6 +41,9 @@ const initialsOf = (name: string) =>
     .join("");
 
 /** The signed-in portal chrome: role navigation, unread badge, account actions. */
+/** Pages that say when something opens or closes: a device on another hour is told whose hour. */
+const TIMED = /^\/($|tasks|exams|live|assignments|courses|calendar|events|grading)/;
+
 export function PortalShell({ back: asked, ...props }: Props) {
   const me = useMe();
   // A page several roles read names one way back; a reader who may not open it goes home.
@@ -74,6 +78,7 @@ export function PortalShell({ back: asked, ...props }: Props) {
       children={
         <>
           <ConnectivityBar />
+          {TIMED.test(pathname) && <ZoneNote />}
           {/* The college's lists carry no levels: a student whose semester nobody chose is asked
               once, on whatever page they open (owner, 2026-12-06). */}
           {me.data?.student?.semester_asked && (

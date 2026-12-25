@@ -17,6 +17,7 @@ import {
 import { useGradingQueue } from "./Grading";
 import { count, N, when } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { ZONE, toWall } from "../../lib/time";
 
 const DAY = 86_400_000;
 
@@ -134,11 +135,11 @@ export function TeacherToday() {
     (n) => n.requires_ack && !n.acknowledged_at && n.teacher === me.data?.public_id,
   );
   const first = me.data?.full_name_ar ?? "";
-  const hour = new Date().getHours();
+  const hour = Number(toWall(now).slice(11, 13));
   return (
     <PortalShell
       title={`${hour < 12 ? "صباح الخير" : "مساء الخير"}، ${first}`}
-      subtitle={`${new Date().toLocaleDateString("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })} · ${count(students, N.course)}`}
+      subtitle={`${new Date().toLocaleDateString("ar-u-nu-latn", { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" })} · ${count(students, N.course)}`}
     >
       {toAck.map((n) => (
         <div key={n.public_id} className="mb-4">
@@ -174,6 +175,7 @@ export function TeacherToday() {
                   {i.now
                     ? "الآن"
                     : new Date(i.at).toLocaleTimeString("ar-u-nu-latn", {
+                        timeZone: ZONE,
                         hour: "numeric",
                         minute: "2-digit",
                       })}

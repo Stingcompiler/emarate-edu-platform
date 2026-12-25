@@ -192,6 +192,8 @@ class Outbox(TimestampedModel):
     attempts = models.PositiveSmallIntegerField(default=0)
     next_try_at = models.DateTimeField(null=True, blank=True)
     last_error = models.CharField(max_length=300, blank=True)
+    # A code is no use after its minutes are up: not sent late, nor sent again by hand.
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]

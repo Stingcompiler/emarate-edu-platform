@@ -1,5 +1,7 @@
 import { createApiClient } from "@ecst/api";
 
+import { latinDigits } from "./digits";
+
 /** The visitor's 30-minute session (email + OTP), kept for this tab only. */
 const KEY = "ecst-visitor";
 
@@ -107,6 +109,45 @@ export function shown(field: Field, answers: Record<string, unknown>): boolean {
   if (!rule) return true;
   const value = answers[rule.key];
   return rule.in ? rule.in.includes(value) : value === rule.equals;
+}
+
+/** A phone the server can read: with its country code, or a Sudanese number as dialled there. */
+function phoneLooksRight(raw: string): boolean {
+  const n = latinDigits(raw).replace(/[\s().-]/g, "");
+  return /^(\+|00)[1-9]\d{6,14}$/.test(n) || /^(249|0)?[19]\d{8}$/.test(n);
+}
+
+/** What is wrong with the shape of an answer, in the server's own words (``validate_answers``),
+ *  so the applicant hears it on leaving the field and not after the last step (review
+ *  2026-12-24, P2). An empty answer is not a wrong one; the server still has the last word. */
+export function formatProblem(field: Field, value: unknown): string | null {
+  if (value == null || value === "" || Array.isArray(value)) return null;
+  switch (field.type) {
+    case "number":
+    case "money": {
+      const n = Number(value);
+      if (!Number.isFinite(n))
+        return field.type === "money" ? "Must be an amount." : "Must be a number.";
+      if (field.type === "money") return n < 0 ? "Must be an amount." : null;
+      return (field.min != null && n < field.min) || (field.max != null && n > field.max)
+        ? "Out of range."
+        : null;
+    }
+    case "phone":
+      return phoneLooksRight(String(value)) ? null : "Invalid phone number.";
+    case "email":
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)) ? null : "Invalid email.";
+    case "text":
+    case "textarea":
+      if (!field.pattern) return null;
+      try {
+        return new RegExp(`^(?:${field.pattern})$`).test(String(value)) ? null : "Invalid format.";
+      } catch {
+        return null; // a pattern only the server can read
+      }
+    default:
+      return null;
+  }
 }
 
 /** What a reader is told about a condition, in the guide (spec §7). */

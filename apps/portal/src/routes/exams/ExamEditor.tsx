@@ -23,14 +23,11 @@ import { count, N } from "../../lib/format";
 import { useCourse } from "../../lib/learning";
 import { useConfirm } from "../../components/Confirm";
 import { Select } from "../../components/Select";
+import { ZONE_LABEL, fromWall, toWall } from "../../lib/time";
 
 type Question = Omit<Schemas["Question"], "choices"> & {
   choices?: { id?: number; text: string; is_correct?: boolean }[];
 };
-const local = (iso: string) =>
-  new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
 
 /**
  * Boards: TeacherExamNew + TeacherExamQuestions (phone), DesktopExamBuilder (desktop:
@@ -83,8 +80,8 @@ export function ExamEditor() {
   const [form, setForm] = useState({
     offering: "",
     title: "",
-    opens_at: local(soon.toISOString()),
-    closes_at: local(new Date(soon.getTime() + 2 * 3_600_000).toISOString()),
+    opens_at: toWall(soon.toISOString()),
+    closes_at: toWall(new Date(soon.getTime() + 2 * 3_600_000).toISOString()),
     duration_minutes: 45,
     pass_marks: "0",
     max_attempts: 1,
@@ -100,8 +97,8 @@ export function ExamEditor() {
       setForm({
         offering: String(e.offering),
         title: e.title,
-        opens_at: local(e.opens_at),
-        closes_at: local(e.closes_at),
+        opens_at: toWall(e.opens_at),
+        closes_at: toWall(e.closes_at),
         duration_minutes: e.duration_minutes,
         pass_marks: String(e.pass_marks ?? 0),
         max_attempts: e.max_attempts ?? 1,
@@ -120,8 +117,8 @@ export function ExamEditor() {
       const body = {
         ...form,
         offering: Number(form.offering),
-        opens_at: new Date(form.opens_at).toISOString(),
-        closes_at: new Date(form.closes_at).toISOString(),
+        opens_at: fromWall(form.opens_at),
+        closes_at: fromWall(form.closes_at),
       } as never;
       const res = creating
         ? await api.POST("/api/v1/exams", { body })
@@ -196,14 +193,14 @@ export function ExamEditor() {
                 disabled={!editable}
               />
               <Field
-                label="يفتح"
+                label={`يفتح (${ZONE_LABEL})`}
                 type="datetime-local"
                 value={form.opens_at}
                 onChange={(ev) => set({ opens_at: ev.target.value })}
                 disabled={!settable}
               />
               <Field
-                label="يُغلق"
+                label={`يُغلق (${ZONE_LABEL})`}
                 type="datetime-local"
                 value={form.closes_at}
                 onChange={(ev) => set({ closes_at: ev.target.value })}

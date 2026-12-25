@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from . import push, services
@@ -37,45 +38,74 @@ def send_push(subscription_id: int, notification_id: int) -> bool:
 
 # A claimed email not marked within this time is tried again (its worker died mid-send).
 CLAIM = timedelta(minutes=10)
+# Claimed a few at a time, codes first: someone is waiting for a code, and results to a thousand
+# students are not to hold it up.
+CLAIM_SIZE = 10
 
 
 @shared_task
 def deliver_outbox(limit: int = 200) -> int:
-    """Send pending emails; failures retry with backoff (1, 2, 4, 8 minutes), then give up.
+    """Send pending emails, up to ``limit``; failures retry with backoff (1, 2, 4, 8 minutes),
+    then give up."""
+    sent = failed = done = 0
+    while done < limit:
+        rows = _claim(min(CLAIM_SIZE, limit - done))
+        if not rows:
+            break
+        done += len(rows)
+        for row in rows:
+            status = _deliver(row)
+            sent += status == Outbox.Status.SENT
+            failed += status == Outbox.Status.FAILED
+    if failed:
+        services.alert_failed_mail()
+    return sent
 
-    The batch is claimed in a short transaction, then each email is sent and marked on its
-    own: a worker stopped in the middle resends at most the one it was sending, not the
-    whole batch its rolled-back transaction would have left pending (review 2026-11-15, R97).
-    """
+
+def _claim(size: int) -> list[Outbox]:
+    """Taken in a short transaction, then each email is sent and marked on its own: a worker
+    stopped in the middle resends at most the one it was sending, not the whole batch its
+    rolled-back transaction would have left pending (review 2026-11-15, R97)."""
     now = timezone.now()
     with transaction.atomic():
         rows = list(
             Outbox.objects.select_for_update(skip_locked=True)
             .filter(status=Outbox.Status.PENDING)
-            .exclude(next_try_at__gt=now)[:limit]
+            .exclude(next_try_at__gt=now)
+            .order_by(F("expires_at").asc(nulls_last=True), "id")[:size]
         )
         for row in rows:
             row.attempts += 1
             row.next_try_at = now + CLAIM
         Outbox.objects.bulk_update(rows, ["attempts", "next_try_at"])
-    sent = 0
-    for row in rows:
-        # Cancelled meanwhile (its notification hidden, R81): not sent.
-        if not Outbox.objects.filter(pk=row.pk, status=Outbox.Status.PENDING).exists():
-            continue
+    return rows
+
+
+def _deliver(row: Outbox) -> str | None:
+    """Send one claimed email and mark it; its new status, or None when it waits or was dropped."""
+    # Cancelled meanwhile (its notification hidden, R81; a newer code): not sent.
+    if not Outbox.objects.filter(pk=row.pk, status=Outbox.Status.PENDING).exists():
+        return None
+    changes: dict = {}
+    if row.expires_at and row.expires_at <= timezone.now():
+        # The worker was stopped, or the queue long: a dead code only misleads.
+        changes = {"status": Outbox.Status.FAILED, "last_error": "انتهت صلاحيتها قبل إرسالها"}
+    else:
         try:
             send_mail(row.subject, row.body, None, [row.to])
         except Exception as error:
             changes = {"last_error": str(error)[:300]}
-            if row.attempts >= MAX_ATTEMPTS:
+            again = timezone.now() + timedelta(minutes=2 ** (row.attempts - 1))
+            if row.attempts >= MAX_ATTEMPTS or (row.expires_at and again >= row.expires_at):
                 changes["status"] = Outbox.Status.FAILED
             else:
-                changes["next_try_at"] = timezone.now() + timedelta(minutes=2 ** (row.attempts - 1))
+                changes["next_try_at"] = again
         else:
             changes = {"status": Outbox.Status.SENT, "next_try_at": None}
-            sent += 1
-        Outbox.objects.filter(pk=row.pk).update(**changes, updated_at=timezone.now())
-    return sent
+            if row.expires_at:
+                changes["body"] = ""  # the code itself is kept only hashed (accounts.otp)
+    Outbox.objects.filter(pk=row.pk).update(**changes, updated_at=timezone.now())
+    return changes.get("status")
 
 
 @shared_task

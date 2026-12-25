@@ -21,6 +21,7 @@ import {
   conditionText,
   type Field as FormField,
   fieldsOf,
+  formatProblem,
   type FormSchema,
   sectionsOf,
   shown,
@@ -34,6 +35,7 @@ import { VerifyEmail } from "./VerifyEmail";
 import { isNetworkError, useOnline } from "../../lib/online";
 import { markSynced, readDraft, writeDraft } from "../../lib/localDraft";
 import { VisitorLayout } from "./VisitorLayout";
+import { latinDigits } from "../../lib/digits";
 import { fmtDate } from "../../lib/format";
 import { exampleText, explain } from "../../lib/guide";
 import { matches } from "../../lib/search";
@@ -257,7 +259,7 @@ const PROBLEM: Record<string, string> = {
   "Out of range.": "القيمة خارج الحدود المسموحة.",
   "Choose one of the options.": "اختر من الخيارات.",
   "Choose from the options.": "اختر من الخيارات.",
-  "Invalid format.": "الصيغة غير صحيحة.",
+  "Invalid format.": "الصيغة غير صحيحة — اضغط «تعليمات» لترى مثالًا.",
 };
 export const problemText = (message: string) => PROBLEM[message] ?? message;
 
@@ -454,17 +456,12 @@ export function FieldInput({
         dir={type === "email" || type === "tel" || numeric || field.ltr ? "ltr" : undefined}
         value={(value as string | number) ?? ""}
         placeholder={field.type === "phone" ? "+249…" : undefined}
-        onChange={(e) =>
-          onChange(
-            numeric
-              ? e.target.value === ""
-                ? ""
-                : Number.isNaN(Number(e.target.value))
-                  ? e.target.value
-                  : Number(e.target.value)
-              : e.target.value,
-          )
-        }
+        onChange={(e) => {
+          // An Arabic keyboard types ٠–٩ in a number: read as 0–9, the only ones a pattern takes.
+          const digits = numeric || type === "tel" || !!field.pattern;
+          const typed = digits ? latinDigits(e.target.value) : e.target.value;
+          onChange(numeric && typed !== "" && !Number.isNaN(Number(typed)) ? Number(typed) : typed);
+        }}
         className={`${INPUT} ${type === "tel" || type === "email" || numeric ? "text-end" : ""}`}
       />
     );
@@ -558,6 +555,8 @@ export function GuideSections({
   );
 }
 
+/** The built-in phone, checked as a form's phone field is. */
+const PHONE: FormField = { key: "phone_e164", type: "phone", label: "الهاتف" };
 type DraftValue = { fullName: string; phone: string; answers: Record<string, unknown> };
 const draftClock = new Intl.DateTimeFormat("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
 
@@ -620,6 +619,14 @@ export function FormStep({
   const ownPhone = keys.has("student_phone");
   const name = ownName ? String(answers.full_name_ar ?? "") : fullName;
   const [cleared, setCleared] = useState<Set<string>>(new Set());
+  // Fields the applicant has left once: a wrong shape shows there, not while first typing.
+  const [left, setLeft] = useState<Set<string>>(new Set());
+  const wrong = new Map<string, string>();
+  for (const f of fieldsOf(schema)) {
+    const problem = f.type !== "file" && shown(f, answers) ? formatProblem(f, answers[f.key]) : "";
+    if (problem) wrong.set(f.key, problem);
+  }
+  const wrongPhone = !ownPhone && !!formatProblem(PHONE, phone);
   const patch = async () => {
     // A field hidden by a condition sends nothing: an old answer is not kept as a live one.
     const live = Object.fromEntries(
@@ -632,7 +639,10 @@ export function FormStep({
       params: { path: { public_id: app.public_id } },
       body: {
         full_name: name,
-        phone_e164: ownPhone ? String(answers.student_phone ?? "") : phone,
+        // A number half typed would have the whole draft refused: sent once it is a number.
+        ...(wrongPhone || wrong.has("student_phone")
+          ? {}
+          : { phone_e164: ownPhone ? String(answers.student_phone ?? "") : phone }),
         answers: live,
       },
     });
@@ -737,8 +747,12 @@ export function FormStep({
               type="tel"
               dir="ltr"
               value={phone}
-              onChange={(e) => edited(setPhone)(e.target.value)}
+              onChange={(e) => edited(setPhone)(latinDigits(e.target.value))}
+              onBlur={() => setLeft((s) => new Set(s).add(PHONE.key))}
               placeholder="+249…"
+              error={
+                wrongPhone && left.has(PHONE.key) ? problemText("Invalid phone number.") : undefined
+              }
             />
           )}
         </Card>
@@ -754,11 +768,18 @@ export function FormStep({
             )}
             <div className="mt-3 grid gap-4 lg:grid-cols-2">
               {items.map((f) => (
-                <div key={f.key} className={f.width === "half" ? "" : "lg:col-span-2"}>
+                <div
+                  key={f.key}
+                  className={f.width === "half" ? "" : "lg:col-span-2"}
+                  onBlur={() => setLeft((s) => (s.has(f.key) ? s : new Set(s).add(f.key)))}
+                >
                   <FieldInput
                     field={f}
                     value={answers[f.key]}
-                    error={cleared.has(f.key) ? undefined : problems[f.key]}
+                    error={
+                      (cleared.has(f.key) ? undefined : problems[f.key]) ??
+                      (left.has(f.key) ? wrong.get(f.key) : undefined)
+                    }
                     onChange={(v) => {
                       dirty.current = true;
                       setCleared((c) => new Set(c).add(f.key));
@@ -791,9 +812,19 @@ export function FormStep({
                 : "تُحفظ المسودة تلقائيًا أثناء الكتابة."}
       </p>
       {save.isError && <Notice>{problemMessage(save.error)}</Notice>}
+      {([...wrong.keys()].some((k) => left.has(k)) || (wrongPhone && left.has(PHONE.key))) && (
+        <Notice>صحّح الحقول المعلَّمة أعلاه لتنتقل إلى المستندات.</Notice>
+      )}
       <Button
         className="w-full"
-        onClick={() => save.mutate()}
+        onClick={() => {
+          if (!wrong.size && !wrongPhone) return save.mutate();
+          // Shown now and the first one opened, not after the documents and the review.
+          setLeft(new Set([...wrong.keys(), ...(wrongPhone ? [PHONE.key] : []), ...left]));
+          requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+          );
+        }}
         disabled={!name.trim() || save.isPending || !online}
         why={
           !online

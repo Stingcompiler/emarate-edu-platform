@@ -32,9 +32,11 @@ import {
   TYPE_LABEL,
 } from "../../lib/exam";
 import { count, N } from "../../lib/format";
+import { ZONE } from "../../lib/time";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const clock = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   hour: "numeric",
   minute: "2-digit",
   second: "2-digit",

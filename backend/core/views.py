@@ -30,6 +30,17 @@ _HealthSerializer = inline_serializer(
 )
 
 
+_HealthAllSerializer = inline_serializer(
+    name="HealthAll",
+    fields={
+        "status": serializers.ChoiceField(choices=["ok", "degraded"]),
+        "database": serializers.ChoiceField(choices=["ok", "error"]),
+        "cache": serializers.ChoiceField(choices=["ok", "error"]),
+        "worker": serializers.ChoiceField(choices=["ok", "error"]),
+    },
+)
+
+
 def _database_ok() -> bool:
     try:
         with connection.cursor() as cursor:
@@ -70,6 +81,36 @@ def health(request: Request) -> Response:
             "version": settings.APP_VERSION,
             "server_time": timezone.now(),
         },
+        status=200 if healthy else 503,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@extend_schema(
+    operation_id="health_all",
+    summary="Service health, the background worker included",
+    description="For monitoring. Apart from ``health``, which decides whether the API may take "
+    "requests: a stopped worker must not take the API out too.",
+    responses={200: _HealthAllSerializer, 503: _HealthAllSerializer},
+    tags=["system"],
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@throttle_classes([AnonRateThrottle])
+def health_all(request: Request) -> Response:
+    from . import worker
+
+    cache_ = _cache_ok()
+    parts = {
+        "database": _database_ok(),
+        "cache": cache_,
+        # Its mark is in the cache: with that down, nothing is known of the worker.
+        "worker": worker.status()["ok"] if cache_ else True,
+    }
+    healthy = all(parts.values())
+    return Response(
+        {"status": "ok" if healthy else "degraded"}
+        | {name: "ok" if fine else "error" for name, fine in parts.items()},
         status=200 if healthy else 503,
         headers={"Cache-Control": "no-store"},
     )

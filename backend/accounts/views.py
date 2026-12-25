@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -139,6 +140,9 @@ class LoginView(APIView):
         user = services.login(data.validated_data["identifier"], data.validated_data["password"])
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
+        # The session comes with the CSRF cookie its writes need: CsrfView sets it before, but a
+        # crowded network can be refused there, and the student then could not start an exam.
+        get_token(request)
         response = Response(MeSerializer(user).data)
         _set_auth_cookies(response, services.issue_tokens(user))
         return response

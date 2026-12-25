@@ -1,13 +1,18 @@
-"""Transactional emails (Arabic). Development prints them to the console and
+"""Transactional emails (Arabic), sent by the worker. Development prints them to the console and
 ``backend/sent-emails/``; production sends through Anymail."""
+
+from datetime import timedelta
 
 from django.conf import settings
 
-from notifications.mail import send_mail
+from notifications import services
 
 
-def _send(to: str, subject: str, body: str) -> None:
-    send_mail(subject, body, None, [to])
+def _send(to: str, subject: str, body: str, *, valid_for: timedelta | None = None) -> None:
+    """Through the queue, codes too: whoever asked is answered at once, and the same whether the
+    address has an account or not, however slow the mail server is. ``valid_for``: how long the
+    code or the link inside is good."""
+    services.queue_email(to, subject, body, valid_for=valid_for)
 
 
 def registration_code(to: str, code: str, minutes: int) -> None:
@@ -16,6 +21,7 @@ def registration_code(to: str, code: str, minutes: int) -> None:
         "رمز التحقق — بوابة كلية الإمارات",
         f"رمز التحقق لتسجيل حسابك: {code}\n\n"
         f"صالح لمدة {minutes} دقائق. إن لم تطلب التسجيل فتجاهل هذه الرسالة.",
+        valid_for=timedelta(minutes=minutes),
     )
 
 
@@ -25,6 +31,7 @@ def password_reset_code(to: str, code: str, minutes: int) -> None:
         "استعادة كلمة المرور — بوابة كلية الإمارات",
         f"رمز استعادة كلمة المرور: {code}\n\n"
         f"صالح لمدة {minutes} دقائق. إن لم تطلب ذلك فتجاهل الرسالة ولن يتغير شيء.",
+        valid_for=timedelta(minutes=minutes),
     )
 
 
@@ -116,6 +123,7 @@ def email_change_code(to: str, code: str, minutes: int) -> None:
         "تأكيد البريد الجديد — بوابة كلية الإمارات",
         f"رمز تأكيد بريدك الجديد: {code}\n\n"
         f"صالح لمدة {minutes} دقائق. إن لم تطلب تغيير بريدك فتجاهل هذه الرسالة.",
+        valid_for=timedelta(minutes=minutes),
     )
 
 
@@ -135,4 +143,5 @@ def account_invitation(to: str, full_name: str, token: str, days: int) -> None:
         "تفعيل حسابك — بوابة كلية الإمارات",
         f"مرحبًا {full_name}،\n\nأُنشئ لك حساب في بوابة الكلية. اختر كلمة المرور من الرابط:\n"
         f"{link}\n\nالرابط صالح لمدة {days} أيام ولمرة واحدة.",
+        valid_for=timedelta(days=days),
     )

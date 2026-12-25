@@ -24,6 +24,7 @@ import { initials, num } from "../../lib/reports";
 import { STUDENT_STATUS } from "./StudentRecords";
 import { count, N, levelSemester, ltr, programTrack } from "../../lib/format";
 import { ALL } from "../../components/Pager";
+import { ZONE } from "../../lib/time";
 
 type Change = "suspended" | "reinstated" | "graduated" | "withdrawn" | "active";
 
@@ -266,6 +267,7 @@ export function StudentRecord() {
                   "تاريخ الميلاد",
                   s.birth_date
                     ? new Date(s.birth_date).toLocaleDateString("ar-u-nu-latn", {
+                        timeZone: ZONE,
                         day: "numeric",
                         month: "long",
                         year: "numeric",

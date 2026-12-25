@@ -23,9 +23,9 @@ test("an event published in the portal reaches the site, and leaves it as a draf
   await page.goto("/events/new");
   await page.getByLabel("العنوان", { exact: true }).fill(title);
   await page.getByRole("textbox", { name: /^الرابط/ }).fill(slug);
-  await page.getByLabel("يبدأ", { exact: true }).fill(local(starts));
+  await page.getByLabel("يبدأ (بتوقيت الخرطوم)", { exact: true }).fill(local(starts));
   await page
-    .getByLabel("ينتهي", { exact: true })
+    .getByLabel("ينتهي (بتوقيت الخرطوم)", { exact: true })
     .fill(local(new Date(starts.getTime() + 2 * 3_600_000)));
   await page.getByLabel("المكان", { exact: true }).fill("قاعة المؤتمرات");
   await page

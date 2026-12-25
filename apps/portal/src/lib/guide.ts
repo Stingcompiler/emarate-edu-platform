@@ -35,6 +35,11 @@ const KNOWN: Record<string, { help: string; example?: string }> = {
     help: "الرقم الوطني كما في البطاقة القومية أو جواز السفر، أرقامًا فقط.",
     example: "01234567890",
   },
+  id_type: { help: "المستند الذي ستكتب رقمه: الرقم الوطني أو جواز السفر أو بطاقة الإقامة." },
+  passport_number: {
+    help: "رقم جواز السفر كما في صفحة البيانات، حروفًا إنجليزية وأرقامًا دون مسافات.",
+    example: "P01234567",
+  },
   nationality: { help: "جنسيتك كما في جواز السفر أو البطاقة القومية." },
   gender: { help: "النوع كما في مستنداتك الرسمية." },
   religion: { help: "الديانة كما في مستنداتك الرسمية." },
@@ -88,7 +93,12 @@ export function explain(field: Field): Explained {
   const options = field.options ?? [];
   switch (field.type) {
     case "select":
-      how.push(`اختر واحدًا من القائمة: ${options.join("، ")}.`);
+      // A long list (every nationality) is searched, not read out.
+      how.push(
+        options.length > 15
+          ? "اختر واحدًا من القائمة؛ اكتب أول الاسم في خانة البحث ليظهر."
+          : `اختر واحدًا من القائمة: ${options.join("، ")}.`,
+      );
       example ||= options[0];
       break;
     case "multiselect":

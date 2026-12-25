@@ -19,6 +19,7 @@ import { hasRole, useMe } from "../../lib/auth";
 import { count, N, fmtDate } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 import { Select } from "../../components/Select";
+import { dayOf, fromWall } from "../../lib/time";
 
 /** Board: HeadRegistrarCycles (phone); desktop derived — cycles + a table of intakes. */
 export function Cycles() {
@@ -118,8 +119,8 @@ export function Cycles() {
         body: {
           academic_year: year!.id,
           name: draft.name,
-          opens_at: new Date(draft.opens).toISOString(),
-          closes_at: new Date(draft.closes).toISOString(),
+          opens_at: fromWall(`${draft.opens}T00:00`),
+          closes_at: fromWall(`${draft.closes}T23:59`),
         } as never,
       });
       if (!data) throw error;
@@ -423,8 +424,8 @@ type Cycle = { id: number; name: string; opens_at: string; closes_at: string; is
 function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
   const [f, setF] = useState({
     name: cycle.name,
-    opens: cycle.opens_at.slice(0, 10),
-    closes: cycle.closes_at.slice(0, 10),
+    opens: dayOf(cycle.opens_at),
+    closes: dayOf(cycle.closes_at),
     is_active: cycle.is_active ?? true,
   });
   const save = useMutation({
@@ -433,8 +434,8 @@ function CycleForm({ cycle, onDone }: { cycle: Cycle; onDone: () => void }) {
         params: { path: { id: cycle.id } },
         body: {
           name: f.name.trim(),
-          opens_at: new Date(f.opens).toISOString(),
-          closes_at: new Date(f.closes).toISOString(),
+          opens_at: fromWall(`${f.opens}T00:00`),
+          closes_at: fromWall(`${f.closes}T23:59`),
           is_active: f.is_active,
         },
       });

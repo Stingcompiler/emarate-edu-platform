@@ -1,8 +1,19 @@
+import { ZONE, dayStart } from "./time";
+
 const relative = new Intl.RelativeTimeFormat("ar-u-nu-latn", { numeric: "auto" });
-const clock = new Intl.DateTimeFormat("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
-const weekday = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long" });
-const date = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", month: "long" });
+const clock = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
+const weekday = new Intl.DateTimeFormat("ar-u-nu-latn", { timeZone: ZONE, weekday: "long" });
+const date = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
+  day: "numeric",
+  month: "long",
+});
 const fullDate = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -10,16 +21,19 @@ const fullDate = new Intl.DateTimeFormat("ar-u-nu-latn", {
 
 /**
  * One date format for the portal (docs/06: «29 سبتمبر 2026», Western digits). A date-only
- * value ("2026-09-01") is that calendar day here, not midnight UTC shifted a day.
+ * value ("2026-09-01") is that calendar day anywhere, not midnight UTC shifted a day.
  */
 export function fmtDate(value: string | null | undefined): string {
   if (!value) return "—";
   const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const d = plain ? new Date(+plain[1]!, +plain[2]! - 1, +plain[3]!) : new Date(value);
+  const d = plain
+    ? new Date(Date.UTC(+plain[1]!, +plain[2]! - 1, +plain[3]!, 10))
+    : new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : fullDate.format(d);
 }
 
 const fullDateTime = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -43,11 +57,9 @@ export function when(iso: string, now = new Date()): string {
   const then = new Date(iso);
   const minutes = Math.round((then.getTime() - now.getTime()) / 60_000);
   if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
   const day = 86_400_000;
   if (minutes > 0) {
-    const days = Math.floor((then.getTime() - today.getTime()) / day);
+    const days = Math.floor((then.getTime() - dayStart(now)) / day);
     if (days === 0) return relative.format(Math.round(minutes / 60), "hour");
     if (days === 1) return `غدًا ${clock.format(then)}`;
     if (days < 7) return `${weekday.format(then)} ${clock.format(then)}`;
@@ -70,13 +82,12 @@ export const DAY_LABELS: Record<DayGroup, string> = {
 };
 
 export function dayGroup(iso: string, now = new Date()): DayGroup {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
+  const start = dayStart(now);
   const t = new Date(iso).getTime();
   const day = 86_400_000;
-  if (t >= start.getTime()) return "today";
-  if (t >= start.getTime() - day) return "yesterday";
-  if (t >= start.getTime() - 6 * day) return "week";
+  if (t >= start) return "today";
+  if (t >= start - day) return "yesterday";
+  if (t >= start - 6 * day) return "week";
   return "older";
 }
 
@@ -122,6 +133,7 @@ export const N = {
   lecture: noun("محاضرة", "محاضرتان", "محاضرات", "محاضرة"),
   mark: noun("درجة", "درجتان", "درجات", "درجة"),
   member: noun("عضو", "عضوان", "أعضاء", "عضوًا"),
+  message: noun("رسالة", "رسالتان", "رسائل", "رسالة"),
   minute: noun("دقيقة", "دقيقتان", "دقائق", "دقيقة"),
   operation: noun("عملية", "عمليتان", "عمليات", "عملية"),
   program: noun("برنامج", "برنامجان", "برامج", "برنامجًا"),

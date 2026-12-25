@@ -15,11 +15,12 @@ import { num } from "../../lib/reports";
 import { dueLabel, taskState, useLectures, useMyCourses, useMyWork } from "../../lib/learning";
 import { examPhase } from "../exams/Exams";
 import { ALL } from "../../components/Pager";
+import { ZONE, dayOf, dayStart, toWall } from "../../lib/time";
 
 const DAY = 86_400_000;
 
 function greeting(now = new Date()) {
-  const h = now.getHours();
+  const h = Number(toWall(now).slice(11, 13));
   return h < 12 ? "صباح الخير" : "مساء الخير";
 }
 
@@ -198,14 +199,13 @@ export function Today() {
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))[0];
   // The title's second line says what the day holds (board DesktopStudentToday: «4 مهام مستحقة ·
   // بث بعد 20 دقيقة»), not only the date.
-  const endOfDay = new Date();
-  endOfDay.setHours(23, 59, 59, 999);
+  const midnight = dayStart(now, 1);
   // Late work is counted apart: a task overdue by weeks is not «due today».
   const tasks = agenda.filter((item) => !item.key.startsWith("l-"));
   const overdue = tasks.filter((item) => new Date(item.at).getTime() < now).length;
   const dueToday = tasks.filter((item) => {
     const at = new Date(item.at).getTime();
-    return at >= now && at <= endOfDay.getTime();
+    return at >= now && at < midnight;
   }).length;
   const nextLive = sessions
     .filter((s) => {
@@ -214,6 +214,7 @@ export function Today() {
     })
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
   const dateLine = new Date().toLocaleDateString("ar-u-nu-latn", {
+    timeZone: ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -256,6 +257,7 @@ export function Today() {
             title={next.title}
             // A weekday alone is right only within the week; further off it needs the date.
             meta={`${next.meta} · ${new Date(next.at).toLocaleString("ar-u-nu-latn", {
+              timeZone: ZONE,
               weekday: "long",
               ...(Math.abs(new Date(next.at).getTime() - now) > 6 * DAY
                 ? { day: "numeric", month: "long" }
@@ -284,12 +286,14 @@ export function Today() {
                 {/* Today's items show their time; anything else its date (an item weeks late
                     showed «12:24 ص» as if it were today's). */}
                 <span className="w-14 shrink-0 text-center text-xs text-text-muted">
-                  {new Date(item.at).toDateString() === new Date(now).toDateString()
+                  {dayOf(item.at) === dayOf(now)
                     ? new Date(item.at).toLocaleTimeString("ar-u-nu-latn", {
+                        timeZone: ZONE,
                         hour: "numeric",
                         minute: "2-digit",
                       })
                     : new Date(item.at).toLocaleDateString("ar-u-nu-latn", {
+                        timeZone: ZONE,
                         day: "numeric",
                         month: "short",
                       })}
@@ -327,11 +331,15 @@ export function Today() {
                     <span className="w-14 shrink-0 text-center text-xs leading-tight text-text-muted">
                       <b className="block text-sm text-text">
                         {new Date(item.at).toLocaleDateString("ar-u-nu-latn", {
+                          timeZone: ZONE,
                           day: "numeric",
                           month: "short",
                         })}
                       </b>
-                      {new Date(item.at).toLocaleDateString("ar-u-nu-latn", { weekday: "long" })}
+                      {new Date(item.at).toLocaleDateString("ar-u-nu-latn", {
+                        timeZone: ZONE,
+                        weekday: "long",
+                      })}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold text-text">{item.title}</span>

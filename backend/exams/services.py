@@ -17,6 +17,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from academic.models import Enrollment
 from audit.services import SYSTEM, RequestMeta, record, snapshot
 from core.errors import Conflict, Invalid
+from core.times import moment
 from learning.access import for_offering
 from learning.services import require
 from notifications import events
@@ -217,7 +218,7 @@ def publish(meta: RequestMeta, exam: Exam) -> Exam:
         exam.status = Exam.Status.PUBLISHED
         exam.save(update_fields=["status", "updated_at"])
         record(meta, "exam.publish", exam, department_id=_dept(exam))
-        opens = timezone.localtime(exam.opens_at).strftime("%Y-%m-%d %H:%M")
+        opens = moment(exam.opens_at)
         notify_audience(
             {"type": "offering", "ids": [exam.offering_id]},
             category=Category.COURSE,

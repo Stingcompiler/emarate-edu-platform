@@ -16,6 +16,7 @@ import {
 import { api, ok } from "../../lib/api";
 import { Select } from "../../components/Select";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
+import { ZONE_LABEL, dayOf, fromWall } from "../../lib/time";
 
 /** Board: TeacherLiveNew (phone); desktop derived. The link is visible only to those in scope. */
 export function LiveNew() {
@@ -31,13 +32,13 @@ export function LiveNew() {
   const [title, setTitle] = useState("");
   const [provider, setProvider] = useState<"teams" | "meet" | "zoom" | "other">("teams");
   const [url, setUrl] = useState("");
-  const [date, setDate] = useState(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => dayOf(Date.now() + 86_400_000));
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("11:00");
   const unsaved = useUnsavedChanges();
   const save = useMutation({
     mutationFn: async () => {
-      const at = (hhmm: string) => new Date(`${date}T${hhmm}`).toISOString();
+      const at = (hhmm: string) => fromWall(`${date}T${hhmm}`);
       const { data, error } = await api.POST("/api/v1/live-sessions", {
         body: {
           scope: "offering",
@@ -67,7 +68,7 @@ export function LiveNew() {
         <WithSide
           side={
             <div>
-              <SectionLabel>الموعد</SectionLabel>
+              <SectionLabel>الموعد ({ZONE_LABEL})</SectionLabel>
               <Card>
                 <Field
                   label="التاريخ"

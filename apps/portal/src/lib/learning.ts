@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api, ok, openAfter, everyPage } from "./api";
 import { count, N } from "./format";
+import { ZONE, dayStart } from "./time";
 
 export type Assignment = Schemas["Assignment"];
 export type Lecture = Schemas["Lecture"];
@@ -17,6 +18,9 @@ const hours = (n: number) => span(n, "ساعة", "ساعتين", "ساعات", "
 const minutes = (n: number) => span(n, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
 const days = (n: number) => span(n, "يومًا", "يومين", "أيام", "يومًا");
 
+/** Exclusive end of the college calendar's "today and tomorrow" interval. */
+export const afterTomorrow = (now: number): number => dayStart(now, 2);
+
 /** "بعد 6 ساعات" / "متأخر يومين" / "غدًا 10:00" — short, relative, Arabic. */
 export function dueLabel(iso: string, now = Date.now()): string {
   const diff = new Date(iso).getTime() - now;
@@ -29,11 +33,13 @@ export function dueLabel(iso: string, now = Date.now()): string {
   if (diff < H) return `بعد ${minutes(Math.max(1, Math.round(diff / 60_000)))}`;
   if (diff < D) return `بعد ${hours(Math.round(diff / H))}`;
   const time = new Date(iso).toLocaleTimeString("ar-u-nu-latn", {
+    timeZone: ZONE,
     hour: "numeric",
     minute: "2-digit",
   });
-  if (diff < 2 * D) return `غدًا ${time}`;
+  if (Date.parse(iso) < afterTomorrow(now)) return `غدًا ${time}`;
   return new Date(iso).toLocaleDateString("ar-u-nu-latn", {
+    timeZone: ZONE,
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -48,9 +54,7 @@ export function taskState(a: Assignment, now = Date.now()): TaskState {
   const due = new Date(a.due_at).getTime();
   // Past due and not submitted is late, inside or after the late window alike.
   if (due < now) return "late";
-  const today = new Date(now);
-  today.setHours(23, 59, 59, 999);
-  if (due <= today.getTime()) return "today";
+  if (due < dayStart(now, 1)) return "today";
   if (due - now <= 7 * D) return "week";
   return "later";
 }

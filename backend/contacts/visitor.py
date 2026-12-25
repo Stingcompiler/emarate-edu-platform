@@ -19,7 +19,7 @@ from accounts import otp
 from accounts.models import OneTimeCode
 from core.errors import Locked
 from core.throttles import SimpleRateThrottle
-from notifications.models import Outbox
+from notifications.services import queue_email
 from organization.models import SystemSettings
 
 from .models import Contact, VisitorSession
@@ -36,15 +36,12 @@ def start(email: str) -> None:
     email = email.strip().lower()
     _, code = otp.issue(OneTimeCode.Purpose.CONTACT, email)
     minutes = SystemSettings.load().otp_ttl_minutes
-    with transaction.atomic():
-        Outbox.objects.create(
-            to=email,
-            subject="رمز التحقق — كلية الإمارات",
-            body=f"رمز التحقق لمتابعة طلباتك: {code}\n\nصالح لمدة {minutes} دقائق.",
-        )
-        from notifications.services import deliver_outbox_after_commit
-
-        deliver_outbox_after_commit()
+    queue_email(
+        email,
+        "رمز التحقق — كلية الإمارات",
+        f"رمز التحقق لمتابعة طلباتك: {code}\n\nصالح لمدة {minutes} دقائق.",
+        valid_for=timedelta(minutes=minutes),
+    )
 
 
 def verify(

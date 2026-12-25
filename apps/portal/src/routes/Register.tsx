@@ -596,7 +596,7 @@ export function Register() {
           {step === "code" && (
             <OtpInput
               label="رمز التحقق"
-              hint="6 أرقام وصلت إلى بريدك"
+              hint="6 أرقام تصل إلى بريدك خلال لحظات"
               value={code}
               onChange={setCode}
               required

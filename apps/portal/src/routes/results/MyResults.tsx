@@ -20,10 +20,15 @@ import { api, ok } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { count, N, levelSemester, ltr, semester } from "../../lib/format";
 import { latestPassedHours } from "../../lib/results";
+import { ZONE } from "../../lib/time";
 
 type Term = Schemas["MyTerm"];
 type Plan = Schemas["MyPlanProgress"];
-const date = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", month: "long" });
+const date = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  timeZone: ZONE,
+  day: "numeric",
+  month: "long",
+});
 
 /**
  * Boards: StudentResults (phone) and DesktopStudentResults (desktop).
