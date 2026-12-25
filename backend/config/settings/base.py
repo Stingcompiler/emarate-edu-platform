@@ -238,6 +238,7 @@ REST_FRAMEWORK = {
         "otp_ip": "600/hour",
         "registration_miss": "120/hour",  # details that match no student, per IP
         "identity_report": "20/hour",  # «this account is not mine», per IP
+        "visitor": "240/minute",  # a verified applicant (contact), as a signed-in user
         "contact": "5/hour",  # public contact form per IP (docs/05 §7)
         "contact_status": "60/hour",  # checking an inquiry by its reference number
     },

@@ -1371,12 +1371,30 @@ def update_profile(meta: RequestMeta, user: User, **data) -> User:
             old={k: old[k] for k in changed},
             new=changed,
         )
+        if "email" in changed:
+            _invitation_follows(user)
     if new["email"] != old["email"]:
         transaction.on_commit(lambda: emails.email_changed(old["email"], new["email"]))
     from .staff_profile import site_changed
 
     site_changed()
     return user
+
+
+def _invitation_follows(user: User) -> None:
+    """The account's email changed: the invitation sent to the old address stops working, as
+    when the account is disabled. An account nobody has activated yet gets a new link at the
+    new address."""
+    waiting = ActivationToken.objects.filter(user=user, used_at__isnull=True)
+    if not waiting.exists():
+        return
+    now = timezone.now()
+    waiting.update(used_at=now, updated_at=now)
+    if user.has_usable_password():
+        return
+    token = issue_activation(user)
+    email, name = user.email, user.full_name_ar
+    transaction.on_commit(lambda: emails.account_invitation(email, name, token, ACTIVATION_DAYS))
 
 
 def _not_above(actor, user) -> None:

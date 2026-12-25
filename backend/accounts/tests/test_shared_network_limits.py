@@ -132,3 +132,35 @@ def test_retyping_a_password_is_limited_per_user_not_per_address(api, make_user)
     assert codes == [400] * 10 + [429]
     two = api(make_user(Role.TEACHER, email="t2@x.test"))
     assert two.post("/api/v1/auth/change-password", body).status_code == 400
+
+
+def test_two_applicants_on_one_network_fill_their_forms(api):
+    """The form saves itself after every pause: the default visitor rate (30 a minute for the
+    whole address) refused the second applicant's draft."""
+    from django.utils import timezone
+
+    from contacts.models import Contact, VisitorSession
+    from contacts.visitor import _hash
+
+    clients = []
+    for name in ("one", "two"):
+        contact = Contact.objects.create(email=f"{name}@x.test", name=name)
+        VisitorSession.objects.create(
+            contact=contact,
+            token_hash=_hash(name),
+            expires_at=timezone.now() + timezone.timedelta(minutes=30),
+        )
+        client = api()
+        client.credentials(HTTP_AUTHORIZATION=f"Visitor {name}")
+        clients.append(client)
+    for i in range(40):
+        for client in clients:
+            assert client.get("/api/visitor/me").status_code == 200, i
+
+
+def test_a_lab_of_applicants_asks_for_codes_from_one_address(api):
+    codes = [
+        api().post("/api/public/visitor/otp", {"email": f"v{i}@x.test"}).status_code
+        for i in range(30)
+    ]
+    assert codes == [200] * 30

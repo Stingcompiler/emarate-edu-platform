@@ -508,9 +508,10 @@ def start(contact, intake: ProgramIntake) -> Application:
                         contact=contact,
                         intake=intake,
                         form_template=template,
-                        full_name=contact.name,
+                        # Not a name borrowed from the email, nor a number nobody checked.
+                        full_name="" if contact.name_from_email else contact.name,
                         email=contact.email or "",
-                        phone_e164=contact.phone_e164 or "",
+                        phone_e164=(contact.phone_e164 or "") if contact.phone_verified_at else "",
                     )
                     _record_move(application, "", S.DRAFT)
                     record(
@@ -565,6 +566,9 @@ def update(
         if full_name is not None:
             application.full_name = full_name.strip()[:200]
             changed.append("full_name")
+            if application.full_name and contact.name_from_email:
+                contact.name, contact.name_from_email = application.full_name, False
+                contact.save(update_fields=["name", "name_from_email", "updated_at"])
         if phone_e164 is not None:
             from inquiries.services import normalize_phone
 

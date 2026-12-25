@@ -246,7 +246,9 @@ class AssignmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"opens_at": [gettext("Must be before the due date.")]}
             )
-        lecture, offering = get("lecture"), get("offering")
+        lecture = get("lecture")
+        # An assignment does not change course, whatever the request names.
+        offering = self.instance.offering if self.instance else attrs.get("offering")
         if lecture and offering and lecture.offering_id != offering.pk:
             raise serializers.ValidationError(
                 {"lecture": [gettext("Pick a lecture of the same course.")]}
