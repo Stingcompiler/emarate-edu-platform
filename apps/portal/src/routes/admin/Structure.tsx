@@ -1,6 +1,6 @@
 import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
@@ -26,9 +26,32 @@ import { count, DEGREE, N, SEMESTERS, fmtDate, termName } from "../../lib/format
 import { ALL } from "../../components/Pager";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { useConfirm } from "../../components/Confirm";
+import { useToast } from "../../components/Toast";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { ProgramTracks } from "../../components/ProgramTracks";
 import { Select } from "../../components/Select";
+
+function RemoveButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="tap-44 grid size-8 shrink-0 place-items-center rounded-md text-text-muted hover:bg-surface-alt hover:text-danger-strong"
+    >
+      <Trash2 size={16} aria-hidden />
+    </button>
+  );
+}
 
 /** Back to the button that opened a form, once it closes (review 2026-11: the focus fell to
  * the page, and a keyboard user started again from the top). */
@@ -52,7 +75,9 @@ function useOpenFocus<T extends HTMLElement>(active = true) {
 
 /** Board: DesktopSystemStructure — college tree, years and terms, department programs. */
 export function Structure() {
+  const me = useMe();
   const confirm = useConfirm();
+  const toast = useToast();
   const client = useQueryClient();
   const colleges = useQuery({
     queryKey: ["colleges"],
@@ -196,12 +221,42 @@ export function Structure() {
       void refresh("terms");
     },
   });
+  const deletes = canDelete(me.data, "structure.manage");
+  // A year or a term added by mistake. The server refuses the current one and one in use, and
+  // says what stands on it.
+  const removeTime = useMutation({
+    mutationFn: async ({ kind, id }: { kind: "year" | "term"; id: number; name: string }) => {
+      const { error, response } = await api.DELETE(
+        kind === "year" ? "/api/v1/academic-years/{id}" : "/api/v1/terms/{id}",
+        { params: { path: { id } } },
+      );
+      if (!response.ok) throw error;
+    },
+    onSuccess: (_, { kind, name }) => {
+      toast(`حُذف ${name}`);
+      void refresh(kind === "year" ? "academic-years" : "terms");
+    },
+  });
+  const askRemove = async (kind: "year" | "term", id: number, name: string) =>
+    (await confirm({
+      title: `حذف «${name}»؟`,
+      body: `يُحذف نهائيًا. لا يُحذف ${kind === "year" ? "عام فيه فصول أو دورات قبول" : "فصل فيه مواد أو نتائج"}.`,
+      confirm: "حذف",
+    })) && start(() => removeTime.mutate({ kind, id, name }));
+  const refusedAt = (kind: "year" | "term", id: number) =>
+    removeTime.isError &&
+    removeTime.variables.kind === kind &&
+    removeTime.variables.id === id && (
+      <div className="px-3 py-2">
+        <Notice>{problemMessage(removeTime.error)}</Notice>
+      </div>
+    );
   /** One thing at a time: what the last one said goes before the next begins, and each says its
    *  own beside its button (the page's top is out of sight on a phone). */
   const start = (action: () => void) => {
     setSaved(false);
     setCreated(null);
-    for (const m of [setCurrent, addDept, addTerm, openIntake, toggleDept]) m.reset();
+    for (const m of [setCurrent, addDept, addTerm, openIntake, toggleDept, removeTime]) m.reset();
     action();
   };
   // min-w-0 w-full: a field never sets its row's width (a text field's default is ~200px).
@@ -300,58 +355,94 @@ export function Structure() {
           </Card>
           <SectionLabel>الأعوام والفصول</SectionLabel>
           {setCurrent.isError && <Notice>{problemMessage(setCurrent.error)}</Notice>}
-          <Card className="divide-y divide-border-soft">
-            {(terms.data ?? []).map((t) => (
-              <div key={t.id}>
-                <div className="flex items-center gap-2 px-4 py-2.5 text-sm">
+          <Card className="divide-y divide-border-soft overflow-hidden">
+            {(years.data ?? []).map((y) => (
+              <div key={y.id} data-year={y.name}>
+                <div className="flex items-center gap-2 bg-surface-alt px-4 py-1.5 text-sm">
                   <span className="min-w-0 flex-1">
-                    <b className="block">{t.name_ar}</b>
-                    <span className="text-xs text-text-muted">
-                      {years.data?.find((y) => y.id === t.academic_year)?.name ?? ""} ·{" "}
-                      {fmtDate(t.starts_on)} – {fmtDate(t.ends_on)}
+                    <b>
+                      عام <bdi>{y.name}</bdi>
+                    </b>
+                    <span className="block text-xs text-text-muted">
+                      {fmtDate(y.starts_on)} – {fmtDate(y.ends_on)}
                     </span>
                   </span>
-                  {t.is_current ? (
-                    <StatusBadge status="approved" label="الحالي" />
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-xs"
-                      disabled={setCurrent.isPending}
-                      onClick={async () =>
-                        (await confirm({
-                          title: `جعل «${t.name_ar}» الفصل الحالي؟`,
-                          body: "يتغير الفصل الذي تعرضه كل لوحات الكلية وموادها وتقاريرها.",
-                          confirm: "تعيينه الفصل الحالي",
-                          tone: "primary",
-                        })) && start(() => setCurrent.mutate(t.id))
-                      }
-                    >
-                      تعيين كحالي
-                    </Button>
+                  {deletes && !y.is_current && (
+                    <RemoveButton
+                      label={`حذف العام ${y.name}`}
+                      disabled={removeTime.isPending}
+                      onClick={() => askRemove("year", y.id, `عام ${y.name}`)}
+                    />
                   )}
-                  <button
-                    type="button"
-                    aria-label={`تعديل الفصل ${t.name_ar}`}
-                    aria-expanded={editingTerm === t.id}
-                    data-opener={`term:${t.id}`}
-                    onClick={() => setEditingTerm(editingTerm === t.id ? null : t.id)}
-                    className="tap-44 grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-alt hover:text-primary"
-                  >
-                    <Pencil size={16} aria-hidden />
-                  </button>
                 </div>
-                {editingTerm === t.id && (
-                  <TermForm
-                    term={t}
-                    onDone={() => {
-                      setEditingTerm(null);
-                      focusOpener(`term:${t.id}`);
-                      void refresh("terms");
-                    }}
-                  />
-                )}
+                {refusedAt("year", y.id)}
+                <div className="divide-y divide-border-soft">
+                  {(terms.data ?? [])
+                    .filter((t) => t.academic_year === y.id)
+                    .map((t) => (
+                      <div key={t.id}>
+                        <div className="flex items-center gap-2 px-4 py-2.5 text-sm">
+                          <span className="min-w-0 flex-1">
+                            <b className="block">{t.name_ar}</b>
+                            <span className="text-xs text-text-muted">
+                              {fmtDate(t.starts_on)} – {fmtDate(t.ends_on)}
+                            </span>
+                          </span>
+                          {t.is_current ? (
+                            <StatusBadge status="approved" label="الحالي" />
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-xs"
+                              disabled={setCurrent.isPending}
+                              onClick={async () =>
+                                (await confirm({
+                                  title: `جعل «${t.name_ar}» الفصل الحالي؟`,
+                                  body: "يتغير الفصل الذي تعرضه كل لوحات الكلية وموادها وتقاريرها.",
+                                  confirm: "تعيينه الفصل الحالي",
+                                  tone: "primary",
+                                })) && start(() => setCurrent.mutate(t.id))
+                              }
+                            >
+                              تعيين كحالي
+                            </Button>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`تعديل الفصل ${t.name_ar}`}
+                            aria-expanded={editingTerm === t.id}
+                            data-opener={`term:${t.id}`}
+                            onClick={() => setEditingTerm(editingTerm === t.id ? null : t.id)}
+                            className="tap-44 grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-alt hover:text-primary"
+                          >
+                            <Pencil size={16} aria-hidden />
+                          </button>
+                          {deletes && !t.is_current && (
+                            <RemoveButton
+                              label={`حذف الفصل ${t.name_ar}`}
+                              disabled={removeTime.isPending}
+                              onClick={() => askRemove("term", t.id, t.name_ar)}
+                            />
+                          )}
+                        </div>
+                        {refusedAt("term", t.id)}
+                        {editingTerm === t.id && (
+                          <TermForm
+                            term={t}
+                            onDone={() => {
+                              setEditingTerm(null);
+                              focusOpener(`term:${t.id}`);
+                              void refresh("terms");
+                            }}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  {terms.isSuccess && !terms.data.some((t) => t.academic_year === y.id) && (
+                    <p className="px-4 py-2.5 text-xs text-text-muted">لا فصول في هذا العام.</p>
+                  )}
+                </div>
               </div>
             ))}
           </Card>

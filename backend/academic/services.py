@@ -17,7 +17,14 @@ from notifications import events
 from organization.models import Department, Program
 from students.models import StudentRecord
 
-from .models import CourseOffering, DepartmentMembership, Enrollment, OfferingInstructor, Term
+from .models import (
+    AcademicYear,
+    CourseOffering,
+    DepartmentMembership,
+    Enrollment,
+    OfferingInstructor,
+    Term,
+)
 
 _KIND_ROLE = {"teacher": Role.TEACHER, "ta": Role.TA}
 
@@ -44,6 +51,62 @@ def _require(
     """``program_id``: the programme the thing lives in — a programme head acts there."""
     if not rbac.can(meta.actor, capability, department_id, program_id):
         raise PermissionDenied(gettext("Outside your department scope."))
+
+
+# ─── Removing a year or a term ────────────────────────────────────────────
+
+# What stands on a term, by the model that points at it. Some would go with it, or lose their
+# term, without a word from the database (promotions, a student's term of admission), so all of
+# them are counted before it is deleted. A «hide these results» mark means nothing alone.
+_ON_A_TERM = {
+    "academic.CourseOffering": "المواد المطروحة",
+    "results.AcademicResult": "النتائج",
+    "results.ResultImportBatch": "ملفات النتائج",
+    "students.StudentRecord": "سجلات الطلاب",
+    "students.PromotionRun": "عمليات الترفيع",
+    "notifications.HRNotice": "تنبيهات الأساتذة",
+    "reports.ReportSnapshot": "التقارير المحفوظة",
+}
+_ON_A_YEAR = {"academic.Term": "الفصول", "admissions.AdmissionCycle": "دورات القبول"}
+
+
+def _standing_on(row, labels: dict[str, str]) -> str:
+    """«النتائج (12)، المواد المطروحة (3)»: what points at ``row``; empty when nothing does."""
+    counts: dict[str, int] = {}
+    for relation in row._meta.get_fields(include_hidden=True):
+        if not (relation.auto_created and (relation.one_to_many or relation.one_to_one)):
+            continue
+        model = relation.related_model
+        if model._meta.label == "results.TermResultRelease":
+            continue
+        label = labels.get(model._meta.label, str(model._meta.verbose_name_plural))
+        found = model._base_manager.filter(**{relation.field.name: row}).count()
+        if found:
+            counts[label] = max(counts.get(label, 0), found)
+    return "، ".join(f"{label} ({n})" for label, n in counts.items())
+
+
+def refuse_removing(row: Term | AcademicYear) -> None:
+    """A year or a term added by mistake can go; the current one, or one with anything on it,
+    stays (owner, 2026-12-25)."""
+    term = isinstance(row, Term)
+    if row.is_current:
+        raise Conflict(
+            gettext("This is the current term. Make another term current first.")
+            if term
+            else gettext("This is the current year. Make a term of another year current first."),
+            code="is_current",
+        )
+    if held := _standing_on(row, _ON_A_TERM if term else _ON_A_YEAR):
+        raise Conflict(
+            (
+                gettext("This term is in use and stays: %(held)s.")
+                if term
+                else gettext("This year is in use. Delete what is in it first: %(held)s.")
+            )
+            % {"held": held},
+            code="in_use",
+        )
 
 
 # ─── Department membership ────────────────────────────────────────────────

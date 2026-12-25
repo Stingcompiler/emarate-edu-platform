@@ -68,6 +68,10 @@ class AcademicYearViewSet(ScopedModelViewSet):
     def department_of(self, obj):
         return None
 
+    def perform_destroy(self, instance):
+        services.refuse_removing(instance)
+        super().perform_destroy(instance)
+
 
 class TermViewSet(ScopedModelViewSet):
     queryset = Term.objects.select_related("academic_year")
@@ -80,6 +84,10 @@ class TermViewSet(ScopedModelViewSet):
 
     def department_of(self, obj):
         return None
+
+    def perform_destroy(self, instance):
+        services.refuse_removing(instance)
+        super().perform_destroy(instance)
 
     @extend_schema(request=None, responses=TermSerializer)
     @action(detail=True, methods=["post"], url_path="set-current")
