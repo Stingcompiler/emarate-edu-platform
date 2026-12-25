@@ -144,6 +144,7 @@ class ExamViewSet(viewsets.ModelViewSet):
     def problems(self, request, public_id=None):
         exam = self.get_object()
         self._staff(exam)
+        services.require_questions(request.user, exam)
         return Response({"problems": services.problems(exam)})
 
     @extend_schema(methods=["get"], responses=QuestionSerializer(many=True))
@@ -154,6 +155,7 @@ class ExamViewSet(viewsets.ModelViewSet):
     def questions(self, request, public_id=None):
         exam = self.get_object()
         self._staff(exam)
+        services.require_questions(request.user, exam)
         if request.method == "GET":
             rows = exam.questions.prefetch_related("choices")
             return Response(QuestionSerializer(rows, many=True).data)
@@ -218,6 +220,7 @@ class ExamViewSet(viewsets.ModelViewSet):
     def stats(self, request, public_id=None):
         exam = self.get_object()
         self._staff(exam)
+        services.require_questions(request.user, exam)
         data = services.stats(exam)
         pending = StudentAnswer.objects.filter(
             attempt__exam=exam, needs_manual=True
@@ -322,7 +325,8 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             return r.is_correct is False and not earned(r)
 
         review = None
-        if exam.show_answers:
+        answers_open = exam.show_answers and services.is_over(exam)
+        if answers_open:
             review = []
             for position, qid in enumerate(attempt.question_order, start=1):
                 q, a = questions.get(qid), answers.get(qid)
@@ -370,6 +374,8 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
                     "blank": sum(1 for r in rows if r is None or r.answer is None),
                     "pending_review": sum(1 for r in rows if r and r.needs_manual),
                     "review": review,
+                    "answers_pending": exam.show_answers and not answers_open,
+                    "answers_after": exam.closes_at if services.still_open(exam) else None,
                 }
             ).data
         )

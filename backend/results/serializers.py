@@ -13,6 +13,7 @@ from .models import (
     ResultImportBatch,
     ResultImportRow,
     TermResultRelease,
+    scale_problem,
 )
 
 
@@ -203,8 +204,9 @@ class GradingScaleSerializer(serializers.ModelSerializer):
         return attrs
 
     def validate_ranges(self, value):
-        if not any(band["min"] == 0 for band in value):
-            raise serializers.ValidationError(gettext("Include a band starting at 0."))
+        problem = scale_problem(value)
+        if problem:
+            raise serializers.ValidationError(problem)
         return [
             {"min": str(b["min"]), "letter": b["letter"].upper(), "points": str(b["points"])}
             for b in sorted(value, key=lambda b: -b["min"])

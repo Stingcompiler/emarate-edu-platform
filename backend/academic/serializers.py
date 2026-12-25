@@ -99,6 +99,9 @@ class CourseSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             "department": {"required": False},
             "tracks": {"required": False, "allow_empty": True},
+            # The database's own limits, answered as a message.
+            "credit_hours": {"min_value": 1, "max_value": 12},
+            "default_level": {"min_value": 1},
         }
         # The generated validators of the two code constraints would require the department:
         # the code is checked in validate() instead.
