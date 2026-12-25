@@ -16,7 +16,7 @@ def _html(message) -> str:
 
 
 @pytest.mark.django_db
-def test_the_visitor_code_email_has_the_designed_html_with_the_code_as_headline(
+def test_the_visitor_code_email_has_the_designed_html_with_the_code_in_its_panel(
     django_capture_on_commit_callbacks,
 ):
     from contacts import visitor
@@ -31,7 +31,7 @@ def test_the_visitor_code_email_has_the_designed_html_with_the_code_as_headline(
     assert 'dir="rtl"' in html
     assert 'class="code" dir="ltr"' in html and f">{code}</p>" in html
     assert "رمز التحقق لمتابعة طلباتك" in html and "صالح لمدة" in html
-    assert "mso-padding-alt:18px 24px" not in html  # no button: there is nothing to open
+    assert 'class="button"' not in html  # there is nothing to open
 
 
 @pytest.mark.django_db
@@ -60,6 +60,9 @@ def test_account_emails_get_a_button_named_for_what_it_does(settings):
     assert 'href="https://portal.ecst.test/activate/tok123"' in html
     assert ">اختيار كلمة المرور</a>" in html
     assert "تفعيل حسابك" in html  # the subject is the headline
+    # The logo comes from the portal's own address, and the college's name stands in text.
+    assert 'src="https://portal.ecst.test/api/public/portal-icon/192.png"' in html
+    assert "كلية الإمارات للعلوم والتكنولوجيا" in html
     # The college's colours and fonts (packages/ui, docs/06): primary-500 button, navy text,
     # IBM Plex Sans Arabic for text and Noto Kufi Arabic for the headline.
     assert 'bgcolor="#2D64A7"' in html and "color:#1F2B47" in html
@@ -72,21 +75,50 @@ def test_layout_reads_the_parts_and_drops_the_old_text_signature(settings):
         "نتيجة جديدة — كلية الإمارات",
         "نُشرت نتيجة مقرر.\n\nhttps://portal.ecst.test/results\n\n— بوابة كلية الإمارات",
     )
-    assert view.headline == "نتيجة جديدة" and view.eyebrow == "بوابة الكلية"
-    assert view.paragraphs == [["نُشرت نتيجة مقرر."]]
+    assert view.headline == "نتيجة جديدة" and view.reference == ""
+    assert [b.lines for b in view.blocks] == [["نُشرت نتيجة مقرر."]]
     assert (view.action_url, view.action_label) == (
         "https://portal.ecst.test/results",
         "عرض في البوابة",
     )
     reference = layout("قُبل طلبك — APP-2026-000123", "مبروك.")
-    assert reference.eyebrow == "APP-2026-000123" and reference.headline == "قُبل طلبك"
+    assert reference.reference == "APP-2026-000123" and reference.headline == "قُبل طلبك"
     invite = layout(
         "تفعيل حسابك — بوابة كلية الإمارات",
         "اختر كلمة المرور من الرابط:\nhttps://p.test/activate/x",
     )
-    assert invite.paragraphs == [["اختر كلمة المرور من الرابط"]]
+    assert [b.lines for b in invite.blocks] == [["اختر كلمة المرور من الرابط"]]
+    assert invite.reference == ""
     code = layout("رمز التحقق — كلية الإمارات", "رمز التحقق لمتابعة طلباتك: 123456")
-    assert (code.eyebrow, code.intro, code.code) == ("", "رمز التحقق لمتابعة طلباتك", "123456")
+    # Said once: the line above the code already begins with the subject.
+    assert (code.headline, code.intro, code.code) == ("رمز التحقق لمتابعة طلباتك", "", "123456")
+
+
+def test_layout_marks_the_reason_the_time_limit_and_the_caution():
+    code = layout(
+        "استعادة كلمة المرور — بوابة كلية الإمارات",
+        "رمز استعادة كلمة المرور: 123456\n\n"
+        "صالح لمدة 10 دقائق. إن لم تطلب ذلك فتجاهل الرسالة ولن يتغير شيء.",
+    )
+    assert code.headline == "استعادة كلمة المرور"
+    assert code.intro == "رمز استعادة كلمة المرور"
+    assert code.validity == "صالح لمدة 10 دقائق"
+    assert code.blocks == [] and code.caution == ["إن لم تطلب ذلك فتجاهل الرسالة ولن يتغير شيء."]
+
+    rejected = layout("طلب التسجيل", "لم يُعتمد طلب التسجيل.\nالسبب: الرقم خطأ\nراجع مسجل قسمك.")
+    assert [(b.lines, b.reason) for b in rejected.blocks] == [
+        (["لم يُعتمد طلب التسجيل."], False),
+        (["الرقم خطأ"], True),
+        (["راجع مسجل قسمك."], False),
+    ]
+    html = render_html("طلب التسجيل", "لم يُعتمد.\nالسبب: <b>الرقم</b>")
+    assert "&lt;b&gt;الرقم&lt;/b&gt;" in html and "<b>الرقم" not in html
+
+    moved = layout("انتقل حسابك", "انتقل حسابك.\n\nإن لم تكن أنت من فعل ذلك فراجع شؤون الطلاب.")
+    assert moved.caution == ["إن لم تكن أنت من فعل ذلك فراجع شؤون الطلاب."]
+    # Never the whole message, and never apart from the button it explains.
+    assert layout("s", "إن لم تكن أنت فراجعنا.").caution == []
+    assert layout("s", "نص.\n\nإن لم تكن أنت فافتح: https://a.test/x").caution == []
 
 
 def test_footer_links_follow_the_public_site_setting(settings):
