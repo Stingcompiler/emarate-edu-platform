@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, offscreen, signIn } from "./helpers";
+import { choose, fillDate, offscreen, signIn } from "./helpers";
 
 /** Years were not on the page at all, and neither they nor the terms could be removed (owner,
  * 2026-12-25). */
@@ -19,16 +19,16 @@ test("a year and a term added by mistake are removed; one in use is not", async 
 
   const card = page.getByRole("button", { name: "إضافة العام" }).locator("..");
   await card.getByLabel("اسم العام").fill(year);
-  await card.getByLabel("البداية").fill(`${from}-09-01`);
-  await card.getByLabel("النهاية").fill(`${Number(from) + 1}-07-31`);
+  await fillDate(card, "البداية", `${from}-09-01`);
+  await fillDate(card, "النهاية", `${Number(from) + 1}-07-31`);
   await card.getByRole("button", { name: "إضافة العام" }).click();
   const row = page.locator(`[data-year="${year}"]`);
   await expect(row).toContainText("لا فصول في هذا العام.");
 
   await choose(page.getByRole("combobox", { name: "العام", exact: true }), year);
   const add = page.getByRole("button", { name: "إضافة الفصل" }).locator("..");
-  await add.getByLabel("البداية").fill(`${from}-09-01`);
-  await add.getByLabel("النهاية").fill(`${Number(from) + 1}-01-31`);
+  await fillDate(add, "البداية", `${from}-09-01`);
+  await fillDate(add, "النهاية", `${Number(from) + 1}-01-31`);
   await add.getByRole("button", { name: "إضافة الفصل" }).click();
   const removeTerm = row.getByRole("button", { name: /^حذف الفصل/ });
   await expect(removeTerm).toBeVisible();

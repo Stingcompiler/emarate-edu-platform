@@ -15,7 +15,7 @@ apps/portal/src/routes/affairs/CaseDetail.tsx 2
 apps/portal/src/routes/affairs/CaseNew.tsx 1
 apps/portal/src/routes/affairs/RegulationDetail.tsx 1
 apps/portal/src/routes/affairs/RegulationNew.tsx 2
-apps/portal/src/routes/announcements/AnnouncementNew.tsx 2
+apps/portal/src/routes/announcements/AnnouncementNew.tsx 1
 apps/portal/src/routes/department/Approvals.tsx 1
 apps/portal/src/routes/department/Offerings.tsx 1
 apps/portal/src/routes/exams/ExamEditor.tsx 9
@@ -25,11 +25,10 @@ apps/portal/src/routes/exams/TakeExam.tsx 3
 apps/portal/src/routes/hr/NoticeNew.tsx 1
 apps/portal/src/routes/inquiries/Inquiries.tsx 1
 apps/portal/src/routes/learning/Assignment.tsx 1
-apps/portal/src/routes/learning/AssignmentEditor.tsx 2
+apps/portal/src/routes/learning/AssignmentEditor.tsx 1
 apps/portal/src/routes/learning/Grade.tsx 1
-apps/portal/src/routes/learning/LectureEditor.tsx 3
+apps/portal/src/routes/learning/LectureEditor.tsx 1
 apps/portal/src/routes/learning/LectureOrder.tsx 3
-apps/portal/src/routes/live/LiveNew.tsx 1
 apps/portal/src/routes/reports/TranscriptLookup.tsx 1
 apps/portal/src/routes/results/Corrections.tsx 1
 apps/portal/src/routes/results/ImportDetail.tsx 1

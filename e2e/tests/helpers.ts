@@ -97,6 +97,17 @@ export async function offscreen(page: Page): Promise<string[]> {
   });
 }
 
+/** Fill a day / month / year field (DateField) from `YYYY-MM-DD`. */
+export async function fillDate(scope: Locator | Page, label: string, iso: string) {
+  const [year, month, day] = iso.split("-");
+  const field = scope.getByRole("group", { name: label });
+  await field.getByLabel("اليوم").fill(String(Number(day)));
+  await field.getByRole("combobox", { name: "الشهر" }).click();
+  // The first option is the empty «الشهر».
+  await field.page().getByRole("option").nth(Number(month)).click();
+  await field.getByLabel("السنة").fill(year!);
+}
+
 /** Pick an option in the portal's Select (a combobox that opens a sheet or a menu). */
 export async function choose(trigger: Locator, option: string | RegExp) {
   await trigger.click();

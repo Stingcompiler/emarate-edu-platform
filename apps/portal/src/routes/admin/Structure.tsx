@@ -26,6 +26,7 @@ import { count, DEGREE, N, SEMESTERS, fmtDate, termName } from "../../lib/format
 import { ALL } from "../../components/Pager";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { useConfirm } from "../../components/Confirm";
+import { DateField } from "../../components/DateField";
 import { useToast } from "../../components/Toast";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { ProgramTracks } from "../../components/ProgramTracks";
@@ -484,23 +485,17 @@ export function Structure() {
                 className={input}
               />
             </Labeled>
-            <div className="grid grid-cols-2 gap-2">
-              <Labeled label="البداية">
-                <input
-                  type="date"
-                  value={tForm.starts_on}
-                  onChange={(e) => setT({ ...tForm, starts_on: e.target.value })}
-                  className={input}
-                />
-              </Labeled>
-              <Labeled label="النهاية">
-                <input
-                  type="date"
-                  value={tForm.ends_on}
-                  onChange={(e) => setT({ ...tForm, ends_on: e.target.value })}
-                  className={input}
-                />
-              </Labeled>
+            <div className="space-y-2">
+              <DateField
+                label="البداية"
+                value={tForm.starts_on}
+                onChange={(starts_on) => setT({ ...tForm, starts_on })}
+              />
+              <DateField
+                label="النهاية"
+                value={tForm.ends_on}
+                onChange={(ends_on) => setT({ ...tForm, ends_on })}
+              />
             </div>
             <Button
               className="w-full"
@@ -1451,23 +1446,17 @@ function YearForm({ onDone }: { onDone: () => void }) {
           className={INPUT}
         />
       </Labeled>
-      <div className="grid grid-cols-2 gap-2">
-        <Labeled label="البداية">
-          <input
-            type="date"
-            value={form.starts_on}
-            onChange={(e) => setForm({ ...form, starts_on: e.target.value })}
-            className={INPUT}
-          />
-        </Labeled>
-        <Labeled label="النهاية">
-          <input
-            type="date"
-            value={form.ends_on}
-            onChange={(e) => setForm({ ...form, ends_on: e.target.value })}
-            className={INPUT}
-          />
-        </Labeled>
+      <div className="space-y-2">
+        <DateField
+          label="البداية"
+          value={form.starts_on}
+          onChange={(starts_on) => setForm({ ...form, starts_on })}
+        />
+        <DateField
+          label="النهاية"
+          value={form.ends_on}
+          onChange={(ends_on) => setForm({ ...form, ends_on })}
+        />
       </div>
       {add.isError && <Notice>{problemMessage(add.error)}</Notice>}
       <Button
@@ -1538,23 +1527,17 @@ function TermForm({ term, onDone }: { term: Schemas["Term"]; onDone: () => void 
           </Select>
         </Labeled>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Labeled label="البداية">
-          <input
-            type="date"
-            value={form.starts_on}
-            onChange={(e) => setForm({ ...form, starts_on: e.target.value })}
-            className={INPUT}
-          />
-        </Labeled>
-        <Labeled label="النهاية">
-          <input
-            type="date"
-            value={form.ends_on}
-            onChange={(e) => setForm({ ...form, ends_on: e.target.value })}
-            className={INPUT}
-          />
-        </Labeled>
+      <div className="space-y-2">
+        <DateField
+          label="البداية"
+          value={form.starts_on}
+          onChange={(starts_on) => setForm({ ...form, starts_on })}
+        />
+        <DateField
+          label="النهاية"
+          value={form.ends_on}
+          onChange={(ends_on) => setForm({ ...form, ends_on })}
+        />
       </div>
       {save.isError && <Notice>{problemMessage(save.error)}</Notice>}
       <div className="flex justify-end gap-2">
