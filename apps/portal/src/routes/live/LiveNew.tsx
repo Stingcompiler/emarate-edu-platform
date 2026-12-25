@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import {
@@ -13,22 +13,16 @@ import {
   problemMessage,
   WithSide,
 } from "../../components/ui";
-import { api, ok } from "../../lib/api";
-import { Select } from "../../components/Select";
+import { api } from "../../lib/api";
+import { CoursePick } from "../../components/CoursePick";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { ZONE_LABEL, dayOf, fromWall } from "../../lib/time";
 
 /** Board: TeacherLiveNew (phone); desktop derived. The link is visible only to those in scope. */
 export function LiveNew() {
   const navigate = useNavigate();
-  const courses = useQuery({
-    // Courses taught plus, for a department manager/supervisor, the department's courses.
-    queryKey: ["me", "courses", "managed"],
-    queryFn: async () =>
-      ok(await api.GET("/api/v1/me/courses", { params: { query: { managed: true } } })) ?? [],
-  });
-  const teaching = (courses.data ?? []).filter((c) => c.my_role !== "student");
-  const [offering, setOffering] = useState("");
+  const [params] = useSearchParams();
+  const [offering, setOffering] = useState(Number(params.get("offering")) || undefined);
   const [title, setTitle] = useState("");
   const [provider, setProvider] = useState<"teams" | "meet" | "zoom" | "other">("teams");
   const [url, setUrl] = useState("");
@@ -42,7 +36,7 @@ export function LiveNew() {
       const { data, error } = await api.POST("/api/v1/live-sessions", {
         body: {
           scope: "offering",
-          offering: Number(offering || teaching[0]?.offering_id),
+          offering,
           title,
           provider,
           join_url: url,
@@ -100,7 +94,10 @@ export function LiveNew() {
               <Button
                 className="mt-4 w-full"
                 onClick={() => save.mutate()}
-                disabled={!title || !url || !teaching.length || save.isPending}
+                disabled={!offering || !title || !url || save.isPending}
+                why={
+                  !offering ? "اختر المادة" : !title || !url ? "العنوان والرابط مطلوبان" : undefined
+                }
               >
                 حفظ الجلسة
               </Button>
@@ -110,20 +107,17 @@ export function LiveNew() {
           <SectionLabel>الجلسة</SectionLabel>
           <Card>
             <Field label="العنوان" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <label className="block px-4 py-2.5">
+            <div className="px-4 py-2.5">
               <span className="block text-xs text-text-muted">المادة</span>
-              <Select
-                className="mt-1 block min-h-10 w-full bg-transparent text-base text-text"
+              <CoursePick
                 value={offering}
-                onChange={(e) => setOffering(e.target.value)}
-              >
-                {teaching.map((c) => (
-                  <option key={c.offering_id} value={c.offering_id}>
-                    {c.code} — {c.name_ar}
-                  </option>
-                ))}
-              </Select>
-            </label>
+                onChange={(next) => {
+                  setOffering(next);
+                  unsaved.changed();
+                }}
+                className="mt-1 block min-h-10 w-full bg-transparent text-base text-text"
+              />
+            </div>
           </Card>
           <SectionLabel>المزوّد</SectionLabel>
           <div className="flex flex-wrap gap-2">

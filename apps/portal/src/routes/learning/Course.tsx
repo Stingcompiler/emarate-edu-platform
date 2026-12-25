@@ -265,13 +265,13 @@ export function Course() {
                 </Link>
                 {/* A TA announces when the teacher allows it. */}
                 {(course.my_role !== "ta" || course.ta_can_notify) && (
-                  <Link to="/announcements/new">
+                  <Link to={`/announcements/new?offering=${offering}`}>
                     <Button size="sm" variant="secondary">
                       إعلان
                     </Button>
                   </Link>
                 )}
-                <Link to="/live/new">
+                <Link to={`/live/new?offering=${offering}`}>
                   <Button size="sm" variant="secondary">
                     جلسة بث
                   </Button>

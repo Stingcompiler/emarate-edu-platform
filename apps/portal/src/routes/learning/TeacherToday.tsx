@@ -98,11 +98,11 @@ export function TeacherToday() {
         at: e.opens_at,
         now: new Date(e.opens_at).getTime() <= now,
         key: `e${e.public_id}`,
-        title: `${e.title} — ${new Date(e.opens_at).getTime() <= now ? "جارٍ" : "يبدأ قريبًا"}`,
+        title: e.title,
         meta: `${e.course_name} · يُغلق ${dueLabel(e.closes_at, now).replace(/^بعد /, "خلال ")}`,
         to: `/exams/${e.public_id}/monitor`,
         action: "مراقبة الاختبار",
-        tag: "مراقبة",
+        tag: new Date(e.opens_at).getTime() <= now ? "جارٍ" : dueLabel(e.opens_at, now),
       })),
     ...mine
       .filter((a) => new Date(a.due_at).getTime() > now && new Date(a.due_at).getTime() < horizon)
@@ -202,18 +202,9 @@ export function TeacherToday() {
                 ? [{ to: "/announcements/new", label: "إعلان", icon: Megaphone }]
                 : []),
               { to: "/live/new", label: "جلسة بث", icon: Radio },
-              {
-                to: teaching[0] ? `/lectures/new?offering=${teaching[0].offering_id}` : "/courses",
-                label: "محاضرة",
-                icon: BookPlus,
-              },
-              {
-                to: teaching[0]
-                  ? `/assignments/new?offering=${teaching[0].offering_id}`
-                  : "/courses",
-                label: "واجب",
-                icon: ClipboardPlus,
-              },
+              // Each form asks for its course: none is chosen here (owner, 2026-12-25).
+              { to: "/lectures/new", label: "محاضرة", icon: BookPlus },
+              { to: "/assignments/new", label: "واجب", icon: ClipboardPlus },
             ].map((a) => (
               <Link
                 key={a.label}
@@ -280,7 +271,7 @@ export function TeacherToday() {
             </Card>
           </Link>
           {newest.length > 0 && (
-            <>
+            <div className="mt-6">
               <Panel title="تسليمات جديدة">
                 {newest.map((sub) => {
                   const [top, bottom] = splitCourse(sub.assignment.course_code);
@@ -318,7 +309,7 @@ export function TeacherToday() {
                   );
                 })}
               </Panel>
-            </>
+            </div>
           )}
         </aside>
       </div>

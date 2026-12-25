@@ -16,6 +16,7 @@ import {
 import { api, ok } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { useLectures, useCourse } from "../../lib/learning";
+import { CoursePick } from "../../components/CoursePick";
 import { Select } from "../../components/Select";
 import { ZONE_LABEL, fromWall, toWall } from "../../lib/time";
 
@@ -41,7 +42,10 @@ export function AssignmentEditor() {
       ) ?? null,
   });
   const a = existing.data;
-  const offering = a?.offering ?? (Number(params.get("offering")) || undefined);
+  const from = Number(params.get("offering")) || undefined;
+  const [picked, setPicked] = useState(from);
+  const offering = a?.offering ?? picked;
+  const back = a?.offering ?? from;
   const course = useCourse(offering).data;
   const lectures = useLectures(offering);
   const [f, setF] = useState({
@@ -135,6 +139,11 @@ export function AssignmentEditor() {
       navigate(`/assignments/${publicId}`);
     },
   });
+  const missing = !offering
+    ? "اختر المادة"
+    : !f.title.trim() || !f.due_at
+      ? "العنوان وموعد التسليم مطلوبان"
+      : undefined;
   const input =
     "mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal";
   return (
@@ -142,8 +151,8 @@ export function AssignmentEditor() {
       title={a ? `تعديل: ${a.title}` : "واجب جديد"}
       subtitle={course?.name_ar}
       back={
-        offering
-          ? { label: course?.name_ar ?? "المادة", to: `/courses/${offering}` }
+        back
+          ? { label: (back === offering && course?.name_ar) || "المادة", to: `/courses/${back}` }
           : { label: "المواد", to: "/courses" }
       }
     >
@@ -152,6 +161,21 @@ export function AssignmentEditor() {
           <section className="space-y-3">
             <SectionLabel>1 · الأساسيات</SectionLabel>
             <Card className="space-y-3 p-4">
+              {!id && (
+                <div className="text-sm font-semibold">
+                  المادة
+                  <CoursePick
+                    value={offering}
+                    onChange={(next) => {
+                      setPicked(next);
+                      // A lecture belongs to its course.
+                      set("lecture", "");
+                      unsaved.changed();
+                    }}
+                    className={input}
+                  />
+                </div>
+              )}
               <label className="block text-sm font-semibold">
                 العنوان
                 <input
@@ -172,10 +196,11 @@ export function AssignmentEditor() {
                 مرتبط بمحاضرة
                 <Select
                   value={f.lecture}
+                  disabled={!offering}
                   onChange={(e) => set("lecture", e.target.value)}
                   className={input}
                 >
-                  <option value="">بلا</option>
+                  <option value="">{offering ? "بلا" : "اختر المادة أولًا"}</option>
                   {(lectures.data ?? []).map((l) => (
                     <option key={l.public_id} value={l.public_id}>
                       {l.title_ar}
@@ -414,14 +439,15 @@ export function AssignmentEditor() {
           )}
           <Button
             variant="secondary"
-            disabled={!f.title.trim() || !f.due_at || save.isPending}
+            disabled={!!missing || save.isPending}
             onClick={() => save.mutate(false)}
           >
             حفظ كمسودة
           </Button>
           {(!a || a.status === "draft") && (
             <Button
-              disabled={!f.title.trim() || !f.due_at || !f.types.length || save.isPending}
+              disabled={!!missing || !f.types.length || save.isPending}
+              why={missing}
               onClick={() => save.mutate(true)}
             >
               نشر للطلاب

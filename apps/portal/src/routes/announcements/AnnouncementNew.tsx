@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
 import {
@@ -150,10 +150,12 @@ export function AnnouncementNew() {
     }
     return list;
   }, [me.data, departments.data, programs.data, courses.data]);
-  const [picked, setPicked] = useState("");
+  // Nobody is chosen for the author, unless they came from a course's page (owner, 2026-12-25).
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState(params.get("offering") ? `o${params.get("offering")}` : "");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const option = options.find((o) => o.key === picked) ?? options[0];
+  const option = options.find((o) => o.key === picked);
   const save = useMutation({
     mutationFn: async (publish: boolean) => {
       const html = body
@@ -192,7 +194,7 @@ export function AnnouncementNew() {
             <div>
               <SectionLabel>معاينة</SectionLabel>
               <Card className="p-4">
-                <p className="text-xs text-text-muted">{option?.label ?? "—"}</p>
+                <p className="text-xs text-text-muted">{option?.label ?? "اختر من يصله الإعلان"}</p>
                 <h2 className="mt-1 text-[17px] font-bold text-text">{title || "عنوان الإعلان"}</h2>
                 <div className="mt-2 space-y-2 text-sm leading-relaxed text-text">
                   {(body || "نص الإعلان يظهر هنا.").split(/\n{2,}/).map((para, i) => (
@@ -249,6 +251,7 @@ export function AnnouncementNew() {
             <Button
               className="flex-1 lg:flex-none lg:px-8"
               disabled={!option || !title || !body || save.isPending}
+              why={option ? undefined : "اختر من يصله الإعلان"}
               onClick={() => save.mutate(true)}
             >
               نشر الإعلان
