@@ -17,6 +17,9 @@ dependencies = [
     "nh3>=0.2,<0.4",
     "cryptography>=44",
     "pillow>=11",
+    # Passwords stored with Argon2 can be read; new ones stay PBKDF2 (Django's first hasher)
+    # until the owner decides: once they are written, no version without this library can go back.
+    "argon2-cffi>=25,<26",
 ]
 
 [project.optional-dependencies]

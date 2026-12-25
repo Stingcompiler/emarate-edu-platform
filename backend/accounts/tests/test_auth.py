@@ -286,3 +286,12 @@ def test_a_user_changes_their_own_password(staff):
     assert _login(APIClient(), password=PASSWORD).status_code == 400
     assert _login(APIClient(), password=new).status_code == 200
     assert APIClient().post(url, {"current_password": "x", "new_password": new}).status_code == 401
+
+
+def test_a_password_stored_with_argon2_can_be_read(settings):
+    from django.conf import global_settings
+    from django.contrib.auth.hashers import check_password, make_password
+
+    settings.PASSWORD_HASHERS = global_settings.PASSWORD_HASHERS
+    assert check_password(PASSWORD, make_password(PASSWORD, hasher="argon2"))
+    assert make_password(PASSWORD).startswith("pbkdf2_sha256$")  # what new ones use

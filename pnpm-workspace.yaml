@@ -24,7 +24,9 @@ overrides:
   undici: "^8.12.2"
   # Through svgo (astro's image build, our own SVGs only): crafted selectors (GHSA-4x64-245j-54h4,
   # GHSA-9j36-46c5-8qff, GHSA-2xp8-p559-r942); and a slow version range (GHSA-rfgr-cjwv-66j6).
+  # domutils 4.1.0, the same way in (2026-12-25).
   css-what: "^8.1.0"
+  domutils: "^4.1.0"
   semver: "^7.8.6"
   # Tests only, through jsdom: a slow parse (GHSA-wp8c-jm64-5g84).
   parse5: "^8.1.1"

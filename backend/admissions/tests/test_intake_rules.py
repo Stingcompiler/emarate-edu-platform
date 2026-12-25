@@ -77,3 +77,28 @@ def test_a_stopped_programme_is_not_opened_for_applying(head, intake, ba_program
     made = head.post(INTAKES, {**body, "is_open": False}, format="json")
     assert made.status_code == 201, made.data
     assert not ProgramIntake.objects.get(pk=made.data["id"]).is_open
+
+
+def test_who_decides_reads_the_seats_and_who_holds_them(api, make_user, intake):
+    """The seats warn before accepting and never bar it (2026-12-25)."""
+    from accounts.rbac import Role
+    from admissions.models import Application
+    from contacts.models import Contact
+
+    intake.capacity = 2
+    intake.save(update_fields=["capacity"])
+    for n, state in enumerate(["accepted", "registered", "rejected", "eligible"]):
+        contact = Contact.objects.create(name=f"متقدم {n}", email=f"seat{n}@example.test")
+        last = Application.objects.create(
+            reference_no=f"APP-S{n}",
+            contact=contact,
+            intake=intake,
+            full_name=contact.name,
+            status=state,
+        )
+    client = api(make_user(Role.HEAD_REGISTRAR))
+    seen = client.get(f"/api/v1/applications/{last.public_id}").data
+    assert (seen["capacity"], seen["seats_taken"]) == (2, 2)
+    url = f"/api/v1/applications/{last.public_id}/transition"
+    moved = client.post(url, {"to": "accepted"}, format="json")
+    assert moved.status_code == 200 and moved.data["seats_taken"] == 3

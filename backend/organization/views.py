@@ -124,6 +124,18 @@ class DepartmentViewSet(_CodedViewSet):
     def get_queryset(self):
         return super().get_queryset().distinct()  # one row, whatever programmes are held
 
+    def create(self, request, *args, **kwargs):
+        if request.data.get("college"):
+            return super().create(request, *args, **kwargs)
+        self.require_scope(None)  # before the college is made
+        with transaction.atomic():  # a refused department leaves no college behind
+            data = request.data.copy()
+            data["college"] = services.the_college(self.meta).pk
+            serializer = self.get_serializer(data=data)
+            serializer.is_valid(raise_exception=True)
+            self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
     def program_of(self, obj):
         return None
 

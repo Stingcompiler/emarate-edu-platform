@@ -1,8 +1,25 @@
 """Side effects of structure edits that the generic viewset does not cover."""
 
+from audit.services import RequestMeta, record, snapshot
 from content.models import Redirect
 
+from .models import College
+
 LANGS = ("ar", "en")
+
+
+def the_college(meta: RequestMeta) -> College:
+    """The college departments belong to. A new installation has none, and no page made one: the
+    first department could not be added (2026-12-25). It is made with it."""
+    college = College.objects.order_by("pk").first()
+    if college is None:
+        college = College.objects.create(
+            code="ECST",
+            name_ar="كلية الإمارات للعلوم والتكنولوجيا",
+            name_en="Emirates College for Science & Technology",
+        )
+        record(meta, "college.create", college, new=snapshot(college))
+    return college
 
 
 def redirect_old_code(section: str, old: str, new: str) -> None:
