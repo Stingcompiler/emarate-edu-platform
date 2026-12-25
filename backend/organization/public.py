@@ -364,7 +364,8 @@ def _departments(queryset, request=None) -> list[dict]:
         .values_list("department_id", "user__full_name_ar")
     )
     teachers = dict(
-        DepartmentMembership.objects.filter(department_id__in=ids)
+        DepartmentMembership.objects.standing()
+        .filter(department_id__in=ids, user__is_active=True)
         .values("department_id")
         .annotate(n=Count("user", distinct=True))
         .order_by()
@@ -460,7 +461,8 @@ def _faculty(ids: list[int], request=None) -> dict[int, list[dict]]:
         add(ra.department_id, ra.user, "manager")
     order = {DepartmentMembership.Kind.TEACHER: 0, DepartmentMembership.Kind.TA: 1}
     members = (
-        DepartmentMembership.objects.filter(department_id__in=ids, **visible)
+        DepartmentMembership.objects.standing()
+        .filter(department_id__in=ids, **visible)
         .select_related("user")
         .prefetch_related("user__qualifications", "user__staff_links")
         .order_by("user__full_name_ar")
@@ -525,7 +527,11 @@ class PublicStatsView(_PublicRead):
                     "students": StudentRecord.objects.filter(
                         status=StudentRecord.Status.ACTIVE
                     ).count(),
-                    "teachers": DepartmentMembership.objects.values("user").distinct().count(),
+                    "teachers": DepartmentMembership.objects.standing()
+                    .filter(user__is_active=True)
+                    .values("user")
+                    .distinct()
+                    .count(),
                     "programs": _active_programs().count(),
                     "departments": Department.objects.filter(is_active=True).count(),
                 }
@@ -615,7 +621,7 @@ class PublicStaffPhotoView(_PublicRead):
                     RoleAssignment.objects.filter(user=OuterRef("pk"), role=Role.DEPARTMENT_MANAGER)
                 )
             )
-            | Q(Exists(DepartmentMembership.objects.filter(user=OuterRef("pk"))))
+            | Q(Exists(DepartmentMembership.objects.standing().filter(user=OuterRef("pk"))))
             # Placed by the site team, while still a staff account: the same rule as the
             # public list (content.staff.staff_q; review 2026-11-10, K5).
             | (

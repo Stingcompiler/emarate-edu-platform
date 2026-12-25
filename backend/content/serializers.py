@@ -402,8 +402,9 @@ class EventSerializer(serializers.ModelSerializer):
 
 
 def _menu_url(value: str) -> str:
-    # "//host" is protocol-relative, i.e. off-site: only real site paths or https links.
-    if value and (value.startswith("//") or not value.startswith(("/", "https://"))):
+    # "//host" is protocol-relative, i.e. off-site (a browser reads "/\\host" the same way): only
+    # real site paths or https links.
+    if value and (value.startswith(("//", "/\\")) or not value.startswith(("/", "https://"))):
         raise serializers.ValidationError(gettext("Use a site path (/...) or an https:// link."))
     return value
 
@@ -472,6 +473,10 @@ class RedirectSerializer(serializers.ModelSerializer):
         if not value.startswith("/"):
             raise serializers.ValidationError(gettext("Start with /."))
         return value
+
+    def validate_to_path(self, value):
+        """As a menu's link: the 404 page follows it."""
+        return _menu_url(value)
 
 
 class _MediaRef(serializers.SlugRelatedField):

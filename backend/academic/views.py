@@ -457,7 +457,8 @@ class MyCoursesView(APIView):
         )
         courses = []
         record_ = StudentRecord.objects.filter(user=request.user).first()
-        if record_ is not None:
+        # A suspended, withdrawn or graduated student has no course to open.
+        if record_ is not None and record_.status == StudentRecord.Status.ACTIVE:
             for offering in base.filter(
                 enrollments__student_record=record_, enrollments__status="active"
             ):
@@ -513,7 +514,10 @@ class MyCoursesView(APIView):
         if (
             role is None
             and Enrollment.objects.filter(
-                offering=offering, student_record__user=user, status=Enrollment.Status.ACTIVE
+                offering=offering,
+                student_record__user=user,
+                student_record__status=StudentRecord.Status.ACTIVE,
+                status=Enrollment.Status.ACTIVE,
             ).exists()
         ):
             role = "student"

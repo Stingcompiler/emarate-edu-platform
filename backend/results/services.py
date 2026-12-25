@@ -126,11 +126,9 @@ def set_published(
         if published:
             from django.contrib.auth import get_user_model
 
-            users = (
-                get_user_model()
-                .objects.filter(student_record__results__import_batch=batch, is_active=True)
-                .distinct()
-            )
+            # Only those who find something when they open the page.
+            readers = visible_to_students(results).values("student_record__user_id")
+            users = get_user_model().objects.filter(pk__in=readers, is_active=True)
             notify(
                 users,
                 category=Category.RESULTS,
@@ -252,7 +250,8 @@ def decide_correction(
             result.status = new["status"]
             result.version += 1
             result.save()
-            if result.is_published and result.student_record.user_id:
+            shown = AcademicResult.objects.filter(pk=result.pk, is_published=True)
+            if result.student_record.user_id and visible_to_students(shown).exists():
                 notify(
                     [result.student_record.user],
                     category=Category.RESULTS,
@@ -325,11 +324,19 @@ def _earned_hours(rows) -> int:
     )
 
 
-def _hidden_terms(record_) -> set[int]:
-    hidden = TermResultRelease.objects.filter(is_visible=False).filter(
-        program__isnull=True
-    ) | TermResultRelease.objects.filter(is_visible=False, program=record_.program_id)
-    return set(hidden.values_list("term_id", flat=True))
+def visible_to_students(results):
+    """``results`` without those the results officer hides from students: the whole term's, or
+    one programme's — the course's programme as well as the student's own today, so a student who
+    moved does not read what their old classmates cannot yet."""
+    hidden = TermResultRelease.objects.filter(is_visible=False, term=models.OuterRef("term_id"))
+    return results.exclude(models.Exists(hidden.filter(program__isnull=True))).exclude(
+        models.Exists(
+            hidden.filter(
+                models.Q(program=models.OuterRef("offering__course__program_id"))
+                | models.Q(program=models.OuterRef("student_record__program_id"))
+            )
+        )
+    )
 
 
 def plan_progress(record_) -> dict | None:
@@ -357,13 +364,11 @@ def plan_progress(record_) -> dict | None:
         required[(level, semester)] = required.get((level, semester), 0) + hours
     if not required:
         return None
-    attempts = (
+    attempts = visible_to_students(
         AcademicResult.objects.filter(
             student_record=record_, is_published=True, status__in=GPA_STATUSES
         )
-        .exclude(term_id__in=_hidden_terms(record_))
-        .select_related("offering", "term")
-    )
+    ).select_related("offering", "term")
     passed = {
         r.offering.course_id
         for r in latest_attempts(attempts)
@@ -406,10 +411,10 @@ def plan_progress(record_) -> dict | None:
 
 def student_view(record_) -> dict:
     display = ResultDisplaySettings.load()
-    hidden_terms = _hidden_terms(record_)
     results = (
-        AcademicResult.objects.filter(student_record=record_, is_published=True)
-        .exclude(term_id__in=hidden_terms)
+        visible_to_students(
+            AcademicResult.objects.filter(student_record=record_, is_published=True)
+        )
         .select_related("offering__course", "term")
         .order_by("-term__starts_on", "offering__course__code")
     )

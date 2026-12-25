@@ -248,7 +248,8 @@ def _left_behind(account: User) -> bool:
     one stopped after an impersonation report."""
     if account.is_staff or account.is_superuser:
         return False
-    if not rbac.roles_of(account) <= {Role.STUDENT}:
+    # The roles it holds, not what it may do now: a disabled member of staff is still staff.
+    if not _held(account) <= {Role.STUDENT}:
         return False
     if StudentRecord.objects.filter(user=account).exists():
         return False
@@ -1191,6 +1192,12 @@ def revoke_role(meta: RequestMeta, assignment: RoleAssignment) -> None:
         rbac.clear_cache(user)
         if role in (Role.TEACHER, Role.TA):
             _end_teaching(meta, user, role)
+        if role in (Role.REGISTRAR, Role.HEAD_REGISTRAR):
+            from admissions.services import release
+            from inquiries.services import release as release_inquiries
+
+            release(meta, user)
+            release_inquiries(meta, user)
         _site_staff_changed()
 
 
@@ -1445,6 +1452,16 @@ def may_edit_profile(actor, user: User) -> bool:
     return rbac.has_role(actor, Role.SYSTEM_ADMIN) or not _held(user) & rbac.TOP_ROLES
 
 
+def _awaits_approval(user: User) -> bool:
+    """A new student's account whose registration the department has not decided yet."""
+    return RegistrationRequest.objects.filter(
+        student_record__user=user,
+        email=user.email,
+        moves_account=False,
+        status=RegistrationRequest.Status.PENDING_APPROVAL,
+    ).exists()
+
+
 def set_active(meta: RequestMeta, user: User, active: bool) -> User:
     """Disable or re-enable a staff account (docs/03 §3.5, §7).
 
@@ -1458,6 +1475,12 @@ def set_active(meta: RequestMeta, user: User, active: bool) -> User:
         raise PermissionDenied()
     if user.is_active == active:
         return user
+    if active and _awaits_approval(user):
+        # The approval makes it the student's: role, semester, application.
+        raise Conflict(
+            gettext("This account waits for its registration to be approved. Decide it there."),
+            code="awaits_approval",
+        )
     with transaction.atomic():
         user.is_active = active
         user.save(update_fields=["is_active"])

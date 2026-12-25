@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from academic.models import CourseOffering
+from accounts import rbac
 from core.text import DELETED_ACCOUNT
 from exams.models import ExamAttempt
 from files.models import StoredFile
@@ -67,6 +68,18 @@ class CaseSerializer(serializers.ModelSerializer):
     student = StudentBriefSerializer(source="student_record", read_only=True)
     attachments = serializers.ListField(child=serializers.UUIDField(), required=False)
     events = CaseEventSerializer(many=True, read_only=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if request is not None and not rbac.can(request.user, "cases.manage"):
+            # What student affairs wrote for itself is its own: the others read the decision and
+            # the sanction, not the internal description, notes or files (owner, 2026-12-25). The
+            # log hides the same (audit.views.CASE_HIDDEN).
+            data["description"] = ""
+            data["attachments"] = []
+            data["events"] = [e for e in data["events"] if e["kind"] != StudentCaseEvent.Kind.NOTE]
+        return data
 
     class Meta:
         model = StudentCase

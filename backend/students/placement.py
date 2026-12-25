@@ -87,7 +87,8 @@ def enroll_in_place(record_: StudentRecord, term) -> int:
     semester) and of their track; how many were added."""
     from academic.models import CourseOffering, Enrollment, for_track
 
-    if record_.semester != term.order:
+    # In a closed term nobody is enrolled (owner, 2026-12-25).
+    if term.is_closed or record_.semester != term.order:
         return 0
     enrolled = 0
     # The programme's courses, and the department's from before programmes (none): what a

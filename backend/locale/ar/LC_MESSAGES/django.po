@@ -2098,3 +2098,21 @@ msgstr "تغيّرت مواد البرنامج أثناء ذلك. افحص ال�
 
 msgid "Only who may delete this assignment links it to this lecture."
 msgstr "يربط هذا الواجب بهذه المحاضرة من يملك حذفه فقط."
+
+msgid "The department assigns you to its courses."
+msgstr "القسم هو من يعيّنك على مواده."
+
+msgid "This term is closed: no student is enrolled in it."
+msgstr "هذا الفصل مغلق: لا يُسجَّل فيه طلاب."
+
+msgid "This term is closed: no course opens in it."
+msgstr "هذا الفصل مغلق: لا تُفتح فيه مواد."
+
+msgid "This account waits for its registration to be approved. Decide it there."
+msgstr "هذا الحساب ينتظر اعتماد تسجيله. اعتمده أو ارفضه من طلبات التسجيل."
+
+msgid "«%(title)s» uses this picture. Choose another there first."
+msgstr "«%(title)s» يستعمل هذه الصورة. اختر غيرها هناك أولًا."
+
+msgid "This term already has a college-wide setting; change that."
+msgstr "لهذا الفصل إعداد على مستوى الكلية، فعدّله بدل إضافة غيره."

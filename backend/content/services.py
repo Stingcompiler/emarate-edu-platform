@@ -219,7 +219,9 @@ def live_q(now=None) -> Q:
 
 def feed_q(user) -> Q:
     """Published announcements this user should see in the portal."""
-    record_ = StudentRecord.objects.filter(user=user).first()
+    # A suspended, withdrawn or graduated student is not among «the students», as in the
+    # notifications, and has no course.
+    record_ = StudentRecord.objects.filter(user=user, status=StudentRecord.Status.ACTIVE).first()
     is_student = record_ is not None
     staff_roles = rbac.roles_of(user) - {Role.STUDENT}
     departments: set[int] = set()
@@ -273,11 +275,20 @@ def feed_q(user) -> Q:
 
 def department_q(user) -> Q:
     """The announcements of a department (its programmes and courses too) are kept by those who
-    run it (docs/03 §3.6, ``may_edit_announcement``): they find them here, whoever wrote them.
-    Another author's draft is still theirs alone."""
+    run it, and a course's by whoever teaches it (docs/03 §3.6, ``may_edit_announcement``): they
+    find them here, whoever wrote them. Another author's draft is still theirs alone."""
     scope = rbac.scope_for(user, "learning.manage")
-    if scope.everything or scope.none:
-        return Q(pk__in=[])
+    if scope.everything:
+        return ~Q(status=Status.DRAFT)  # the administration keeps them all
+    taught = Q(
+        scope=A.Scope.OFFERING,
+        audience=A.Audience.STUDENTS,
+        scope_id__in=rbac.teaching(user)
+        .filter(Q(role=Role.TEACHER) | Q(offering__ta_can_notify=True))
+        .values("offering_id"),
+    )
+    if scope.none:
+        return ~Q(status=Status.DRAFT) & taught
     programs = Program.objects.filter(
         Q(department__in=scope.departments) | Q(pk__in=scope.programs)
     ).values("pk")
@@ -292,6 +303,7 @@ def department_q(user) -> Q:
             scope_id__in=ProgramTrack.objects.filter(program__in=programs).values("pk"),
         )
         | Q(scope=A.Scope.OFFERING, scope_id__in=offerings)
+        | taught
     )
 
 
