@@ -212,6 +212,9 @@ class StaffApplicationSerializer(serializers.ModelSerializer):
     university_number = serializers.CharField(
         source="student_record.university_number", read_only=True, default=None
     )
+    # The programme's seats and those already accepted: a warning before accepting, never a bar.
+    capacity = serializers.IntegerField(source="intake.capacity", read_only=True, default=None)
+    seats_taken = serializers.IntegerField(read_only=True, default=0)
     allowed_transitions = serializers.SerializerMethodField()
     labels = serializers.SerializerMethodField()
     documents = serializers.SerializerMethodField()
@@ -232,6 +235,8 @@ class StaffApplicationSerializer(serializers.ModelSerializer):
             "department_name",
             "department_id",
             "cycle_name",
+            "capacity",
+            "seats_taken",
             "status",
             "answers",
             "assigned_registrar_name",

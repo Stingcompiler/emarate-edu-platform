@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
 import { PortalShell } from "../../components/PortalShell";
+import { useConfirm } from "../../components/Confirm";
+import { EnrollDialog, useDropCourse } from "../../components/EnrollCourse";
 import { FormDialog } from "../../components/FormDialog";
 import { useToast } from "../../components/Toast";
 import {
@@ -161,6 +163,9 @@ export function StudentRecord() {
   const navigate = useNavigate();
   // The system admin deletes the student with everything they hold (owner, 2026-11-15).
   const [deleting, setDeleting] = useState(false);
+  const confirm = useConfirm();
+  const [enrolling, setEnrolling] = useState(false);
+  const drop = useDropCourse();
   const student = useQuery({
     queryKey: ["student", id],
     queryFn: async () =>
@@ -217,6 +222,13 @@ export function StudentRecord() {
           ids={[id]}
           onDone={() => navigate("/students", { replace: true })}
           onClose={() => setDeleting(false)}
+        />
+      )}
+      {s && enrolling && (
+        <EnrollDialog
+          student={s.public_id}
+          enrolled={current.map((e) => e.offering)}
+          onClose={() => setEnrolling(false)}
         />
       )}
       {s && (
@@ -287,17 +299,49 @@ export function StudentRecord() {
           <div className="mt-6 space-y-4 lg:mt-0">
             {enrollments.data && (
               <>
-                <SectionLabel>
-                  التسجيل · {count(current.length, N.course)} · {count(hours, N.hour)}
-                </SectionLabel>
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  <SectionLabel>
+                    التسجيل · {count(current.length, N.course)} · {count(hours, N.hour)}
+                  </SectionLabel>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mb-2"
+                    onClick={() => setEnrolling(true)}
+                    disabled={s.status !== "active"}
+                    why={
+                      s.status !== "active" ? "التسجيل في المواد للطالب المنتظم وحده" : undefined
+                    }
+                  >
+                    تسجيل في مادة
+                  </Button>
+                </div>
+                {drop.isError && <Notice>{problemMessage(drop.error)}</Notice>}
                 <Card className="divide-y divide-border-soft text-sm">
                   {enrollments.data.map((e) => (
                     <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <span>
+                      <span className="min-w-0">
                         <bdi className="font-mono text-xs text-text-muted">
                           {e.offering_detail.course_detail.code}
                         </bdi>{" "}
                         {e.offering_detail.course_detail.name_ar}
+                        {e.status === "active" && (
+                          <button
+                            type="button"
+                            aria-label={`سحب من ${e.offering_detail.course_detail.name_ar}`}
+                            disabled={drop.isPending}
+                            onClick={async () =>
+                              (await confirm({
+                                title: `سحب الطالب من «${e.offering_detail.course_detail.name_ar}»؟`,
+                                body: "تختفي المادة من «موادي» عند الطالب، ويبقى تسجيله في سجله منسحبًا. يمكن تسجيله فيها من جديد.",
+                                confirm: "سحب من المادة",
+                              })) && drop.mutate(e.id)
+                            }
+                            className="tap-44 block text-xs font-semibold text-danger-strong hover:underline"
+                          >
+                            سحب من المادة
+                          </button>
+                        )}
                       </span>
                       <StatusBadge
                         status={e.status === "active" ? "approved" : "closed"}

@@ -151,7 +151,8 @@ export function Structure() {
   const addDept = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.POST("/api/v1/departments", {
-        body: { college: colleges.data![0]!.id, ...dForm },
+        // With no college yet, the server makes it with its first department.
+        body: { ...dForm, ...(colleges.data?.[0] ? { college: colleges.data[0].id } : {}) },
       });
       if (!data) throw error;
       return data;
@@ -161,6 +162,7 @@ export function Structure() {
       setCreated({ id: data.id, name: data.name_ar });
       setPicked(data.id);
       void refresh("departments");
+      void refresh("colleges");
     },
   });
   const [tForm, setT] = useState({
@@ -194,8 +196,14 @@ export function Structure() {
       void refresh("terms");
     },
   });
-  const err =
-    setCurrent.error ?? addDept.error ?? addTerm.error ?? openIntake.error ?? toggleDept.error;
+  /** One thing at a time: what the last one said goes before the next begins, and each says its
+   *  own beside its button (the page's top is out of sight on a phone). */
+  const start = (action: () => void) => {
+    setSaved(false);
+    setCreated(null);
+    for (const m of [setCurrent, addDept, addTerm, openIntake, toggleDept]) m.reset();
+    action();
+  };
   // min-w-0 w-full: a field never sets its row's width (a text field's default is ~200px).
   const input = "min-h-10 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-sm";
   return (
@@ -204,11 +212,7 @@ export function Structure() {
       subtitle={`${colleges.data?.[0]?.name_ar ?? ""} · ${count(departments.data?.length ?? 0, N.department)} · ${count(programs.data?.length ?? 0, N.program)}`}
       back={{ label: "إدارة النظام", to: "/system" }}
     >
-      {err ? (
-        <div className="mb-3">
-          <Notice>{problemMessage(err)}</Notice>
-        </div>
-      ) : saved ? (
+      {saved ? (
         <div className="mb-3">
           <Notice tone="success">
             {saved === "deleted"
@@ -279,11 +283,12 @@ export function Structure() {
             </Labeled>
             <Button
               className="w-full"
-              disabled={!dForm.code || !dForm.name_ar || !colleges.data?.length}
-              onClick={() => addDept.mutate()}
+              disabled={!dForm.code || !dForm.name_ar || !colleges.isSuccess || addDept.isPending}
+              onClick={() => start(() => addDept.mutate())}
             >
               إضافة القسم
             </Button>
+            {addDept.isError && <Notice>{problemMessage(addDept.error)}</Notice>}
             {created && (
               <Notice tone="success">
                 أُضيف قسم «{created.name}».{" "}
@@ -294,6 +299,7 @@ export function Structure() {
             )}
           </Card>
           <SectionLabel>الأعوام والفصول</SectionLabel>
+          {setCurrent.isError && <Notice>{problemMessage(setCurrent.error)}</Notice>}
           <Card className="divide-y divide-border-soft">
             {(terms.data ?? []).map((t) => (
               <div key={t.id}>
@@ -319,7 +325,7 @@ export function Structure() {
                           body: "يتغير الفصل الذي تعرضه كل لوحات الكلية وموادها وتقاريرها.",
                           confirm: "تعيينه الفصل الحالي",
                           tone: "primary",
-                        })) && setCurrent.mutate(t.id)
+                        })) && start(() => setCurrent.mutate(t.id))
                       }
                     >
                       تعيين كحالي
@@ -410,10 +416,11 @@ export function Structure() {
               disabled={
                 !tForm.academic_year || !tForm.name_ar || !tForm.starts_on || !tForm.ends_on
               }
-              onClick={() => addTerm.mutate()}
+              onClick={() => start(() => addTerm.mutate())}
             >
               إضافة الفصل
             </Button>
+            {addTerm.isError && <Notice>{problemMessage(addTerm.error)}</Notice>}
           </Card>
         </aside>
         {/* Its layout follows its own width (container query), not the screen's: beside the
@@ -446,7 +453,7 @@ export function Structure() {
                         tone: "primary",
                       })
                     )
-                      toggleDept.mutate({ id: dept.id, is_active: !stop });
+                      start(() => toggleDept.mutate({ id: dept.id, is_active: !stop }));
                   }}
                 >
                   {dept.is_active === false ? "إعادة تفعيل" : "إيقاف مؤقت"}
@@ -470,6 +477,11 @@ export function Structure() {
               </span>
             )}
           </div>
+          {(toggleDept.error ?? openIntake.error) && (
+            <div className="mb-3">
+              <Notice>{problemMessage(toggleDept.error ?? openIntake.error)}</Notice>
+            </div>
+          )}
           {dept && editingDept && (
             <DepartmentForm
               key={dept.id}
@@ -537,7 +549,7 @@ export function Structure() {
                       intake={intakeOf(p.id)}
                       ready={intakes.isSuccess}
                       busy={openIntake.isPending && openIntake.variables === p.id}
-                      onOpen={() => openIntake.mutate(p.id)}
+                      onOpen={() => start(() => openIntake.mutate(p.id))}
                     />
                   )}
                 </span>

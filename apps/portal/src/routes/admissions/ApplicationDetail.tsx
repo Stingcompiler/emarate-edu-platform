@@ -14,6 +14,7 @@ import {
 } from "../../components/ui";
 import { api, ok, openAfter, everyPage } from "../../lib/api";
 import { useMe } from "../../lib/auth";
+import { num } from "../../lib/reports";
 import { when } from "../../lib/format";
 import { can } from "../../lib/nav";
 import { type Field, STATUS_LABEL, STATUS_TONE } from "../../lib/visitor";
@@ -137,6 +138,9 @@ export function ApplicationDetail() {
   // A registrar claims first, then reviews (review 2026-09-29); the head registrar may act anyway.
   const mine = !!a && a.assigned_registrar_id === me.data?.public_id;
   const canAct = head || mine;
+  // The seats are a warning, not a bar: the college may accept more than it announced.
+  const seats = a?.capacity ? { all: a.capacity, taken: a.seats_taken } : null;
+  const full = !!seats && seats.taken >= seats.all;
   const open = !!a && (a.allowed_transitions.length > 0 || a.status === "accepted");
   return (
     <PortalShell
@@ -368,6 +372,14 @@ export function ApplicationDetail() {
                   <p id="note-reader" className="text-xs text-text-muted">
                     يقرؤها المتقدم عند طلب مستندات أو عند الرفض، وتبقى داخلية في غيرهما.
                   </p>
+                  {seats && a.allowed_transitions.includes("accepted") && (
+                    <p
+                      className={`text-xs ${full ? "font-semibold text-warning-strong" : "text-text-muted"}`}
+                    >
+                      المقبولون في البرنامج: {num(seats.taken)} من {num(seats.all)}
+                      {full ? " — اكتملت المقاعد" : ""}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {a.allowed_transitions.map((t) => (
                       <Button
@@ -379,7 +391,10 @@ export function ApplicationDetail() {
                           (!["accepted", "rejected"].includes(t) ||
                             (await confirm({
                               title: t === "accepted" ? "قبول الطلب؟" : "رفض الطلب؟",
-                              body: `يصل القرار إلى ${a.full_name} بالبريد فورًا.`,
+                              body:
+                                (t === "accepted" && full
+                                  ? `مقاعد البرنامج ${num(seats.all)} والمقبولون ${num(seats.taken)}: هذا القبول يزيد على السعة. `
+                                  : "") + `يصل القرار إلى ${a.full_name} بالبريد فورًا.`,
                               confirm: ACTION[t] ?? t,
                               tone: t === "accepted" ? "primary" : "danger",
                             }))) &&

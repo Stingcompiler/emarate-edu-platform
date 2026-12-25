@@ -16,6 +16,8 @@ class DepartmentSerializer(serializers.ModelSerializer):
         model = Department
         fields = ["id", "college", "code", "name_ar", "name_en", "name", "description", "is_active"]
         read_only_fields = ["name"]
+        # Left out: the platform's one college (services.the_college).
+        extra_kwargs = {"college": {"required": False}}
 
 
 class TrackBriefSerializer(serializers.ModelSerializer):

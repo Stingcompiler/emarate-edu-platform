@@ -15,7 +15,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -103,6 +104,20 @@ def allowed_transitions(user, application: Application, delegated: bool | None =
         ):
             out.append(target)
     return sorted(out)
+
+
+def seats_taken() -> Coalesce:
+    """How many hold a seat of the application's intake: accepted, and the students they became."""
+    taken = (
+        Application.objects.filter(
+            intake=OuterRef("intake"), status__in=[S.ACCEPTED, S.REGISTERED, S.ACTIVATED]
+        )
+        .order_by()
+        .values("intake")
+        .annotate(n=Count("pk"))
+        .values("n")
+    )
+    return Coalesce(Subquery(taken, output_field=IntegerField()), 0)
 
 
 def staff_q(user) -> Q:

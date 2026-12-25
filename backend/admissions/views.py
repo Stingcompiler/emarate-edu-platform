@@ -279,6 +279,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 "form_template",
             )
             .prefetch_related("history__changed_by", "messages__author", "documents")
+            .annotate(seats_taken=services.seats_taken())
         )
 
     def _done(self, application):

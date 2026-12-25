@@ -68,20 +68,23 @@ const STEPS = [
 export function Apply() {
   const [params, setParams] = useSearchParams();
   const [session, setSession] = useState<VisitorSession | null>(readSession);
-  const [step, setStep] = useState(session ? 2 : 1);
   const appId = params.get("app");
+  // The step is in the address, so the browser's own «back» goes one step back and not out of
+  // the application (2026-12-25). A link with ?app= alone resumes at the form.
+  const step = !session
+    ? 1
+    : !appId
+      ? 2
+      : Math.min(5, Math.max(3, Number(params.get("step")) || 3));
+  const setStep = (to: number) => setParams({ app: appId!, step: String(to) });
   const client = useQueryClient();
 
   useEffect(() => {
     document.title = "التقديم — كلية الإمارات";
   }, []);
-  // Opening a link with ?app= resumes at the form; while the visitor is changing programme
-  // the old ?app= is still in the URL for a render, so it must not pull them back.
-  const changingProgram = useRef(false);
   useEffect(() => {
-    if (!appId) changingProgram.current = false;
-    else if (session && step < 3 && !changingProgram.current) setStep(3);
-  }, [appId, session, step]);
+    window.scrollTo(0, 0);
+  }, [step]);
 
   const application = useQuery({
     queryKey: ["visitor", "application", appId],
@@ -113,22 +116,11 @@ export function Apply() {
           ✓ البريد مُتحقق: <span dir="ltr">{maskEmail(session.email)}</span>
         </p>
       )}
-      {step === 1 && (
-        <VerifyEmail
-          askName
-          onVerified={(s) => {
-            setSession(s);
-            setStep(2);
-          }}
-        />
-      )}
+      {step === 1 && <VerifyEmail askName onVerified={setSession} />}
       {step === 2 && (
         <ChooseProgram
           preferred={params.get("program")}
-          onStarted={(id) => {
-            setParams({ app: id });
-            setStep(3);
-          }}
+          onStarted={(id) => setParams({ app: id })}
         />
       )}
       {step === 3 && app && (
@@ -139,11 +131,7 @@ export function Apply() {
             await refresh();
             setStep(4);
           }}
-          onChangeProgram={() => {
-            changingProgram.current = true;
-            setParams({});
-            setStep(2);
-          }}
+          onChangeProgram={() => setParams({})}
         />
       )}
       {step === 4 && app && (
