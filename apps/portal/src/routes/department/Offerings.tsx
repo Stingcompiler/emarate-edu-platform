@@ -1,4 +1,3 @@
-import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { Link } from "react-router";
@@ -6,6 +5,7 @@ import { useState } from "react";
 
 import { AssignInstructor } from "../../components/AssignInstructor";
 import { DeleteEverythingDialog } from "../../components/DeleteEverything";
+import { EditCourse } from "../../components/EditCourse";
 import { RequestDeletionDialog } from "../../components/RequestDeletion";
 import { DepartmentSwitch } from "../../components/DepartmentSwitch";
 import { PortalShell } from "../../components/PortalShell";
@@ -77,7 +77,7 @@ export function Offerings() {
   // their enrolments, results and coursework (owner, 2026-11-15).
   const deletesAll = can(me.data, "records.delete_all");
   const [deletingCourse, setDeletingCourse] = useState<number | null>(null);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<NonNullable<typeof offerings.data>[number] | null>(null);
   const removeOffering = useMutation({
     mutationFn: async (o: { id: number; course: number }) => {
       const { error, response } = await api.DELETE("/api/v1/offerings/{id}", {
@@ -184,6 +184,14 @@ export function Offerings() {
     >
       <DepartmentSwitch />
       {assigning && <AssignInstructor {...assigning} onClose={() => setAssigning(null)} />}
+      {editing && id && (
+        <EditCourse
+          offering={editing}
+          sections={sectionsOf(editing.course, all)}
+          department={id}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {deletingCourse != null && (
         <DeleteEverythingDialog
           kind="course"
@@ -375,8 +383,8 @@ export function Offerings() {
                     <button
                       type="button"
                       aria-label={`تعديل ${o.course_detail.name_ar}`}
-                      aria-expanded={editing === o.id}
-                      onClick={() => setEditing(editing === o.id ? null : o.id)}
+                      aria-haspopup="dialog"
+                      onClick={() => setEditing(o)}
                       className="grid size-9 place-items-center rounded-full text-text-muted hover:bg-surface-alt hover:text-primary"
                     >
                       <Pencil size={15} aria-hidden />
@@ -402,16 +410,6 @@ export function Offerings() {
                   )}
                 </span>
               </div>
-              {editing === o.id && (
-                <EditOffering
-                  offering={o}
-                  department={id!}
-                  onDone={() => {
-                    setEditing(null);
-                    refresh();
-                  }}
-                />
-              )}
             </div>
           );
         })}
@@ -500,146 +498,6 @@ function Slot({
       <Plus size={14} aria-hidden />
       تعيين {label}
     </button>
-  );
-}
-
-type CourseSummary = Schemas["CourseSummary"];
-
-/** Correct a course's details and its section in place (courses.manage, owner 2026-09-29). */
-function EditOffering({
-  offering,
-  department,
-  onDone,
-}: {
-  offering: { id: number; section: string; course_detail: CourseSummary };
-  department: number;
-  onDone: () => void;
-}) {
-  const c = offering.course_detail;
-  // A course from before programmes owned them is given its programme here (owner,
-  // 2026-11-13); one that has a programme keeps it.
-  const programs = useQuery({
-    queryKey: ["programs", department],
-    queryFn: async () =>
-      everyPage((page) =>
-        api.GET("/api/v1/programs", { params: { query: { ...ALL, page, department } as never } }),
-      ),
-  });
-  const [program, setProgram] = useState("");
-  const [f, setF] = useState({
-    code: c.code,
-    name_ar: c.name_ar,
-    credit_hours: c.credit_hours ?? 3,
-    default_level: c.default_level ?? 1,
-    default_term_order: c.default_term_order ?? 1,
-    section: offering.section,
-    tracks: c.tracks.map((t) => t.id),
-  });
-  const mine = programs.data?.find((p) => p.id === (c.program ?? Number(program)));
-  const branched = branches(mine, planSemester(f.default_level, f.default_term_order));
-  const save = useMutation({
-    mutationFn: async () => {
-      const course = await api.PATCH("/api/v1/courses/{id}", {
-        params: { path: { id: c.id } },
-        body: {
-          code: f.code.trim().toUpperCase(),
-          name_ar: f.name_ar.trim(),
-          credit_hours: f.credit_hours,
-          default_level: f.default_level,
-          default_term_order: f.default_term_order,
-          ...(program ? { program: Number(program) } : {}),
-          // Moved before the tracks start, it is for every student again.
-          ...(mine ? { tracks: branched ? f.tracks : [] } : {}),
-        } as never,
-      });
-      if (!course.data) throw course.error;
-      if (f.section.trim() !== offering.section) {
-        const section = await api.PATCH("/api/v1/offerings/{id}", {
-          params: { path: { id: offering.id } },
-          body: { section: f.section.trim() } as never,
-        });
-        if (!section.data) throw section.error;
-      }
-    },
-    onSuccess: onDone,
-  });
-  const input = "min-h-10 rounded-md border border-border bg-surface px-3 text-sm";
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-      className="col-span-full grid gap-2 rounded-md bg-surface-alt p-3 sm:grid-cols-[110px_minmax(0,1fr)_90px_190px_70px_auto]"
-    >
-      <Labeled label="رمز المادة">
-        <input
-          dir="ltr"
-          value={f.code}
-          onChange={(e) => setF({ ...f, code: e.target.value })}
-          className={input}
-        />
-      </Labeled>
-      <Labeled label="اسم المادة">
-        <input
-          value={f.name_ar}
-          onChange={(e) => setF({ ...f, name_ar: e.target.value })}
-          className={input}
-        />
-      </Labeled>
-      <label className="flex items-center gap-1 text-xs text-text-muted">
-        ساعات
-        <input
-          type="number"
-          min={1}
-          max={12}
-          value={f.credit_hours}
-          onChange={(e) => setF({ ...f, credit_hours: Number(e.target.value) })}
-          className="w-12 rounded-md border border-border bg-surface px-1 py-1"
-        />
-      </label>
-      <PlanSemesterPick
-        levels={5}
-        level={f.default_level}
-        order={f.default_term_order}
-        onChange={(level, order) => setF({ ...f, default_level: level, default_term_order: order })}
-      />
-      {c.program == null && (
-        <Labeled label="البرنامج">
-          <Select
-            value={program}
-            onChange={(e) => setProgram(e.target.value)}
-            className={`${input} w-full min-w-0`}
-          >
-            <option value="">اختر البرنامج…</option>
-            {(programs.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name_ar}
-              </option>
-            ))}
-          </Select>
-        </Labeled>
-      )}
-      <Labeled label="الشعبة">
-        <input
-          dir="ltr"
-          value={f.section}
-          onChange={(e) => setF({ ...f, section: e.target.value })}
-          className={input}
-        />
-      </Labeled>
-      {mine && branched && (
-        <TrackPick program={mine} value={f.tracks} onChange={(tracks) => setF({ ...f, tracks })} />
-      )}
-      <Button type="submit" disabled={!f.code.trim() || !f.name_ar.trim() || save.isPending}>
-        حفظ
-      </Button>
-      {save.isError && (
-        <div className="col-span-full">
-          <Notice>{problemMessage(save.error)}</Notice>
-        </div>
-      )}
-    </form>
   );
 }
 
