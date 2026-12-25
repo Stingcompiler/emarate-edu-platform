@@ -40,6 +40,8 @@ import { Select } from "../../components/Select";
 import { branches, TrackPick } from "../../components/TrackPick";
 import { useKept, useKeptText } from "../../lib/kept";
 import { WhenEmpty } from "../../components/WhenEmpty";
+import { nextSection, sectionsOf } from "../../lib/sections";
+import { openCourse, OpenFromPlan, usePlanCourses } from "./OpenFromPlan";
 
 type TaPermission = { ta_can_grade: boolean } | { ta_can_notify: boolean };
 
@@ -70,7 +72,11 @@ export function Offerings() {
   });
   const canRemove = can(me.data, "courses.unassign");
   const [error, setError] = useState<unknown>(null);
-  const refresh = () => client.invalidateQueries({ queryKey: ["offerings"] });
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["offerings"] }),
+      client.invalidateQueries({ queryKey: ["courses"] }),
+    ]);
   const canDelete = can(me.data, "courses.delete");
   // The system admin deletes a course with everything it holds — its offerings in every term,
   // their enrolments, results and coursework (owner, 2026-11-15).
@@ -82,10 +88,9 @@ export function Offerings() {
       const { error, response } = await api.DELETE("/api/v1/offerings/{id}", {
         params: { path: { id: o.id } },
       });
+      // The course stays in its programme's plan (2026-12-25): it may have been opened from
+      // there. «فتح مواد من الخطة» deletes it from the plan as well.
       if (!response.ok) throw error;
-      // The catalogue course goes too when no other term or section uses it; otherwise the
-      // server refuses (in use) and it stays.
-      await api.DELETE("/api/v1/courses/{id}", { params: { path: { id: o.course } } });
     },
     onSuccess: refresh,
     onError: (error, o) => {
@@ -259,19 +264,29 @@ export function Offerings() {
             </Chip>
           ))}
           {manage && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="ms-auto"
-              onClick={() => {
-                const form = document.getElementById("new-offering");
-                form?.scrollIntoView({ block: "center" });
-                form?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
-              }}
-            >
-              <Plus size={16} aria-hidden />
-              مادة جديدة
-            </Button>
+            <span className="flex flex-wrap gap-2 sm:ms-auto">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  document.getElementById("open-from-plan")?.scrollIntoView({ block: "center" })
+                }
+              >
+                فتح من الخطة
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const form = document.getElementById("new-offering");
+                  form?.scrollIntoView({ block: "center" });
+                  form?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+                }}
+              >
+                <Plus size={16} aria-hidden />
+                مادة جديدة
+              </Button>
+            </span>
           )}
         </div>
       </FilterBar>
@@ -417,9 +432,9 @@ export function Offerings() {
                         deletesAll
                           ? setDeletingCourse(o.course_detail.id)
                           : (await confirm({
-                              title: `حذف «${o.course_detail.name_ar}» من هذا الفصل؟`,
-                              body: `شعبة ${o.section}. لا تُحذف مادة عليها تسجيل طلاب — يرفضها النظام.`,
-                              confirm: "حذف المادة",
+                              title: `إزالة «${o.course_detail.name_ar}» من هذا الفصل؟`,
+                              body: `شعبة ${o.section}. تبقى المادة في خطة البرنامج. لا تُزال مادة عليها تسجيل طلاب — يرفضها النظام.`,
+                              confirm: "إزالة من الفصل",
                             })) && removeOffering.mutate({ id: o.id, course: o.course_detail.id })
                       }
                       className="grid size-9 place-items-center rounded-full text-text-muted hover:bg-surface-alt hover:text-danger-strong"
@@ -452,11 +467,24 @@ export function Offerings() {
           )
         )}
       </Card>
+      {manage && offerings.isSuccess && (
+        <OpenFromPlan
+          key={id}
+          department={id}
+          term={term.data!.id}
+          termOrder={term.data!.order === 2 ? 2 : 1}
+          offerings={all}
+          matches={placement.matches}
+          canDelete={canDelete}
+          onDeleteWithEverything={deletesAll ? setDeletingCourse : undefined}
+        />
+      )}
       {manage && (
         <NewOffering
           department={id}
           term={term.data!.id}
           termOrder={term.data!.order}
+          offerings={all}
           onDone={refresh}
         />
       )}
@@ -657,10 +685,12 @@ function NewOffering({
   department,
   term,
   termOrder,
+  offerings,
   onDone,
 }: {
   department: number;
   term: number;
+  offerings: { course: number; section: string }[];
   /** The term's semester: a course added now defaults to it. */
   termOrder: number;
   onDone: () => void;
@@ -708,6 +738,20 @@ function NewOffering({
       if (!offering.data) throw offering.error;
     },
     onSuccess: () => {
+      setF({ ...f, code: "", name_ar: "" });
+      onDone();
+    },
+  });
+  // A code the plan already has is not a new course: offered as a section of the one there.
+  const plan = usePlanCourses(department);
+  const code = f.code.trim().toUpperCase();
+  const there = code
+    ? plan.data?.find((c) => String(c.program) === program && c.code.toUpperCase() === code)
+    : undefined;
+  const open = useMutation({
+    mutationFn: (course: number) => openCourse(course, term, offerings),
+    onSuccess: () => {
+      create.reset();
       setF({ ...f, code: "", name_ar: "" });
       onDone();
     },
@@ -780,15 +824,41 @@ function NewOffering({
           />
         )}
         <Button
-          disabled={!f.code.trim() || !f.name_ar.trim() || !program || create.isPending}
+          disabled={!f.code.trim() || !f.name_ar.trim() || !program || !!there || create.isPending}
           onClick={() => create.mutate()}
         >
           <Plus size={16} aria-hidden /> إضافة
         </Button>
       </Card>
-      {create.isError && (
+      {there && (
         <div className="mt-2">
-          <Notice>{problemMessage(create.error)}</Notice>
+          <Notice tone="info">
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                «{there.name_ar}» موجودة بهذا الرمز في خطة البرنامج
+                {sectionsOf(there.id, offerings).length > 0 && (
+                  <>
+                    ، ومفتوحة هذا الفصل: شعبة{" "}
+                    <bdi>{sectionsOf(there.id, offerings).join("، ")}</bdi>
+                  </>
+                )}
+                .
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={open.isPending}
+                onClick={() => open.mutate(there.id)}
+              >
+                افتحها شعبة <bdi>{nextSection(there.id, offerings)}</bdi>
+              </Button>
+            </span>
+          </Notice>
+        </div>
+      )}
+      {(open.isError || (create.isError && !there)) && (
+        <div className="mt-2">
+          <Notice>{problemMessage(open.error ?? create.error)}</Notice>
         </div>
       )}
     </section>
