@@ -14,13 +14,12 @@ test("a teacher from outside the programme is assigned, then taken off", async (
   await slot.click();
   const dialog = page.getByRole("dialog", { name: "تعيين أستاذ" });
   await expect(dialog.getByRole("radio").first()).toBeVisible();
-  // From outside the first time; the other screen size then finds her on the programme's staff.
-  await expect(dialog).toContainText(/من خارج البرنامج|أساتذة البرنامج/);
+  await expect(dialog).toContainText("من خارج البرنامج");
   await shot("1-open");
   await dialog.getByRole("button", { name: "تعيين", exact: true }).click();
   await expect(dialog).toContainText("اختر من القائمة أولًا");
   await dialog.getByRole("radio", { name: /سلمى الخضر/ }).check();
-  await expect(dialog).toContainText(/التعيين يضيف|أساتذة البرنامج/);
+  await expect(dialog).toContainText("التعيين يضيف د. سلمى الخضر");
   await shot("2-chosen");
   await dialog.getByRole("button", { name: "تعيين", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -31,4 +30,10 @@ test("a teacher from outside the programme is assigned, then taken off", async (
   await shot("4-remove");
   await page.getByRole("alertdialog").getByRole("button", { name: "إزالة" }).click();
   await expect(slot).toBeVisible();
+  // Off the programme's staff again: the site lists them, and other tests count on none here.
+  await page.goto("/department/teachers");
+  await page.getByRole("button", { name: /سلمى الخضر/ }).click();
+  await page.getByRole("button", { name: "إزالة", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "إزالة" }).click();
+  await expect(page.getByText("لا أعضاء.")).toBeVisible();
 });
