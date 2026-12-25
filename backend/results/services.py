@@ -182,7 +182,7 @@ def request_correction(
         ranges = GradingScale.for_program(result.student_record.program_id)
         letter, points = GradingScale.grade(ranges, Decimal(score))
         new.update(score=str(Decimal(score)), letter=letter, grade_points=str(points))
-        new["status"] = "fail" if letter.upper() == "F" else "pass"
+        new["status"] = "fail" if GradingScale.fails(ranges, letter) else "pass"
     if status is not None:
         new["status"] = status
         if status in ("absent", "withdrawn", "incomplete") and score is None:
@@ -423,6 +423,9 @@ def student_view(record_) -> dict:
         entry = terms.setdefault(result.term_id, {"term": result.term, "rows": []})
         entry["rows"].append(result)
     ordered = list(terms.values())
+    # Over every released term: closing the history hides the earlier terms, not what they did
+    # to the average.
+    cumulative = _gpa(latest_attempts([r for t in ordered for r in t["rows"]]))
     if not display.history_open:
         ordered = ordered[:1]
     all_rows = [r for t in ordered for r in t["rows"]]
@@ -435,7 +438,7 @@ def student_view(record_) -> dict:
         "pending": pending,
         "display": display,
         "terms": [{"term": t["term"], "rows": t["rows"], "gpa": _gpa(t["rows"])} for t in ordered],
-        "cumulative_gpa": _gpa(latest_attempts(all_rows)),
+        "cumulative_gpa": cumulative,
         "plan": plan_progress(record_),
     }
 

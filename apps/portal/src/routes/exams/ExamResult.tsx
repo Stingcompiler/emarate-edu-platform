@@ -22,6 +22,14 @@ type Review = {
   explanation: string;
 };
 
+const closes = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 function show(value: unknown, choices: Record<string, string>): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "صح" : "خطأ";
@@ -125,6 +133,15 @@ export function ExamResult() {
             </Card>
           </div>
           <div>
+            {r.answers_pending && (
+              <div className="mt-6 lg:mt-0">
+                <Notice tone="info">
+                  {r.answers_after
+                    ? `تظهر الإجابات الصحيحة بعد إغلاق الاختبار: ${closes.format(new Date(r.answers_after))}.`
+                    : "تظهر الإجابات الصحيحة حين ينتهي آخر طالب من الاختبار."}
+                </Notice>
+              </div>
+            )}
             {r.review && (
               <>
                 <h2 className="mb-2 mt-6 px-1 text-xs font-semibold text-text-muted lg:mt-0">

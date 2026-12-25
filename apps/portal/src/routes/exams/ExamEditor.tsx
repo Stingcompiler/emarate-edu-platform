@@ -155,6 +155,8 @@ export function ExamEditor() {
   // the course's TA keeps the name only (docs/03 §3.9). The server refuses the rest.
   const assists = !creating && course.data?.my_role === "ta";
   const settable = editable && !(assists && e?.status === "published");
+  // From the first attempt on: all students pass or fail by one mark (the server refuses it too).
+  const started = (e?.started_count ?? 0) > 0;
   const total = (questions.data ?? []).reduce((sum, q) => sum + Number(q.marks ?? 0), 0);
 
   return (
@@ -220,8 +222,12 @@ export function ExamEditor() {
                 inputMode="decimal"
                 value={form.pass_marks}
                 onChange={(ev) => set({ pass_marks: ev.target.value })}
-                disabled={!settable}
-                hint={creating ? undefined : `المجموع ${total.toLocaleString("ar-u-nu-latn")}`}
+                disabled={!settable || started}
+                hint={
+                  creating
+                    ? undefined
+                    : `المجموع ${total.toLocaleString("ar-u-nu-latn")}${started ? " · مقفلة لأن الطلاب بدؤوا الاختبار" : ""}`
+                }
               />
               <Field
                 label="المحاولات"
@@ -238,7 +244,7 @@ export function ExamEditor() {
                   ["allow_backtrack", "الرجوع للسؤال السابق"],
                   ["shuffle_questions", "ترتيب الأسئلة عشوائي"],
                   ["shuffle_choices", "ترتيب الاختيارات عشوائي"],
-                  ["show_answers", "عرض الإجابات الصحيحة بعد النتيجة"],
+                  ["show_answers", "عرض الإجابات الصحيحة بعد إغلاق الاختبار"],
                 ] as const
               ).map(([key, label]) => (
                 <label

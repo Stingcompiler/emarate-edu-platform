@@ -463,7 +463,7 @@ def test_only_one_default_grading_scale(api, make_user, it_program):
     first = client.post(url, body, format="json")
     assert first.status_code == 201, first.data
     again = client.post(
-        url, {"ranges": [{"min": "0", "letter": "A", "points": "4"}]}, format="json"
+        url, {"ranges": [{"min": "0", "letter": "F", "points": "4"}]}, format="json"
     )
     assert again.status_code == 400 and "program" in again.data["errors"]
     assert GradingScale.objects.filter(program__isnull=True).count() == 1
@@ -539,11 +539,9 @@ def test_a_closed_history_shows_the_latest_term_only(
     it_program,
     django_capture_on_commit_callbacks,
 ):
-    """Review 2026-12-16 (BUSINESS_LOGIC.md, untested rule): with «history_open» off a student
-    sees only the latest term, and the cumulative GPA is then that term's (as it is today —
-    whether «cumulative» should still cover hidden terms is an open question, REVIEW_REPORT
-    L3-004). The earlier term holds another course: a retaken one counts by its latest
-    attempt only (L3-004), which would hide the difference."""
+    """With «history_open» off a student sees only the latest term, and the cumulative GPA still
+    covers every released term (owner, 2026-12-25). The earlier term holds another course: a
+    retaken one counts by its latest attempt only, which would hide the difference."""
     from academic.models import AcademicYear
 
     year = AcademicYear.objects.create(
@@ -574,7 +572,7 @@ def test_a_closed_history_shows_the_latest_term_only(
     )
     view = api(classroom.student).get("/api/v1/me/results").data
     assert len(view["terms"]) == 1 and view["terms"][0]["gpa"] == "4.00"
-    assert view["cumulative_gpa"] == "4.00"
+    assert view["cumulative_gpa"] == "3.25"
 
 
 def _earlier_term():

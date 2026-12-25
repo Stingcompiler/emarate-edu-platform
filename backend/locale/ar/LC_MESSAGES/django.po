@@ -2116,3 +2116,15 @@ msgstr "«%(title)s» يستعمل هذه الصورة. اختر غيرها هن
 
 msgid "This term already has a college-wide setting; change that."
 msgstr "لهذا الفصل إعداد على مستوى الكلية، فعدّله بدل إضافة غيره."
+
+msgid "Students have started this exam; its pass mark is locked."
+msgstr "بدأ طلاب هذا الاختبار، فدرجة النجاح مقفلة."
+
+msgid "You study this course: its exam opens to you as staff once it is over."
+msgstr "أنت طالب في هذه المادة: تُفتح لك أسئلة الاختبار وتصحيحه بعد انتهائه."
+
+msgid "Two bands start at the same mark."
+msgstr "سطران يبدآن من الدرجة نفسها."
+
+msgid "The band starting at 0 is the fail: its letter must be F."
+msgstr "السطر الذي يبدأ من الصفر هو الرسوب، فتقديره F."

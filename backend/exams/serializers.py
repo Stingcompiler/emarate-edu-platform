@@ -336,3 +336,7 @@ class ExamResultSerializer(serializers.Serializer):
     blank = serializers.IntegerField()
     pending_review = serializers.IntegerField()
     review = serializers.ListField(child=serializers.DictField(), allow_null=True)
+    # The teacher shows the correct answers, but someone can still sit the exam: until it
+    # closes, or (null) until the last student given more time has finished.
+    answers_pending = serializers.BooleanField()
+    answers_after = serializers.DateTimeField(allow_null=True)

@@ -136,13 +136,14 @@ def _normalize(raw: dict, term, scope, cache) -> tuple[dict, list[str], tuple]:
     elif status not in NO_SCORE:
         errors.append(gettext("score: required"))
 
-    letter, points = "", Decimal(0)
+    letter, points, failed = "", Decimal(0), False
     if score is not None and not errors and student is not None:
         # Looked up once per programme: setdefault evaluated its argument on every row (R23).
         if student.program_id not in cache["scales"]:
             cache["scales"][student.program_id] = GradingScale.for_program(student.program_id)
         ranges = cache["scales"][student.program_id]
         letter, points = GradingScale.grade(ranges, score)
+        failed = GradingScale.fails(ranges, letter)
         given = _norm(raw.get("letter")).upper()
         if given and given != letter.upper():
             errors.append(
@@ -150,7 +151,7 @@ def _normalize(raw: dict, term, scope, cache) -> tuple[dict, list[str], tuple]:
                 % {"given": given, "letter": letter, "score": score}
             )
     if status is None and score is not None:
-        status = "fail" if letter.upper() == "F" else "pass"
+        status = "fail" if failed else "pass"
     key = (student.pk if student else None, offering.pk if offering else None)
     normalized = {
         "university_number": number,

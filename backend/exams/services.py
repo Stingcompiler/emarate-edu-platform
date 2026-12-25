@@ -57,6 +57,28 @@ def _editable(exam: Exam) -> None:
 _TEXT_FIELDS = {"title", "description"}
 
 
+def _check_published(exam: Exam, changed: set[str], data: dict) -> None:
+    """What publishing checked still holds after a change to a published exam; and the pass mark
+    holds from the first attempt on, or students would pass and fail by different marks (owner,
+    2026-12-25)."""
+    if "pass_marks" in changed:
+        if exam.attempts.exists():
+            raise Conflict(
+                gettext("Students have started this exam; its pass mark is locked."),
+                code="pass_marks_locked",
+            )
+        if data["pass_marks"] > exam.total_marks:
+            raise ValidationError(
+                {"pass_marks": [gettext("The pass mark is above the total marks.")]}
+            )
+    if changed & {"duration_minutes", "opens_at", "closes_at"}:
+        now = lambda field: data.get(field, getattr(exam, field))  # noqa: E731
+        if now("duration_minutes") > (now("closes_at") - now("opens_at")).total_seconds() / 60:
+            raise ValidationError(
+                {"duration_minutes": [gettext("The attempt is longer than the window.")]}
+            )
+
+
 def save_exam(meta: RequestMeta, exam: Exam | None, **data) -> Exam:
     offering = data.get("offering") or exam.offering
     require(meta.actor, offering, "edit")
@@ -76,6 +98,8 @@ def save_exam(meta: RequestMeta, exam: Exam | None, **data) -> Exam:
             raise PermissionDenied(
                 gettext("The exam is published; its teacher changes its settings.")
             )
+        if exam.status == Exam.Status.PUBLISHED:
+            _check_published(exam, changed, data)
         old, opens, closes = snapshot(exam), exam.opens_at, exam.closes_at
         for field, value in data.items():
             setattr(exam, field, value)
@@ -107,6 +131,7 @@ def save_question(
     meta: RequestMeta, exam: Exam, question: Question | None, *, choices=None, **data
 ) -> Question:
     require(meta.actor, exam.offering, "edit")
+    require_questions(meta.actor, exam)
     _editable(exam)
     with transaction.atomic():
         if question is None:
@@ -583,6 +608,7 @@ def invalidate(meta: RequestMeta, attempt: ExamAttempt, reason: str) -> ExamAtte
 def grade_answer(meta: RequestMeta, answer: StudentAnswer, marks: Decimal) -> StudentAnswer:
     attempt = answer.attempt
     require(meta.actor, attempt.exam.offering, "grade")
+    require_questions(meta.actor, attempt.exam)
     if not 0 <= marks <= answer.question.marks:
         raise ValidationError(
             {"marks": [gettext("Between 0 and %(marks)s.") % {"marks": answer.question.marks}]}
@@ -628,16 +654,33 @@ def result_visible(attempt: ExamAttempt) -> bool:
     if exam.result_visibility == Exam.Visibility.IMMEDIATE:
         return True
     if exam.result_visibility == Exam.Visibility.AFTER_CLOSE:
-        now = timezone.now()
-        if not (exam.status == Exam.Status.CLOSED or now >= exam.closes_at):
-            return False
-        # Not while a student given extra time (extend, reopen) can still write: they could be
-        # handed the answer key (review 2026-12-16, L1-001). One past deadline + grace can no
-        # longer write and does not hold the others back.
-        return not exam.attempts.filter(
-            status=A.IN_PROGRESS, deadline_at__gte=now - timedelta(seconds=exam.grace_seconds)
-        ).exists()
+        return is_over(exam)
     return exam.results_released
+
+
+def still_open(exam: Exam) -> bool:
+    return exam.status == Exam.Status.PUBLISHED and timezone.now() < exam.closes_at
+
+
+def is_over(exam: Exam) -> bool:
+    """Nobody can sit the exam any more: it has closed, and whoever was given more time or a
+    reopened attempt has finished. The correct answers show only then, whatever the visibility
+    of the result (owner, 2026-12-25)."""
+    if exam.status == Exam.Status.DRAFT or still_open(exam):
+        return False
+    # One past deadline + grace can no longer write and does not hold the others back.
+    over = timezone.now() - timedelta(seconds=exam.grace_seconds)
+    return not exam.attempts.filter(status=A.IN_PROGRESS, deadline_at__gte=over).exists()
+
+
+def require_questions(user, exam: Exam) -> None:
+    """A TA who studies the course sits its exams: its questions and answers open to them, to
+    read, write or grade, once it is over (owner, 2026-12-25). They grade as before after that."""
+    found = for_offering(user, exam.offering)
+    if found.submit and not found.publish and not is_over(exam):
+        raise PermissionDenied(
+            gettext("You study this course: its exam opens to you as staff once it is over.")
+        )
 
 
 def stats(exam: Exam) -> dict:

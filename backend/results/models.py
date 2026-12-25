@@ -7,9 +7,11 @@ committed result changes only through an approved ResultCorrection.
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Coalesce
+from django.utils.translation import gettext
 
 from core.models import PublicIdModel, SingletonModel, TimestampedModel
 
@@ -21,6 +23,20 @@ DEFAULT_RANGES = [
     {"min": 60, "letter": "C", "points": "2.00"},
     {"min": 0, "letter": "F", "points": "0.00"},
 ]
+
+
+def scale_problem(ranges: list[dict]) -> str | None:
+    """What is wrong with a scale, or None. The lowest band is F in every programme (owner,
+    2026-12-25): a fail is known by its letter, and one called «D» passed the student."""
+    starts = [Decimal(str(band["min"])) for band in ranges]
+    if 0 not in starts:
+        return gettext("Include a band starting at 0.")
+    if len(set(starts)) != len(starts):
+        return gettext("Two bands start at the same mark.")
+    lowest = next(band for band in ranges if Decimal(str(band["min"])) == 0)
+    if str(lowest["letter"]).strip().upper() != "F":
+        return gettext("The band starting at 0 is the fail: its letter must be F.")
+    return None
 
 
 class GradingScale(TimestampedModel):
@@ -49,6 +65,11 @@ class GradingScale(TimestampedModel):
     def __str__(self) -> str:
         return f"scale:{self.program_id or 'default'}"
 
+    def clean(self):
+        problem = scale_problem(self.ranges) if self.ranges else None
+        if problem:
+            raise ValidationError({"ranges": problem})
+
     @classmethod
     def for_program(cls, program_id) -> list[dict]:
         row = (
@@ -63,6 +84,12 @@ class GradingScale(TimestampedModel):
             if score >= Decimal(str(band["min"])):
                 return band["letter"], Decimal(str(band["points"]))
         return "F", Decimal(0)
+
+    @staticmethod
+    def fails(ranges: list[dict], letter: str) -> bool:
+        """F, or whatever a scale saved before that rule calls its lowest band."""
+        lowest = min(ranges, key=lambda b: Decimal(str(b["min"])), default={"letter": "F"})
+        return letter.upper() in {"F", str(lowest["letter"]).upper()}
 
 
 class ResultImportBatch(PublicIdModel, TimestampedModel):

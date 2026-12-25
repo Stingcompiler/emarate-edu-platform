@@ -156,7 +156,7 @@ def test_student_takes_the_exam(api, classroom, exam):
     assert row.score == Decimal("4.00") and row.passed is None  # essay awaits the teacher
     result = student.get(f"{url}/result").data
     assert result["pending_review"] == 1 and result["correct"] == 3
-    assert result["review"][0]["correct_answer"] is not None
+    assert result["review"] is None and result["answers_pending"]  # the exam is still open
     assert student.post(f"{URL}/{exam.public_id}/start").status_code == 409  # one attempt only
     # Exam test 2026-11-01: an answer waiting for the teacher is neither failed nor 0% right.
     stats = api(classroom.teacher).get(f"{URL}/{exam.public_id}/stats").data
@@ -174,9 +174,11 @@ def test_student_takes_the_exam(api, classroom, exam):
         and graded.data["passed"] is True
     )
     # 3 of 4 on the essay is part of the marks, not «خطأ»; the multiple choice earned none.
+    Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(seconds=1))
     result = student.get(f"{url}/result").data
     assert (result["correct"], result["partial"], result["wrong"]) == (3, 1, 1)
     assert [r["partial"] for r in result["review"]].count(True) == 1
+    assert result["review"][0]["correct_answer"] is not None  # nobody can sit it any more
     stats = api(classroom.teacher).get(f"{URL}/{exam.public_id}/stats").data
     assert stats["pass_rate"] == 1.0
 

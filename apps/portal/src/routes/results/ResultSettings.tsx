@@ -16,7 +16,7 @@ const FIELDS: { key: keyof Display; label: string; hint?: string }[] = [
   {
     key: "history_open",
     label: "السجل الأكاديمي الكامل",
-    hint: "كل الفصول السابقة، لا الأخير فقط.",
+    hint: "كل الفصول السابقة، لا الأخير فقط. المعدل التراكمي يُحسب منها كلها ولو أُخفيت.",
   },
 ];
 
