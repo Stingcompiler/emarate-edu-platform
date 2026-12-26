@@ -1,14 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn } from "./helpers";
+import { offscreen, signIn } from "./helpers";
 
 // One attempt per student and one student account in the demo data: students take exams on
 // their phones, so this flow runs on the phone project only.
 test.skip(({ isMobile }) => !isMobile, "students take exams on the phone");
 
-test("a student takes the open quiz, submits it and sees the auto-graded result", async ({
-  page,
-}) => {
+test("a student takes the open quiz, submits it and sees no result", async ({ page }) => {
   await signIn(page, "26-IT-0001");
 
   await page.getByText("اختبار قصير 1 — أساسيات البرمجة").first().click();
@@ -40,8 +38,18 @@ test("a student takes the open quiz, submits it and sees the auto-graded result"
   await page.getByRole("button", { name: /^إرسال الاختبار/ }).click();
   await page.getByRole("button", { name: "تسليم الآن" }).click();
 
-  await expect(page).toHaveURL(/\/result$/);
-  await expect(page.getByText("نتيجة الاختبار").first()).toBeVisible();
-  // Four auto-graded questions right (2 + 2 + 1 + 1); the essay waits for the teacher.
-  await expect(page.getByText(/^6\s*\/\s*10$|^6$/).first()).toBeVisible();
+  // It says the answers arrived, never the score (owner, 2026-12-26).
+  await expect(page).toHaveURL(/\/submitted$/);
+  await expect(page.getByText("سُلّمت إجاباتك").first()).toBeVisible();
+  await expect(page.getByText("5 من 5")).toBeVisible();
+  await expect(page.getByText(/ناجح|راسب|مراجعة الإجابات/)).toHaveCount(0);
+  expect(await offscreen(page)).toEqual([]);
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/phone-exam-submitted.png` });
+  const attempt = page.url().split("/").at(-2);
+  const old = await page.request.get(`/api/v1/exam-attempts/${attempt}/result`);
+  expect(old.status()).toBe(404);
+
+  await page.goto("/exams");
+  await expect(page.getByRole("heading", { name: "الاختبارات والامتحانات" }).first()).toBeVisible();
 });

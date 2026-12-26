@@ -89,8 +89,6 @@ export function ExamEditor() {
     allow_backtrack: true,
     shuffle_questions: false,
     shuffle_choices: false,
-    result_visibility: "immediate",
-    show_answers: false,
   });
   useEffect(() => {
     const e = exam.data;
@@ -106,8 +104,6 @@ export function ExamEditor() {
         allow_backtrack: e.allow_backtrack ?? true,
         shuffle_questions: e.shuffle_questions ?? false,
         shuffle_choices: e.shuffle_choices ?? false,
-        result_visibility: e.result_visibility ?? "immediate",
-        show_answers: e.show_answers ?? false,
       });
   }, [exam.data]);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -161,15 +157,15 @@ export function ExamEditor() {
     creating && !form.offering
       ? "اختر المادة"
       : !form.title
-        ? "اكتب اسم الاختبار"
+        ? "اكتب اسم الاختبار أو الامتحان"
         : !form.opens_at || !form.closes_at
           ? "أكمل موعدَي الفتح والإغلاق"
           : undefined;
   return (
     <PortalShell
-      title={creating ? "اختبار جديد" : (e?.title ?? "اختبار")}
+      title={creating ? "اختبار أو امتحان جديد" : (e?.title ?? "اختبار")}
       subtitle="الوقت من ساعة الخادم · النافذة والمدة منفصلتان"
-      back={{ label: "الاختبارات", to: creating ? "/exams" : `/exams/${id}` }}
+      back={{ label: "الاختبارات والامتحانات", to: creating ? "/exams" : `/exams/${id}` }}
     >
       <div className="contents" onInput={unsaved.onInput}>
         <div className="lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -196,7 +192,7 @@ export function ExamEditor() {
                 </label>
               )}
               <Field
-                label="اسم الاختبار"
+                label="اسم الاختبار أو الامتحان"
                 value={form.title}
                 onChange={(ev) => set({ title: ev.target.value })}
                 disabled={!editable}
@@ -252,7 +248,6 @@ export function ExamEditor() {
                   ["allow_backtrack", "الرجوع للسؤال السابق"],
                   ["shuffle_questions", "ترتيب الأسئلة عشوائي"],
                   ["shuffle_choices", "ترتيب الاختيارات عشوائي"],
-                  ["show_answers", "عرض الإجابات الصحيحة بعد إغلاق الاختبار"],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -270,23 +265,9 @@ export function ExamEditor() {
                 </label>
               ))}
             </Card>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[
-                ["immediate", "فور الإرسال"],
-                ["after_close", "بعد الإغلاق"],
-                ["manual", "يدويًا"],
-              ].map(([key, label]) => (
-                <Chip
-                  key={key}
-                  active={form.result_visibility === key}
-                  // ui-allow: the sentence under the chips says why the settings are locked
-                  disabled={!settable}
-                  onClick={() => set({ result_visibility: key })}
-                >
-                  {label}
-                </Chip>
-              ))}
-            </div>
+            <p className="mt-3 text-sm text-text-muted">
+              لا تظهر الدرجة ولا الإجابات الصحيحة للطالب؛ تراها أنت في «النتائج والإحصاءات».
+            </p>
             {e && !settable && (
               <p className="mt-3 text-sm text-text-muted">
                 {editable

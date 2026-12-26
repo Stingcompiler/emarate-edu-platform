@@ -129,7 +129,7 @@ function departmentNav(me: Me | null | undefined, unread: number): NavItem[] {
         ]
       : []),
     { label: "طلبات التسجيل", to: "/department/approvals", icon: ClipboardCheck },
-    { label: "الاختبارات", to: "/exams", icon: ClipboardList, end: false },
+    { label: "الاختبارات والامتحانات", to: "/exams", icon: ClipboardList, end: false },
     { label: "جلسات البث", to: "/live", icon: Radio, end: false },
     // The department's admissions (docs/03 §7; review 2026-10-25 decisions, item 7).
     ...(department || can(me, "reports.admissions")
@@ -175,7 +175,7 @@ function studentNav(unread: number): { tabs: NavItem[]; more: NavItem[] } {
     ],
     more: [
       more("نتائجي", "/results", Award),
-      more("الاختبارات", "/exams", ClipboardList),
+      more("الاختبارات والامتحانات", "/exams", ClipboardList),
       more("البث المباشر", "/live", Radio),
       more("الإعلانات", "/announcements", Megaphone),
       more("اللوائح", "/regulations", ScrollText),
@@ -298,7 +298,8 @@ function staffNav(me: Me | null | undefined, unread: number, leads: boolean): Na
     "system_admin",
     "system_supervisor",
   );
-  if (teaches) items.push({ label: "الاختبارات", to: "/exams", icon: ClipboardList, end: false });
+  if (teaches)
+    items.push({ label: "الاختبارات والامتحانات", to: "/exams", icon: ClipboardList, end: false });
   if (teaches) items.push({ label: "البث", to: "/live", icon: Radio, end: false });
   items.push({ label: "الإعلانات", to: "/announcements", icon: Megaphone, end: false });
   if (

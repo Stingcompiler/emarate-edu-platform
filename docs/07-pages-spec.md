@@ -272,7 +272,7 @@ Drawer بالقائمة الكاملة + تبويبات: الرئيسية / ال
 | `/exams/:id/monitor` | sys، ss، aa، dm، ds، t، ta |
 | `/exams/:id/stats` | sys، ss، aa، dm، ds، t، ta |
 | `/exam-attempts/:id` | sys، ss، aa، dm، ds، t، ta، st |
-| `/exam-attempts/:id/result` | sys، ss، aa، dm، ds، t، ta، st |
+| `/exam-attempts/:id/submitted` | sys، ss، aa، dm، ds، t، ta، st |
 | `/live` | sys، ss، aa، dm، ds، t، ta، st |
 | `/live/new` | sys، ss، dm، ds، t، ta |
 | `/announcements` | الكل |

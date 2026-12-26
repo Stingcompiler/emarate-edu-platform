@@ -140,7 +140,7 @@ export function DepartmentDashboard() {
       label: "طلبات التسجيل",
       note: pendingCount ? num(pendingCount) : "",
     },
-    { to: "/exams", label: "الاختبارات", note: "" },
+    { to: "/exams", label: "الاختبارات والامتحانات", note: "" },
     { to: "/live", label: "جلسات البث", note: "" },
     { to: "/announcements", label: "الإعلانات", note: "" },
   ].filter((s) => !me.data || (ROUTE_ACCESS[s.to]?.(me.data) ?? true));

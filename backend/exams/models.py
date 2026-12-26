@@ -35,6 +35,8 @@ class Exam(PublicIdModel, TimestampedModel):
     allow_backtrack = models.BooleanField(default=True)
     shuffle_questions = models.BooleanField(default=False)
     shuffle_choices = models.BooleanField(default=False)
+    # Not used since 2026-12-26: the owner keeps an exam's result from the students, whatever the
+    # teacher would choose (exams.serializers.ExamReceiptSerializer). Kept in the table only.
     result_visibility = models.CharField(
         max_length=12, choices=Visibility.choices, default=Visibility.IMMEDIATE
     )

@@ -75,7 +75,7 @@ export function TakeExam() {
       const unsent = Object.keys(pending.read()).length;
       pending.clear();
       rejected.clear();
-      navigate(`/exam-attempts/${id}/result`, {
+      navigate(`/exam-attempts/${id}/submitted`, {
         replace: true,
         state: unsent ? { unsent } : undefined,
       });
@@ -102,7 +102,7 @@ export function TakeExam() {
               </Button>
             )}
             <Button variant="secondary" className="px-5" onClick={() => navigate("/exams")}>
-              الاختبارات
+              الاختبارات والامتحانات
             </Button>
           </div>
         </div>
@@ -265,7 +265,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
         pending.clear();
         rejectedAnswers.clear();
         leaving = true;
-        navigate(`/exam-attempts/${attempt.public_id}/result`, {
+        navigate(`/exam-attempts/${attempt.public_id}/submitted`, {
           replace: true,
           state: { unsent, rejected: refused },
         });
@@ -314,7 +314,7 @@ function ExamRunner({ attempt }: { attempt: AttemptPayload }) {
     const refused = Object.keys(rejectedAnswers.read()).length;
     pending.clear();
     rejectedAnswers.clear();
-    navigate(`/exam-attempts/${attempt.public_id}/result`, {
+    navigate(`/exam-attempts/${attempt.public_id}/submitted`, {
       replace: true,
       state: { unsent, rejected: refused },
     });

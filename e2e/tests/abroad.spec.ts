@@ -87,7 +87,7 @@ test("a teacher abroad writes the exam's hour as the college reads it", async ({
   await page.getByRole("option").nth(1).click();
   await fillDate(page, "يفتح (بتوقيت الخرطوم)", "2027-03-01T10:00");
   await fillDate(page, "يُغلق (بتوقيت الخرطوم)", "2027-03-01T12:00");
-  await page.getByLabel("اسم الاختبار").fill(`خارج السودان ${info.project.name}`);
+  await page.getByLabel("اسم الاختبار أو الامتحان").fill(`خارج السودان ${info.project.name}`);
   await fits(page, "exam-new", info.project.name);
   const sent = page.waitForResponse(
     (r) => r.url().endsWith("/api/v1/exams") && r.request().method() === "POST",

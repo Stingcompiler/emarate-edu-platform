@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { PortalShell } from "../../components/PortalShell";
-import { Button, Card, Notice, SectionLabel, problemMessage } from "../../components/ui";
+import { Button, Card, SectionLabel, problemMessage } from "../../components/ui";
 import { api, ok } from "../../lib/api";
 import { formatClock } from "../../lib/exam";
 
@@ -25,16 +25,6 @@ export function ExamStats() {
       ok(
         await api.GET("/api/v1/exams/{public_id}/stats", { params: { path: { public_id: id } } }),
       ) ?? null,
-  });
-  const release = useMutation({
-    mutationFn: async (released: boolean) => {
-      const { data, error } = await api.POST("/api/v1/exams/{public_id}/release", {
-        params: { path: { public_id: id } },
-        body: { released },
-      });
-      if (!data) throw error;
-    },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["exams", id] }),
   });
   const s = stats.data;
   const e = exam.data;
@@ -105,21 +95,9 @@ export function ExamStats() {
               </Card>
             </>
           )}
-          {e.result_visibility === "manual" && (
-            <Button
-              className="mt-5 w-full lg:w-auto"
-              variant={e.results_released ? "secondary" : "primary"}
-              onClick={() => release.mutate(!e.results_released)}
-              disabled={release.isPending}
-            >
-              {e.results_released ? "إخفاء النتائج" : "نشر النتائج للطلاب"}
-            </Button>
-          )}
-          {release.isError && (
-            <div className="mt-3">
-              <Notice>{problemMessage(release.error)}</Notice>
-            </div>
-          )}
+          <p className="mt-5 text-sm text-text-muted">
+            لا يرى الطلاب هذه الدرجات؛ تصلهم نتيجتهم النهائية في «نتائجي» بعد إعلانها.
+          </p>
         </div>
       )}
     </PortalShell>

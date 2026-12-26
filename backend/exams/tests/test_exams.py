@@ -65,7 +65,7 @@ QUESTIONS = [
 def exam(api, classroom, django_capture_on_commit_callbacks):
     """A published, open exam with one question of each type."""
     teacher = api(classroom.teacher)
-    created = teacher.post(URL, _exam_body(classroom.offering, show_answers=True), format="json")
+    created = teacher.post(URL, _exam_body(classroom.offering), format="json")
     assert created.status_code == 201, created.data
     public_id = created.data["public_id"]
     for q in QUESTIONS:
@@ -154,9 +154,8 @@ def test_student_takes_the_exam(api, classroom, exam):
     assert student.post(f"{url}/submit").data["status"] == "submitted"  # idempotent
     row = ExamAttempt.objects.get(public_id=attempt["public_id"])
     assert row.score == Decimal("4.00") and row.passed is None  # essay awaits the teacher
-    result = student.get(f"{url}/result").data
-    assert result["pending_review"] == 1 and result["correct"] == 3
-    assert result["review"] is None and result["answers_pending"]  # the exam is still open
+    receipt = student.get(f"{url}/receipt").data
+    assert receipt["questions"] == 5 and receipt["status"] == "submitted"
     assert student.post(f"{URL}/{exam.public_id}/start").status_code == 409  # one attempt only
     # Exam test 2026-11-01: an answer waiting for the teacher is neither failed nor 0% right.
     stats = api(classroom.teacher).get(f"{URL}/{exam.public_id}/stats").data
@@ -173,12 +172,6 @@ def test_student_takes_the_exam(api, classroom, exam):
         and graded.data["score"] == "7.00"
         and graded.data["passed"] is True
     )
-    # 3 of 4 on the essay is part of the marks, not «خطأ»; the multiple choice earned none.
-    Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(seconds=1))
-    result = student.get(f"{url}/result").data
-    assert (result["correct"], result["partial"], result["wrong"]) == (3, 1, 1)
-    assert [r["partial"] for r in result["review"]].count(True) == 1
-    assert result["review"][0]["correct_answer"] is not None  # nobody can sit it any more
     stats = api(classroom.teacher).get(f"{URL}/{exam.public_id}/stats").data
     assert stats["pass_rate"] == 1.0
 
@@ -241,23 +234,54 @@ def test_no_backtrack_and_shuffle(api, classroom, exam):
     assert back.status_code == 400 and back.data["code"] == "no_backtrack"
 
 
-def test_visibility_modes(api, classroom, exam):
-    Exam.objects.filter(pk=exam.pk).update(result_visibility="manual")
-    student = api(classroom.student)
+def test_a_student_never_sees_the_result_of_an_exam(
+    api, classroom, exam, django_capture_on_commit_callbacks
+):
+    """Owner, 2026-12-26. Not at once, not after it closes, not once graded, whatever the exam
+    was set to before that day; the teacher sees it all along."""
+    student, teacher = api(classroom.student), api(classroom.teacher)
     attempt = student.post(f"{URL}/{exam.public_id}/start").data
-    student.post(f"{ATT}/{attempt['public_id']}/submit")
-    assert student.get(f"{ATT}/{attempt['public_id']}/result").status_code == 404
-    assert (
-        api(classroom.ta).post(f"{URL}/{exam.public_id}/release", {"released": True}).status_code
-        == 403
+    url = f"{ATT}/{attempt['public_id']}"
+    assert student.get(f"{url}/receipt").status_code == 404  # not handed in yet
+    essay = exam.questions.get(type="short_answer")
+    student.put(f"{url}/answers/{essay.pk}", {"answer": "لأنه"}, format="json")
+    handed = student.post(f"{url}/submit").data
+
+    with django_capture_on_commit_callbacks(execute=True):
+        graded = teacher.post(f"{url}/answers/{essay.pk}/grade", {"marks": "3"})
+    assert graded.data["score"] == "3.00"
+    Exam.objects.filter(pk=exam.pk).update(
+        result_visibility="immediate",
+        show_answers=True,
+        results_released=True,
+        closes_at=timezone.now() - timedelta(seconds=1),
     )
-    assert (
-        api(classroom.teacher)
-        .post(f"{URL}/{exam.public_id}/release", {"released": True})
-        .status_code
-        == 200
-    )
-    assert student.get(f"{ATT}/{attempt['public_id']}/result").status_code == 200
+    receipt = student.get(f"{url}/receipt").data
+    assert set(receipt) == {
+        "exam_title",
+        "course_name",
+        "status",
+        "submitted_at",
+        "seconds",
+        "attempt_no",
+        "max_attempts",
+        "questions",
+        "answered",
+    }
+    assert (receipt["questions"], receipt["answered"]) == (5, 1)
+    assert student.get(f"{url}/result").status_code == 404
+    seen = (handed, student.get(url).data, student.get(f"{URL}/{exam.public_id}").data)
+    secret = {"score", "passed", "is_correct", "marks_awarded", "correct_answer", "explanation"}
+    for data in seen:
+        assert not secret & set(data)
+        assert not any(secret & set(q) for q in data.get("questions", []))
+        assert not any(secret & set(a) for a in data.get("my_attempts") or [])
+    for private in ("attempts", "stats", "questions"):
+        assert student.get(f"{URL}/{exam.public_id}/{private}").status_code == 403
+    from notifications.models import NotificationRecipient
+
+    notices = NotificationRecipient.objects.filter(user=classroom.student)
+    assert not notices.filter(notification__title__contains="تصحيح").exists()
 
 
 def test_monitor_extend_reopen_invalidate_and_stats(api, classroom, exam):
@@ -595,34 +619,6 @@ def test_a_grade_from_a_stale_copy_never_revives_an_invalidated_attempt(api, cla
     row = ExamAttempt.objects.get(pk=attempt.pk)
     assert row.status == "invalidated" and row.passed is False
     assert StudentAnswer.objects.get(pk=stale.pk).marks_awarded is None
-
-
-def test_after_close_waits_for_a_student_still_writing(
-    api, classroom, exam, make_user, make_student, it_program
-):
-    """Review 2026-12-16 L1-001: «after close» opens when the window ends — unless the teacher
-    gave someone extra time, who could otherwise read the answer key from a classmate."""
-    from academic.models import Enrollment
-
-    Exam.objects.filter(pk=exam.pk).update(result_visibility="after_close")
-    other = make_user(Role.STUDENT)
-    record = make_student(it_program, "26-IT-0101", name="سارة علي", user=other)
-    Enrollment.objects.create(offering=classroom.offering, student_record=record)
-    done = api(classroom.student).post(f"{URL}/{exam.public_id}/start").data
-    api(classroom.student).post(f"{ATT}/{done['public_id']}/submit")
-    late = api(other).post(f"{URL}/{exam.public_id}/start").data
-    assert (
-        api(classroom.teacher)
-        .post(f"{ATT}/{late['public_id']}/extend", {"minutes": 60})
-        .status_code
-        == 200
-    )
-    # The window has ended for everyone but the student with extra time.
-    Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(minutes=1))
-    result = f"{ATT}/{done['public_id']}/result"
-    assert api(classroom.student).get(result).status_code == 404
-    api(other).post(f"{ATT}/{late['public_id']}/submit")
-    assert api(classroom.student).get(result).status_code == 200
 
 
 def test_students_hear_once_that_an_exam_opens_within_the_hour(classroom, exam):

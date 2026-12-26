@@ -53,7 +53,7 @@ function mount() {
       <MemoryRouter initialEntries={["/exam-attempts/c6"]}>
         <Routes>
           <Route path="/exam-attempts/:id" element={<TakeExam />} />
-          <Route path="/exam-attempts/:id/result" element={<p>submitted</p>} />
+          <Route path="/exam-attempts/:id/submitted" element={<p>submitted</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -159,7 +159,7 @@ function mountWithState(client = new QueryClient()) {
       <MemoryRouter initialEntries={["/exam-attempts/c6"]}>
         <Routes>
           <Route path="/exam-attempts/:id" element={<TakeExam />} />
-          <Route path="/exam-attempts/:id/result" element={<ResultState />} />
+          <Route path="/exam-attempts/:id/submitted" element={<ResultState />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

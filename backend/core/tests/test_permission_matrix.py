@@ -345,8 +345,8 @@ READS: dict[str, tuple[str, frozenset, frozenset]] = {
     "exam-attempts": ("/api/v1/exams/{exam}/attempts", LEARNING_STAFF, SHUT),
     "exam-stats": ("/api/v1/exams/{exam}/stats", LEARNING_STAFF, SHUT),
     "exam-attempt-detail": ("/api/v1/exam-attempts/{attempt}", LEARNING, OUTSIDERS),
-    "exam-attempt-result": (
-        "/api/v1/exam-attempts/{attempt}/result",
+    "exam-attempt-receipt": (
+        "/api/v1/exam-attempts/{attempt}/receipt",
         ONLY_STUDENT,
         EVERYONE - ONLY_STUDENT,
     ),
@@ -616,7 +616,6 @@ COVERED_ELSEWHERE = {
     + "test_the_site_manager_adds_people_and_sorts_them_on_the_matrix",
     "exam-publish": _EX + "test_builder_permissions_and_publishing",
     "exam-close": _EX + "test_close_submits_running_attempts",
-    "exam-release": _EX + "test_visibility_modes",
     "exam-question": _EX + "test_builder_permissions_and_publishing",
     "exam-reorder": _EX + "test_reorder_questions",
     "exam-start": _EX + "test_student_takes_the_exam",

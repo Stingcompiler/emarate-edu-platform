@@ -20,7 +20,6 @@ from core.errors import Conflict, Invalid
 from core.times import moment
 from learning.access import for_offering
 from learning.services import require
-from notifications import events
 from notifications.models import Category
 from notifications.services import moved, notify_audience, renew_reminder
 from students.models import StudentRecord
@@ -243,19 +242,6 @@ def close(meta: RequestMeta, exam: Exam) -> Exam:
         exam.status = Exam.Status.CLOSED
         exam.save(update_fields=["status", "updated_at"])
         record(meta, "exam.close", exam, department_id=_dept(exam))
-    return exam
-
-
-def release_results(meta: RequestMeta, exam: Exam, released: bool) -> Exam:
-    require(meta.actor, exam.offering, "publish")
-    opened = released and not exam.results_released
-    with transaction.atomic():
-        exam.results_released = released
-        exam.save(update_fields=["results_released", "updated_at"])
-        record(meta, "exam.release" if released else "exam.hide", exam, department_id=_dept(exam))
-        # The other two modes show the result by themselves; this one waited for the teacher.
-        if opened and exam.result_visibility == Exam.Visibility.MANUAL:
-            events.exam_results_released(exam)
     return exam
 
 
@@ -623,7 +609,6 @@ def grade_answer(meta: RequestMeta, answer: StudentAnswer, marks: Decimal) -> St
         if attempt.status not in DONE_STATES:
             raise Conflict(gettext("Grade after the attempt is submitted."), code="not_submitted")
         answer = StudentAnswer.objects.select_related("question").get(pk=answer.pk)
-        waited = answer.needs_manual
         answer.marks_awarded = marks
         answer.is_correct = marks == answer.question.marks
         answer.needs_manual = False
@@ -638,25 +623,10 @@ def grade_answer(meta: RequestMeta, answer: StudentAnswer, marks: Decimal) -> St
             new={"question": answer.question_id, "marks": str(marks)},
             department_id=_dept(attempt.exam),
         )
-        # Told once, when the last answer waiting for the teacher is graded, and only when the
-        # student can open the result (docs/03 §8 «تصحيح»).
-        if waited and attempt.passed is not None and result_visible(attempt):
-            events.exam_graded(attempt)
     return answer
 
 
-# ─── What students may see; statistics ────────────────────────────────────
-
-
-def result_visible(attempt: ExamAttempt) -> bool:
-    exam = attempt.exam
-    if attempt.status not in DONE_STATES:
-        return False
-    if exam.result_visibility == Exam.Visibility.IMMEDIATE:
-        return True
-    if exam.result_visibility == Exam.Visibility.AFTER_CLOSE:
-        return is_over(exam)
-    return exam.results_released
+# ─── When an exam is over; statistics ────────────────────────────────────
 
 
 def still_open(exam: Exam) -> bool:
@@ -665,8 +635,7 @@ def still_open(exam: Exam) -> bool:
 
 def is_over(exam: Exam) -> bool:
     """Nobody can sit the exam any more: it has closed, and whoever was given more time or a
-    reopened attempt has finished. The correct answers show only then, whatever the visibility
-    of the result (owner, 2026-12-25)."""
+    reopened attempt has finished."""
     if exam.status == Exam.Status.DRAFT or still_open(exam):
         return False
     # One past deadline + grace can no longer write and does not hold the others back.

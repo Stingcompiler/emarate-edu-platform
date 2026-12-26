@@ -104,7 +104,7 @@ export function AffairsReport() {
             <Kpi
               value={r.misconduct_cases ?? "—"}
               label="حالات غش"
-              note={`${count(r.misconduct_from_exams, N.report)} من الاختبارات الإلكترونية`}
+              note={`${count(r.misconduct_from_exams, N.report)} من الاختبارات والامتحانات الإلكترونية`}
             />
             <Kpi
               value={pct(r.acknowledged_percent)}

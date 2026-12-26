@@ -58,7 +58,7 @@ function mount() {
       <MemoryRouter initialEntries={["/exam-attempts/esc"]}>
         <Routes>
           <Route path="/exam-attempts/:id" element={<TakeExam />} />
-          <Route path="/exam-attempts/:id/result" element={<p>submitted</p>} />
+          <Route path="/exam-attempts/:id/submitted" element={<p>submitted</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -113,7 +113,7 @@ it("reopening an attempt closed offline says what was never sent", async () => {
       <MemoryRouter initialEntries={["/exam-attempts/r6"]}>
         <Routes>
           <Route path="/exam-attempts/:id" element={<TakeExam />} />
-          <Route path="/exam-attempts/:id/result" element={<Result />} />
+          <Route path="/exam-attempts/:id/submitted" element={<Result />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
