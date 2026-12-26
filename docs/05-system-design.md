@@ -173,7 +173,7 @@ backend/
 - **SubmissionGrade**: submission⇄, score, feedback, rubric_scores JSON, source {manual|rule|ai_suggested}, status {suggested|approved}, graded_by→, graded_at.
 
 ### exams
-- **Exam**: public_id, offering→, title, description, opens_at, closes_at, duration_minutes, grace_seconds, pass_marks, max_attempts, result_visibility {immediate|after_end|manual}, show_answers, results_released, allow_backtrack, shuffle_questions, shuffle_choices, status {draft|published|closed|archived}, reminder_sent_at, created_by→. الدرجة الكلية مجموع درجات الأسئلة (لا حقل).
+- **Exam**: public_id, offering→, title, description, opens_at, closes_at, duration_minutes, grace_seconds, pass_marks, max_attempts, result_visibility وshow_answers وresults_released (لا تُستعمل منذ 2026-12-26: لا يرى الطالب نتيجة الاختبار), allow_backtrack, shuffle_questions, shuffle_choices, status {draft|published|closed|archived}, reminder_sent_at, created_by→. الدرجة الكلية مجموع درجات الأسئلة (لا حقل).
 - **Question**: exam→, order, type, text, marks, explanation, config JSON, is_required. **Choice**: question→, order, text, is_correct.
 - **ExamAttempt**: exam→, student_record→, attempt_no, started_at, deadline_at, submitted_at, status {in_progress|submitted|auto_submitted|expired|invalidated}, score, passed, question_order JSON, choice_orders JSON, client_meta JSON, last_saved_at; [u (exam, student_record, attempt_no)؛ ومحاولة جارية واحدة لكل طالب في الاختبار].
 - **StudentAnswer**: attempt→, question→, answer JSON, saved_at, is_correct, marks_awarded, needs_manual, graded_by→, graded_at; [u (attempt, question)].

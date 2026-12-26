@@ -10,8 +10,6 @@ from academic.models import Course, CourseOffering, Term
 from accounts.models import RegistrationRequest, RoleAssignment
 from accounts.rbac import Role
 from content.models import Announcement
-from exams.models import Exam, ExamAttempt, Question, StudentAnswer
-from notifications.models import NotificationRecipient
 
 V = "/api/v1"
 
@@ -174,76 +172,3 @@ def test_a_long_list_of_announcements_asks_no_more_questions(
             created_by=classroom.teacher,
         )
     assert count_queries(user, f"{V}/announcements") == few
-
-
-# ─── An exam's result ─────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def essay(classroom):
-    """An exam with one essay, handed in and waiting for its mark."""
-    now = timezone.now()
-    exam = Exam.objects.create(
-        offering=classroom.offering,
-        title="اختبار مقالي",
-        opens_at=now - timedelta(hours=2),
-        closes_at=now + timedelta(hours=1),
-        duration_minutes=30,
-        status="published",
-        result_visibility="manual",
-        created_by=classroom.teacher,
-    )
-    question = Question.objects.create(exam=exam, type="essay", text="اشرح", marks=5, order=1)
-    attempt = ExamAttempt.objects.create(
-        exam=exam,
-        student_record=classroom.record,
-        started_at=now - timedelta(hours=1),
-        deadline_at=now - timedelta(minutes=30),
-        submitted_at=now - timedelta(minutes=40),
-        status="submitted",
-        question_order=[question.pk],
-        score=0,
-    )
-    StudentAnswer.objects.create(
-        attempt=attempt, question=question, answer="لأنه", needs_manual=True, saved_at=now
-    )
-    return exam, question, attempt
-
-
-@pytest.mark.parametrize("mode", ["manual", "immediate"])
-def test_the_student_hears_of_the_exams_result(
-    api, classroom, essay, mode, django_capture_on_commit_callbacks
-):
-    exam, question, attempt = essay
-    Exam.objects.filter(pk=exam.pk).update(result_visibility=mode)
-    teacher = api(classroom.teacher)
-
-    def titles():
-        return sorted(
-            NotificationRecipient.objects.filter(user=classroom.student).values_list(
-                "notification__title", flat=True
-            )
-        )
-
-    def grade(marks):
-        with django_capture_on_commit_callbacks(execute=True):
-            got(
-                teacher.post(
-                    f"{V}/exam-attempts/{attempt.public_id}/answers/{question.pk}/grade",
-                    {"marks": marks},
-                )
-            )
-
-    def release(value):
-        with django_capture_on_commit_callbacks(execute=True):
-            got(teacher.post(f"{V}/exams/{exam.public_id}/release", {"released": value}))
-
-    grade("3")
-    graded = f"تم تصحيح {exam.title}"
-    # Not told of a result they cannot open yet.
-    assert titles() == ([] if mode == "manual" else [graded])
-    grade("4")  # a changed mark is not graded a second time
-    release(True)
-    release(True)
-    opened = f"نتيجة {exam.title} متاحة"
-    assert titles() == ([opened] if mode == "manual" else [graded])

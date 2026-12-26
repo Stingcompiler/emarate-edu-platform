@@ -111,7 +111,7 @@ const SiteMedia = page(() => import("./routes/site/SiteMedia"), "SiteMedia");
 const SiteStaff = page(() => import("./routes/site/SiteStaff"), "SiteStaff");
 const ExamEditor = page(() => import("./routes/exams/ExamEditor"), "ExamEditor");
 const ExamMonitor = page(() => import("./routes/exams/ExamMonitor"), "ExamMonitor");
-const ExamResult = page(() => import("./routes/exams/ExamResult"), "ExamResult");
+const ExamReceipt = page(() => import("./routes/exams/ExamReceipt"), "ExamReceipt");
 const Exams = page(() => import("./routes/exams/Exams"), "Exams");
 const ExamStats = page(() => import("./routes/exams/ExamStats"), "ExamStats");
 const TakeExam = page(() => import("./routes/exams/TakeExam"), "TakeExam");
@@ -286,8 +286,8 @@ const pages = [
   // Focused exam shell: no sidebar or tabs at any size (docs/06 §9).
   { path: "/exam-attempts/:id", element: signedIn(<TakeExam />, "/exam-attempts/:id") },
   {
-    path: "/exam-attempts/:id/result",
-    element: signedIn(<ExamResult />, "/exam-attempts/:id/result"),
+    path: "/exam-attempts/:id/submitted",
+    element: signedIn(<ExamReceipt />, "/exam-attempts/:id/submitted"),
   },
   { path: "/live", element: signedIn(<LiveList />, "/live") },
   { path: "/live/new", element: signedIn(<LiveNew />, "/live/new") },

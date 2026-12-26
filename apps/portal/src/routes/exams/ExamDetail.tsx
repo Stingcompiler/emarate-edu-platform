@@ -20,11 +20,6 @@ const at = new Intl.DateTimeFormat("ar-u-nu-latn", {
 });
 /** The college's time, and the reader's own beside it when they are elsewhere. */
 const both = (iso: string) => [at.format(new Date(iso)), yourTime(iso)].filter(Boolean).join(" · ");
-const VISIBILITY: Record<string, string> = {
-  immediate: "فور الإرسال",
-  after_close: "بعد الإغلاق",
-  manual: "عند نشرها",
-};
 
 /** Board: StudentExamStart (phone) for students; staff get the exam overview with tools. Desktop: derived. */
 export function ExamDetail() {
@@ -65,7 +60,7 @@ export function ExamDetail() {
     <PortalShell
       title={e?.title ?? "اختبار"}
       subtitle={e ? `${e.course_code} · ${e.course_name}` : undefined}
-      back={{ label: "الاختبارات", to: "/exams" }}
+      back={{ label: "الاختبارات والامتحانات", to: "/exams" }}
     >
       {e && (
         // Desktop: the exam's facts and rules; what to do next beside them.
@@ -80,15 +75,16 @@ export function ExamDetail() {
                       <li>إجاباتك تُحفظ فورًا على جهازك وتُرسل تلقائيًا؛ الانقطاع لا يوقفك.</li>
                       <li>إذا أُغلق التطبيق افتحه وتُستأنف المحاولة من حيث توقفت.</li>
                       <li>عند انتهاء الوقت تُرسل الإجابات المحفوظة تلقائيًا.</li>
+                      <li>لا تظهر الدرجة هنا؛ نتيجتك النهائية في «نتائجي» بعد إعلانها.</li>
                     </ul>
                   </Card>
                   {done.map((a) => (
                     <Link
                       key={a.public_id}
-                      to={`/exam-attempts/${a.public_id}/result`}
+                      to={`/exam-attempts/${a.public_id}/submitted`}
                       className="block text-sm font-semibold text-primary"
                     >
-                      نتيجة المحاولة {a.attempt_no.toLocaleString("ar-u-nu-latn")} ←
+                      تفاصيل تسليم المحاولة {a.attempt_no.toLocaleString("ar-u-nu-latn")} ←
                     </Link>
                   ))}
                   {start.isError && <Notice>{problemMessage(start.error)}</Notice>}
@@ -162,7 +158,6 @@ export function ExamDetail() {
                   `${Number(e.pass_marks ?? 0).toLocaleString("ar-u-nu-latn")} من ${Number(e.total_marks).toLocaleString("ar-u-nu-latn")}`,
                 ],
                 ["الرجوع للسؤال السابق", e.allow_backtrack ? "مسموح" : "غير مسموح"],
-                ["ظهور النتيجة", VISIBILITY[e.result_visibility ?? "immediate"] ?? ""],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 px-4 py-3">
                   <span className="text-text-muted">{k}</span>

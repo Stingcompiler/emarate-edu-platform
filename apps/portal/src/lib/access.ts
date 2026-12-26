@@ -103,7 +103,7 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   "/exams/:id/monitor": either(role("teacher", "ta"), cap("learning.view")),
   "/exams/:id/stats": either(role("teacher", "ta"), cap("learning.view")),
   "/exam-attempts/:id": learning,
-  "/exam-attempts/:id/result": learning,
+  "/exam-attempts/:id/submitted": learning,
   "/live": learning,
   "/live/new": teaching,
   "/announcements": anyone,

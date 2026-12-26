@@ -608,7 +608,6 @@ class Command(BaseCommand):
             closes_at=now + timedelta(days=7),
             duration_minutes=20,
             pass_marks=5,
-            show_answers=True,
             status=Exam.Status.PUBLISHED,
             created_by=users[Role.TEACHER],
         )

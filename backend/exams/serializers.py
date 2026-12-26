@@ -38,9 +38,6 @@ class ExamSerializer(serializers.ModelSerializer):
             "allow_backtrack",
             "shuffle_questions",
             "shuffle_choices",
-            "result_visibility",
-            "show_answers",
-            "results_released",
             "status",
             "total_marks",
             "questions_count",
@@ -48,7 +45,7 @@ class ExamSerializer(serializers.ModelSerializer):
             "students_count",
             "started_count",
         ]
-        read_only_fields = ["public_id", "results_released", "status"]
+        read_only_fields = ["public_id", "status"]
 
     def validate(self, attrs):
         opens = attrs.get("opens_at", getattr(self.instance, "opens_at", None))
@@ -294,10 +291,6 @@ class ReorderSerializer(serializers.Serializer):
     order = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
 
 
-class ReleaseSerializer(serializers.Serializer):
-    released = serializers.BooleanField()
-
-
 class ManualAnswerSerializer(serializers.Serializer):
     attempt = serializers.UUIDField()
     student = serializers.CharField()
@@ -319,24 +312,16 @@ class ExamStatsSerializer(serializers.Serializer):
     pending = ManualAnswerSerializer(many=True)
 
 
-class ExamResultSerializer(serializers.Serializer):
+class ExamReceiptSerializer(serializers.Serializer):
+    """What a student keeps of an attempt: that it was handed in. Never the score, the pass or the
+    answers (owner, 2026-12-26); the final result reaches them through «نتائجي»."""
+
     exam_title = serializers.CharField()
     course_name = serializers.CharField()
-    status = serializers.CharField()
-    score = serializers.DecimalField(max_digits=7, decimal_places=2, allow_null=True)
-    total = serializers.DecimalField(max_digits=7, decimal_places=2)
-    passed = serializers.BooleanField(allow_null=True)
+    status = serializers.ChoiceField(choices=ExamAttempt.Status.choices)
     submitted_at = serializers.DateTimeField(allow_null=True)
     seconds = serializers.IntegerField(allow_null=True)
     attempt_no = serializers.IntegerField()
     max_attempts = serializers.IntegerField()
-    correct = serializers.IntegerField()
-    wrong = serializers.IntegerField()
-    partial = serializers.IntegerField()
-    blank = serializers.IntegerField()
-    pending_review = serializers.IntegerField()
-    review = serializers.ListField(child=serializers.DictField(), allow_null=True)
-    # The teacher shows the correct answers, but someone can still sit the exam: until it
-    # closes, or (null) until the last student given more time has finished.
-    answers_pending = serializers.BooleanField()
-    answers_after = serializers.DateTimeField(allow_null=True)
+    questions = serializers.IntegerField()
+    answered = serializers.IntegerField()

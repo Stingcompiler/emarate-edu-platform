@@ -1045,8 +1045,8 @@ msgid "Grade after the attempt is submitted."
 msgstr "صحّح بعد إرسال المحاولة."
 
 #: exams/views.py:310
-msgid "The result is not visible yet."
-msgstr "النتيجة لم تُعلن بعد."
+msgid "This attempt is not handed in yet."
+msgstr "لم تُسلَّم هذه المحاولة بعد."
 
 #: files/services.py:40
 msgid "Unknown purpose."

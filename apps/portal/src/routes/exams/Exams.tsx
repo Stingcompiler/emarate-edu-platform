@@ -74,13 +74,13 @@ export function Exams() {
   const paged = useLocalPages(ordered);
   return (
     <PortalShell
-      title="الاختبارات"
+      title="الاختبارات والامتحانات"
       titleAction={
         me.data && teaching(me.data) ? (
           <Link to="/exams/new">
             <Button size="sm">
               <Plus size={16} aria-hidden />
-              اختبار
+              إضافة
             </Button>
           </Link>
         ) : undefined
@@ -104,7 +104,10 @@ export function Exams() {
         {!list.length && (
           <Card>
             <WhenEmpty of={exams}>
-              <EmptyState icon={<ClipboardList size={24} aria-hidden />} title="لا اختبارات بعد" />
+              <EmptyState
+                icon={<ClipboardList size={24} aria-hidden />}
+                title="لا اختبارات ولا امتحانات بعد"
+              />
             </WhenEmpty>
           </Card>
         )}

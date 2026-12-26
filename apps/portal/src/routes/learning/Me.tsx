@@ -113,7 +113,11 @@ export function Me() {
               label="كشف النتائج (طباعة / PDF)"
               note={results.data ? `الفصول: ${num(results.data.terms.length)}` : undefined}
             />
-            <Row to="/exams" icon={<ClipboardList size={18} aria-hidden />} label="الاختبارات" />
+            <Row
+              to="/exams"
+              icon={<ClipboardList size={18} aria-hidden />}
+              label="الاختبارات والامتحانات"
+            />
             <Row to="/live" icon={<Radio size={18} aria-hidden />} label="البث المباشر" />
             <Row to="/announcements" icon={<Megaphone size={18} aria-hidden />} label="الإعلانات" />
             <Row

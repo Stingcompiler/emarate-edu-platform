@@ -168,12 +168,12 @@ export function Course() {
               ["محاضرة منشورة", published],
               ["مسودة", lecs.length - published],
               ["واجب", work.length],
-              ["اختبار", exams.data?.length ?? 0],
+              ["اختبار أو امتحان", exams.data?.length ?? 0],
             ] as const)
           : ([
               ["محاضرة", published],
               [`سلّمت من ${work.length.toLocaleString("ar-u-nu-latn")}`, handedIn],
-              ["اختبار", exams.data?.length ?? 0],
+              ["اختبار أو امتحان", exams.data?.length ?? 0],
               [
                 "من أعمال الفصل",
                 possible
@@ -416,7 +416,7 @@ export function Course() {
                   </Card>
                   {(exams.data ?? []).length > 0 && (
                     <>
-                      <SectionLabel>الاختبارات</SectionLabel>
+                      <SectionLabel>الاختبارات والامتحانات</SectionLabel>
                       <Card className="divide-y divide-border-soft">
                         {exams.data!.map((e) => (
                           <Link

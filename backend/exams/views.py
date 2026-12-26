@@ -17,20 +17,18 @@ from students.models import StudentRecord
 
 from . import services
 from .models import Exam, ExamAttempt, Question, StudentAnswer
-from .question_types import REGISTRY
 from .serializers import (
     AnswerInputSerializer,
     AttemptClockSerializer,
     AttemptSerializer,
     AttemptSummarySerializer,
-    ExamResultSerializer,
+    ExamReceiptSerializer,
     ExamSerializer,
     ExamStatsSerializer,
     ExtendSerializer,
     GradeAnswerSerializer,
     QuestionSerializer,
     ReasonSerializer,
-    ReleaseSerializer,
     ReopenSerializer,
     ReorderSerializer,
     SignalSerializer,
@@ -128,16 +126,6 @@ class ExamViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def close(self, request, public_id=None):
         return Response(self.get_serializer(services.close(_meta(request), self.get_object())).data)
-
-    @extend_schema(request=ReleaseSerializer, responses=ExamSerializer)
-    @action(detail=True, methods=["post"])
-    def release(self, request, public_id=None):
-        data = ReleaseSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        exam = services.release_results(
-            _meta(request), self.get_object(), data.validated_data["released"]
-        )
-        return Response(self.get_serializer(exam).data)
 
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"])
@@ -307,75 +295,31 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         services.record_signal(self._own(), data.validated_data["kind"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @extend_schema(responses=ExamResultSerializer)
+    @extend_schema(responses=ExamReceiptSerializer)
     @action(detail=True, methods=["get"])
-    def result(self, request, public_id=None):
+    def receipt(self, request, public_id=None):
+        """The attempt was handed in: when, and how much of it was answered. No score."""
         attempt = self._own()
-        if not services.result_visible(attempt):
-            raise NotFound(gettext("The result is not visible yet."))
+        if attempt.status == ExamAttempt.Status.IN_PROGRESS:
+            raise NotFound(gettext("This attempt is not handed in yet."))
         exam = attempt.exam
-        answers = {a.question_id: a for a in attempt.answers.all()}
-        questions = {q.pk: q for q in exam.questions.prefetch_related("choices")}
-        rows = [answers.get(qid) for qid in attempt.question_order]
-
-        def earned(r):
-            return bool(r.marks_awarded) and r.marks_awarded > 0
-
-        def wrong(r):
-            return r.is_correct is False and not earned(r)
-
-        review = None
-        answers_open = exam.show_answers and services.is_over(exam)
-        if answers_open:
-            review = []
-            for position, qid in enumerate(attempt.question_order, start=1):
-                q, a = questions.get(qid), answers.get(qid)
-                if q is None:
-                    continue
-                review.append(
-                    {
-                        "order": position,
-                        "text": q.text,
-                        "type": q.type,
-                        "choices": {str(c.pk): c.text for c in q.choices.all()},
-                        "your_answer": a.answer if a else None,
-                        "correct_answer": REGISTRY[q.type].correct_answer(q),
-                        "is_correct": a.is_correct if a else False,
-                        "partial": bool(a and a.is_correct is False and earned(a)),
-                        "marks_awarded": str(a.marks_awarded)
-                        if a and a.marks_awarded is not None
-                        else None,
-                        "explanation": q.explanation,
-                    }
-                )
         seconds = (
             int((attempt.submitted_at - attempt.started_at).total_seconds())
             if attempt.submitted_at
             else None
         )
         return Response(
-            ExamResultSerializer(
+            ExamReceiptSerializer(
                 {
                     "exam_title": exam.title,
                     "course_name": exam.offering.course.name_ar,
                     "status": attempt.status,
-                    "score": attempt.score,
-                    "total": exam.total_marks,
-                    "passed": attempt.passed,
                     "submitted_at": attempt.submitted_at,
                     "seconds": seconds,
                     "attempt_no": attempt.attempt_no,
                     "max_attempts": exam.max_attempts,
-                    "correct": sum(1 for r in rows if r and r.is_correct),
-                    "wrong": sum(1 for r in rows if r and r.answer is not None and wrong(r)),
-                    # Some of the marks, not all (a graded essay, a multiple choice half right):
-                    # not «خطأ» (exam test 2026-11-01).
-                    "partial": sum(1 for r in rows if r and r.is_correct is False and earned(r)),
-                    "blank": sum(1 for r in rows if r is None or r.answer is None),
-                    "pending_review": sum(1 for r in rows if r and r.needs_manual),
-                    "review": review,
-                    "answers_pending": exam.show_answers and not answers_open,
-                    "answers_after": exam.closes_at if services.still_open(exam) else None,
+                    "questions": len(attempt.question_order),
+                    "answered": sum(1 for a in attempt.answers.all() if a.answer is not None),
                 }
             ).data
         )

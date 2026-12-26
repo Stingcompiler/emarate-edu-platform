@@ -133,15 +133,14 @@ def test_upholding_a_report_disables_only_what_the_decider_may(
     "change",
     [
         {"closes_at": "2020-01-02T00:00:00Z", "opens_at": "2020-01-01T00:00:00Z"},
-        {"result_visibility": "immediate"},
-        {"show_answers": True},
+        {"shuffle_questions": True},
         {"duration_minutes": 1},
         {"max_attempts": 5},
         {"pass_marks": "0"},
     ],
 )
 def test_a_ta_does_not_change_a_published_exam(api, classroom, change):
-    exam = make_exam(classroom, result_visibility="manual", pass_marks=9)
+    exam = make_exam(classroom, pass_marks=9)
     url = f"/api/v1/exams/{exam.public_id}"
     assert api(classroom.ta).patch(url, change, format="json").status_code == 403
     assert api(classroom.teacher).patch(url, change, format="json").status_code == 200
