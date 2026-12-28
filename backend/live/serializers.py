@@ -28,6 +28,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
     )
     program_name = serializers.CharField(source="program.name_ar", read_only=True, default=None)
     can_join = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
     opens_at = serializers.SerializerMethodField()
     open_url = serializers.SerializerMethodField()
 
@@ -51,6 +52,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
             "status",
             "recording_url",
             "can_join",
+            "can_edit",
             "opens_at",
             "open_url",
         ]
@@ -59,6 +61,11 @@ class LiveSessionSerializer(serializers.ModelSerializer):
     def get_can_join(self, obj) -> bool:
         """Whether the link is theirs to open (an observer sees the session without it)."""
         return self._standing(obj) is not None
+
+    def get_can_edit(self, obj) -> bool:
+        """Whether they may change or cancel it: who schedules sessions there, until it is
+        cancelled."""
+        return obj.status != obj.Status.CANCELLED and self._standing(obj) == "host"
 
     def get_opens_at(self, obj) -> datetime:
         """From when a student may open the link."""

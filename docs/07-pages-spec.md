@@ -275,6 +275,7 @@ Drawer بالقائمة الكاملة + تبويبات: الرئيسية / ال
 | `/exam-attempts/:id/submitted` | sys، ss، aa، dm، ds، t، ta، st |
 | `/live` | sys، ss، aa، dm، ds، t، ta، st |
 | `/live/new` | sys، ss، dm، ds، t، ta |
+| `/live/{id}/edit` | sys، ss، dm، ds، t، ta |
 | `/announcements` | الكل |
 | `/announcements/new` | sys، ss، hreg، aa، dm، ds، t، ta، sm |
 | `/inquiries` | sys، ss، hreg، reg، sm |

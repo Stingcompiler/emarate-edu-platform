@@ -106,6 +106,7 @@ export const ROUTE_ACCESS: Record<string, Allow> = {
   "/exam-attempts/:id/submitted": learning,
   "/live": learning,
   "/live/new": teaching,
+  "/live/:id/edit": teaching,
   "/announcements": anyone,
   "/announcements/new": announcers,
   "/inquiries": role(

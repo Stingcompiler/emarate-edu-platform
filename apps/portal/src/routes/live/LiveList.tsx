@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Radio } from "lucide-react";
 import { Link } from "react-router";
 
@@ -6,16 +7,20 @@ import {
   Button,
   Card,
   EmptyState,
+  Notice,
   SectionLabel,
   SideFigures,
   SideNote,
   StatusBadge,
   WithSide,
+  problemMessage,
 } from "../../components/ui";
 import { PROVIDER, type Session, isLive, joinLabel, useLiveSessions } from "../../lib/live";
 import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
+import { useConfirm } from "../../components/Confirm";
+import { api } from "../../lib/api";
 import { WhenEmpty } from "../../components/WhenEmpty";
 import { ZONE, dayOf, yourTime } from "../../lib/time";
 
@@ -32,6 +37,47 @@ export function LiveList() {
   const sessions = useLiveSessions();
   const { now } = sessions;
   const rows = (sessions.data ?? []).filter((s) => new Date(s.ends_at).getTime() > now - 3_600_000);
+  const client = useQueryClient();
+  const confirm = useConfirm();
+  const cancel = useMutation({
+    mutationFn: async (s: Session) => {
+      const { data, error } = await api.POST("/api/v1/live-sessions/{public_id}/cancel", {
+        params: { path: { public_id: s.public_id } },
+      });
+      if (!data) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["live"] }),
+  });
+  const askCancel = async (s: Session) => {
+    const sure = await confirm({
+      title: `إلغاء جلسة «${s.title}»؟`,
+      body: "يصل الطلاب إشعار بالإلغاء ويُغلق الرابط. لا يمكن التراجع، ولموعد آخر استخدم «تعديل».",
+      confirm: "إلغاء الجلسة",
+      cancel: "رجوع",
+    });
+    if (sure) cancel.mutate(s);
+  };
+  const actions = (s: Session) =>
+    s.can_edit && Date.parse(s.ends_at) > now ? (
+      <span className="mt-1 flex gap-5 text-sm font-semibold">
+        <Link
+          to={`/live/${s.public_id}/edit`}
+          aria-label={`تعديل جلسة ${s.title}`}
+          className="tap-44 text-primary"
+        >
+          تعديل
+        </Link>
+        <button
+          type="button"
+          aria-label={`إلغاء جلسة ${s.title}`}
+          className="tap-44 text-danger-strong disabled:opacity-60"
+          disabled={cancel.isPending}
+          onClick={() => void askCancel(s)}
+        >
+          إلغاء
+        </button>
+      </span>
+    ) : null;
   const live = rows.filter((s) => isLive(s, now));
   const upcoming = rows.filter((s) => !live.includes(s));
   const groups = new Map<string, Session[]>();
@@ -66,7 +112,11 @@ export function LiveList() {
             <SideFigures
               rows={[
                 ["جارٍ الآن", live.length],
-                ["قادمة", rows.length - live.length],
+                [
+                  "قادمة",
+                  rows.filter((s) => s.status !== "cancelled" && Date.parse(s.starts_at) > now)
+                    .length,
+                ],
               ]}
             />
             <SideNote title="الانضمام">
@@ -76,6 +126,11 @@ export function LiveList() {
           </>
         }
       >
+        {cancel.isError && (
+          <div className="mb-4">
+            <Notice>{problemMessage(cancel.error)}</Notice>
+          </div>
+        )}
         {!rows.length && (
           <Card>
             <WhenEmpty of={sessions}>
@@ -106,6 +161,7 @@ export function LiveList() {
                 {joinLabel(s)}
               </a>
             )}
+            {actions(s)}
           </Card>
         ))}
         {[...groups.entries()].map(([g, list]) => (
@@ -136,6 +192,7 @@ export function LiveList() {
                       {PROVIDER[s.provider]} · {s.host_name}
                       {s.program_name ? ` · ${s.program_name} — المستوى ${s.level}` : ""}
                     </span>
+                    {actions(s)}
                   </span>
                   {s.status === "cancelled" ? (
                     <StatusBadge status="rejected" label="ملغاة" />

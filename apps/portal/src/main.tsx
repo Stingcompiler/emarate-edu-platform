@@ -100,7 +100,8 @@ const Announcements = page(() => import("./routes/announcements/Announcements"),
 const ExamDetail = page(() => import("./routes/exams/ExamDetail"), "ExamDetail");
 const Inquiries = page(() => import("./routes/inquiries/Inquiries"), "Inquiries");
 const LiveList = page(() => import("./routes/live/LiveList"), "LiveList");
-const LiveNew = page(() => import("./routes/live/LiveNew"), "LiveNew");
+const LiveNew = page(() => import("./routes/live/LiveForm"), "LiveNew");
+const LiveEdit = page(() => import("./routes/live/LiveForm"), "LiveEdit");
 const EventEditor = page(() => import("./routes/site/Events"), "EventEditor");
 const Events = page(() => import("./routes/site/Events"), "Events");
 const NewsEditor = page(() => import("./routes/site/NewsEditor"), "NewsEditor");
@@ -291,6 +292,7 @@ const pages = [
   },
   { path: "/live", element: signedIn(<LiveList />, "/live") },
   { path: "/live/new", element: signedIn(<LiveNew />, "/live/new") },
+  { path: "/live/:id/edit", element: signedIn(<LiveEdit />, "/live/:id/edit") },
   { path: "/announcements", element: signedIn(<Announcements />, "/announcements") },
   { path: "/announcements/new", element: signedIn(<AnnouncementNew />, "/announcements/new") },
   { path: "/inquiries", element: signedIn(<Inquiries />, "/inquiries") },

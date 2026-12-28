@@ -93,6 +93,75 @@ test("joining a session opens the meeting itself", async ({ page, browser }, inf
   }
 });
 
+/** A wrong link or time stayed wrong: no page changed or cancelled a session (owner, 2026-12-28). */
+test("the teacher puts a session right, then cancels it", async ({ page }, info) => {
+  const shot = async (name: string) => {
+    if (!process.env.E2E_SHOTS) return;
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: `${process.env.E2E_SHOTS}/${info.project.name}-edit-${name}.png`,
+    });
+  };
+  const title = `جلسة تُصحَّح ${info.project.name}`;
+  const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  await signIn(page, "teacher@demo.ecst.test");
+  const mine = (await call(page, "GET", "/api/v1/me/courses")).json;
+  const made = await call(page, "POST", "/api/v1/live-sessions", {
+    scope: "offering",
+    offering: mine.find((c: { code: string }) => c.code === "IT101").offering_id,
+    title,
+    provider: "zoom",
+    join_url: "https://zoom.us/j/999",
+    starts_at: at(24 * 60),
+    ends_at: at(24 * 60 + 30),
+  });
+  expect(made.status).toBe(201);
+  const path = `/api/v1/live-sessions/${made.json.public_id}`;
+
+  await page.goto("/live");
+  await expect(page.getByRole("link", { name: `تعديل جلسة ${title}` })).toBeVisible();
+  expect(await offscreen(page)).toEqual([]);
+  await shot("1-list");
+  await page.getByRole("link", { name: `تعديل جلسة ${title}` }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("تعديل الجلسة");
+  const link = page.getByLabel("رابط الاجتماع");
+  await expect(link).toHaveValue("https://zoom.us/j/999");
+  await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue(title);
+  await link.fill("https://meet.google.com/abc-defg-hij");
+  expect(await offscreen(page)).toEqual([]);
+  await shot("2-form");
+  await page.getByRole("button", { name: "حفظ التعديل" }).click();
+  await expect(page).toHaveURL(/\/live$/);
+  await expect(
+    page.locator('a[href="https://meet.google.com/abc-defg-hij"]').first(),
+  ).toBeVisible();
+  const saved = (await call(page, "GET", path)).json;
+  expect([saved.provider, saved.open_url]).toEqual([
+    "meet",
+    "https://meet.google.com/abc-defg-hij",
+  ]);
+  // The time was not touched: it stays what it was, to the minute.
+  expect(saved.starts_at.slice(0, 16)).toBe(made.json.starts_at.slice(0, 16));
+
+  // Running and about to end, so that it leaves the demo's lists by itself.
+  await call(page, "PATCH", path, { starts_at: at(-30), ends_at: at(2) });
+  await page.reload();
+  const cancel = page.getByRole("button", { name: `إلغاء جلسة ${title}` });
+  await cancel.click();
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(dialog).toContainText("لا يمكن التراجع");
+  await shot("3-confirm");
+  await dialog.getByRole("button", { name: "رجوع" }).click();
+  expect((await call(page, "GET", path)).json.status).toBe("scheduled");
+  await cancel.click();
+  await dialog.getByRole("button", { name: "إلغاء الجلسة" }).click();
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByText("ملغاة").first()).toBeVisible();
+  await shot("4-cancelled");
+  await page.goto(`/live/${made.json.public_id}/edit`);
+  await expect(page.getByRole("main")).toContainText("أُلغيت هذه الجلسة");
+});
+
 test("«موادي» narrows by programme and semester", async ({ page }, info) => {
   await signIn(page, "teacher@demo.ecst.test");
   await page.goto("/courses");
