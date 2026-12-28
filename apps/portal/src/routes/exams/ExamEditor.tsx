@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { CoursePick } from "../../components/CoursePick";
 import { PortalShell } from "../../components/PortalShell";
 import {
   Button,
@@ -23,7 +24,6 @@ import { type QType, TYPE_LABEL } from "../../lib/exam";
 import { count, N } from "../../lib/format";
 import { useCourse } from "../../lib/learning";
 import { useConfirm } from "../../components/Confirm";
-import { Select } from "../../components/Select";
 import { ZONE_LABEL, fromWall, toWall } from "../../lib/time";
 
 type Question = Omit<Schemas["Question"], "choices"> & {
@@ -40,13 +40,6 @@ export function ExamEditor() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const creating = !id;
-  const courses = useQuery({
-    // Courses taught plus, for a department manager/supervisor, the department's courses.
-    queryKey: ["me", "courses", "managed"],
-    queryFn: async () =>
-      ok(await api.GET("/api/v1/me/courses", { params: { query: { managed: true } } })) ?? [],
-    enabled: creating,
-  });
   const exam = useQuery({
     queryKey: ["exams", id],
     enabled: !creating,
@@ -173,23 +166,15 @@ export function ExamEditor() {
             <SectionLabel>الإعدادات</SectionLabel>
             <Card>
               {creating && (
-                <label className="block border-b border-border-soft px-4 py-2.5">
-                  <span className="block text-xs text-text-muted">المادة</span>
-                  <Select
-                    className="mt-1 block min-h-10 w-full bg-transparent text-base text-text"
-                    value={form.offering}
-                    onChange={(ev) => set({ offering: ev.target.value })}
-                  >
-                    <option value="">اختر…</option>
-                    {(courses.data ?? [])
-                      .filter((c) => c.my_role !== "student")
-                      .map((c) => (
-                        <option key={c.offering_id} value={c.offering_id}>
-                          {c.code} — {c.name_ar}
-                        </option>
-                      ))}
-                  </Select>
-                </label>
+                <div className="border-b border-border-soft px-4 py-3">
+                  <CoursePick
+                    value={Number(form.offering) || undefined}
+                    onChange={(next) => {
+                      set({ offering: next ? String(next) : "" });
+                      unsaved.changed();
+                    }}
+                  />
+                </div>
               )}
               <Field
                 label="اسم الاختبار أو الامتحان"

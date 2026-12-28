@@ -228,19 +228,15 @@ export function LectureEditor() {
             <SectionLabel>الأساسيات</SectionLabel>
             <Card className="space-y-3 p-4">
               {!id && (
-                <div className="text-sm font-semibold">
-                  المادة
-                  <CoursePick
-                    value={offering}
-                    onChange={(next) => {
-                      setPicked(next);
-                      unsaved.changed();
-                    }}
-                    // Saved as a draft already: a lecture does not move to another course.
-                    disabled={started || save.isPending}
-                    className="mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 font-normal"
-                  />
-                </div>
+                <CoursePick
+                  value={offering}
+                  onChange={(next) => {
+                    setPicked(next);
+                    unsaved.changed();
+                  }}
+                  // Saved as a draft already: a lecture does not move to another course.
+                  disabled={started || save.isPending}
+                />
               )}
               <label className="block text-sm font-semibold">
                 العنوان
