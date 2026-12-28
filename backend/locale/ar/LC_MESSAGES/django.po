@@ -1318,6 +1318,9 @@ msgid "You cannot schedule sessions for this course or cohort."
 msgstr "لا يمكنك جدولة جلسات لهذه المادة أو الدفعة."
 
 #: live/services.py:64
+msgid "This opens the site, not a meeting. Paste its link."
+msgstr "هذا عنوان الموقع لا رابط اجتماع. الصق رابط الاجتماع نفسه."
+
 msgid "Use the https:// meeting link."
 msgstr "استخدم رابط الاجتماع https://."
 

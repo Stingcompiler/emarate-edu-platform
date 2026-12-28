@@ -1,21 +1,27 @@
-import { Link } from "react-router";
+import { type Session, joinLabel, meetingNow } from "../lib/live";
+import { Go } from "./Go";
 
 /**
  * «بث مباشر الآن» — one look everywhere (board: navy with a red dot; review 2026-09-29).
  * The dot pulses gently; reduced motion stills it (motion.css).
  */
 export function LiveBanner({
+  session,
+  now,
   title,
   meta,
-  to = "/live",
 }: {
+  session: Session;
+  now: number;
   title: string;
   meta?: string;
-  to?: string;
 }) {
+  // Straight to the meeting; who only follows the course sees the session on its page.
+  const meeting = meetingNow(session, now);
   return (
-    <Link
-      to={to}
+    <Go
+      to="/live"
+      href={meeting}
       className="flex items-center gap-3 rounded-lg bg-header p-4 text-white shadow-sm hover:opacity-95"
     >
       <span className="relative grid size-3 shrink-0 place-items-center" aria-hidden>
@@ -25,12 +31,12 @@ export function LiveBanner({
       </span>
       <span className="min-w-0 flex-1">
         <b className="block text-xs text-navy-100">بث مباشر الآن</b>
-        <span className="block truncate font-semibold">{title}</span>
+        <span className="line-clamp-2 font-semibold">{title}</span>
         {meta && <span className="block truncate text-xs text-navy-100">{meta}</span>}
       </span>
-      <span className="inline-flex min-h-11 items-center rounded-md bg-white px-4 text-sm font-bold text-navy-700">
-        انضمام
+      <span className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-white px-4 text-sm font-bold text-navy-700">
+        {meeting ? joinLabel(session) : "صفحة البث"}
       </span>
-    </Link>
+    </Go>
   );
 }

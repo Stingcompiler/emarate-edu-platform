@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.db import transaction
 from django.db.models import Q
@@ -59,8 +60,8 @@ def save(
     target = session or data
     if not can_manage(meta.actor, target if session else data):
         raise PermissionDenied(gettext("You cannot schedule sessions for this course or cohort."))
-    if join_url is not None and not join_url.startswith("https://"):
-        raise ValidationError({"join_url": [gettext("Use the https:// meeting link.")]})
+    if join_url is not None and (provider := check_link(join_url)):
+        data["provider"] = provider
     with transaction.atomic():
         if session is None:
             if not join_url:
@@ -135,6 +136,37 @@ def cancel(meta: RequestMeta, session: LiveSession) -> LiveSession:
     return session
 
 
+# Where each provider's meetings live: a link says what it is better than the form's choice.
+_PROVIDER_HOSTS = {
+    LiveSession.Provider.ZOOM: ("zoom.us", "zoom.com"),
+    LiveSession.Provider.MEET: ("meet.google.com",),
+    LiveSession.Provider.TEAMS: ("teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"),
+}
+# The provider's own pages, which open no one's meeting («/new» makes another for each student).
+_NO_MEETING = {"", "/", "/new", "/landing", "/home", "/join", "/v2", "/v2/"}
+
+
+def check_link(url: str) -> str | None:
+    """The provider a meeting link belongs to, or None for another platform."""
+    if not url.startswith("https://"):
+        raise ValidationError({"join_url": [gettext("Use the https:// meeting link.")]})
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    for provider, hosts in _PROVIDER_HOSTS.items():
+        if any(host == known or host.endswith(f".{known}") for known in hosts):
+            if parts.path in _NO_MEETING and not parts.query and not parts.fragment:
+                raise ValidationError(
+                    {"join_url": [gettext("This opens the site, not a meeting. Paste its link.")]}
+                )
+            return provider
+    return None
+
+
+def link_is_open(session: LiveSession) -> bool:
+    """Whether a student may open the link now: from a little before the start to the end."""
+    return session.starts_at - JOIN_EARLY <= timezone.now() <= session.ends_at
+
+
 def _hosting(user, session: LiveSession) -> bool:
     return (
         can_manage(user, session)
@@ -155,13 +187,12 @@ def join_link(user, session: LiveSession) -> str:
         raise NotFound()
     if session.status == LiveSession.Status.CANCELLED:
         raise ValidationError({"detail": [gettext("This session was cancelled.")]})
-    now = timezone.now()
     staff = _hosting(user, session)
     if not staff and not may_join(user, session):
         # Seeing the schedule (academic affairs reads every course) is not joining the class
         # (docs/03 §7 «جلسات بث»: aa 👁 without joining; review 2026-10-25 decisions, item 4).
         raise PermissionDenied(gettext("You can see this session but not join it."))
-    if not staff and not (session.starts_at - JOIN_EARLY <= now <= session.ends_at):
+    if not staff and not link_is_open(session):
         raise ValidationError(
             {"detail": [gettext("The link opens 15 minutes before the start.")]}, code="not_yet"
         )
