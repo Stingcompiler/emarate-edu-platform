@@ -86,7 +86,10 @@ def save(
                 action_url="/live",
             )
             return session
+        if session.status == LiveSession.Status.CANCELLED:
+            raise ValidationError({"detail": [gettext("This session was cancelled.")]})
         before = session.starts_at
+        relinked = bool(join_url) and join_url != session.join_url
         for field, value in data.items():
             setattr(session, field, value)
         if join_url:
@@ -96,16 +99,21 @@ def save(
             renew_reminder(session, session.starts_at, REMIND_BEFORE)
         session.save()
         record(meta, "live.update", session, department_id=session.department_id)
-        if (
-            rescheduled
-            and session.status != LiveSession.Status.CANCELLED
-            and session.starts_at > timezone.now()
-        ):
+        if rescheduled and session.starts_at > timezone.now():
             notify_audience(
                 _audience(session),
                 category=Category.COURSE,
                 title=f"تغيّر موعد جلسة: {session.title}",
                 body=f"الموعد الجديد {_starts(session)}",
+                action_url="/live",
+            )
+        elif relinked and link_is_open(session):
+            # Some have opened the old link already; before that nobody has seen one.
+            notify_audience(
+                _audience(session),
+                category=Category.COURSE,
+                title=f"تغيّر رابط جلسة: {session.title}",
+                body="انضم من الرابط الجديد في صفحة البث.",
                 action_url="/live",
             )
     return session
@@ -124,6 +132,10 @@ def _audience(session: LiveSession) -> dict:
 def cancel(meta: RequestMeta, session: LiveSession) -> LiveSession:
     if not can_manage(meta.actor, session):
         raise PermissionDenied()
+    if session.status == LiveSession.Status.CANCELLED:
+        return session  # tapped twice: the students are told once
+    if session.ends_at <= timezone.now():
+        raise ValidationError({"detail": [gettext("This session is over.")]})
     session.status = LiveSession.Status.CANCELLED
     session.save(update_fields=["status", "updated_at"])
     record(meta, "live.cancel", session, department_id=session.department_id)
@@ -131,6 +143,7 @@ def cancel(meta: RequestMeta, session: LiveSession) -> LiveSession:
         _audience(session),
         category=Category.COURSE,
         title=f"أُلغيت جلسة: {session.title}",
+        body=f"كان موعدها {_starts(session)}",
         action_url="/live",
     )
     return session

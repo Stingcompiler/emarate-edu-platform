@@ -157,3 +157,51 @@ def test_the_link_says_the_provider_and_opens_a_meeting(api, classroom):
         assert made.data["open_url"] == url
     for url in ("https://zoom.us", "https://meet.google.com/", "https://meet.google.com/new"):
         assert make(url).status_code == 400, url
+
+
+def test_a_session_is_corrected_or_cancelled_from_the_portal(
+    api, classroom, make_user, django_capture_on_commit_callbacks
+):
+    """A wrong link or time could not be put right (owner, 2026-12-28)."""
+    teacher, student = api(classroom.teacher), api(classroom.student)
+    created = teacher.post(URL, _body(classroom.offering), format="json")
+    path = f"{URL}/{created.data['public_id']}"
+
+    def titles():
+        rows = student.get("/api/v1/notifications").data["results"]
+        return [r["title"].split(":")[0] for r in rows]
+
+    def patch(client, **body):
+        with django_capture_on_commit_callbacks(execute=True):
+            return client.patch(path, body, format="json")
+
+    affairs = api(make_user(Role.ACADEMIC_AFFAIRS))
+    for client, may in ((teacher, True), (api(classroom.ta), True), (affairs, False)):
+        assert client.get(path).data["can_edit"] is may
+        assert patch(client, title="مراجعة").status_code == (200 if may else 403)
+    assert student.get(path).data["can_edit"] is False
+    assert patch(student, title="x").status_code == 403
+
+    # Before the link opens nobody has seen the wrong one: nothing to tell.
+    before = titles()
+    fixed = patch(teacher, join_url="https://meet.google.com/abc-defg-hij")
+    assert (fixed.data["provider"], fixed.data["open_url"][-12:]) == ("meet", "abc-defg-hij")
+    assert titles() == before
+    # While it is open some may have tried it.
+    now = timezone.now()
+    LiveSession.objects.update(starts_at=now, ends_at=now + timedelta(hours=1))
+    assert patch(teacher, join_url="https://meet.google.com/xyz-defg-hij").status_code == 200
+    assert titles()[0] == "تغيّر رابط جلسة"
+
+    for _ in range(2):  # tapped twice: told once
+        with django_capture_on_commit_callbacks(execute=True):
+            assert teacher.post(f"{path}/cancel").data["status"] == "cancelled"
+    assert titles().count("أُلغيت جلسة") == 1
+    assert teacher.get(path).data["can_edit"] is False
+    assert patch(teacher, title="y").status_code == 400
+
+    # One that is over is not cancelled.
+    LiveSession.objects.update(
+        status="scheduled", starts_at=now - timedelta(hours=2), ends_at=now - timedelta(hours=1)
+    )
+    assert teacher.post(f"{path}/cancel").status_code == 400

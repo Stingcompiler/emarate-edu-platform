@@ -1321,6 +1321,9 @@ msgstr "لا يمكنك جدولة جلسات لهذه المادة أو الد�
 msgid "This opens the site, not a meeting. Paste its link."
 msgstr "هذا عنوان الموقع لا رابط اجتماع. الصق رابط الاجتماع نفسه."
 
+msgid "This session is over."
+msgstr "انتهت هذه الجلسة."
+
 msgid "Use the https:// meeting link."
 msgstr "استخدم رابط الاجتماع https://."
 
