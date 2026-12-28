@@ -169,19 +169,15 @@ export function AssignmentEditor() {
             <SectionLabel>1 · الأساسيات</SectionLabel>
             <Card className="space-y-3 p-4">
               {!id && (
-                <div className="text-sm font-semibold">
-                  المادة
-                  <CoursePick
-                    value={offering}
-                    onChange={(next) => {
-                      setPicked(next);
-                      // A lecture belongs to its course.
-                      set("lecture", "");
-                      unsaved.changed();
-                    }}
-                    className={input}
-                  />
-                </div>
+                <CoursePick
+                  value={offering}
+                  onChange={(next) => {
+                    setPicked(next);
+                    // A lecture belongs to its course.
+                    set("lecture", "");
+                    unsaved.changed();
+                  }}
+                />
               )}
               <label className="block text-sm font-semibold">
                 العنوان

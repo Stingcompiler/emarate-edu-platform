@@ -480,8 +480,8 @@ class MyCoursesView(APIView):
         term = Term.current()
         if term is None:
             return Response([])
-        base = CourseOffering.objects.filter(term=term).select_related("course", "term")
-        base = base.prefetch_related(_INSTRUCTORS).annotate(
+        base = CourseOffering.objects.filter(term=term).select_related("course__program", "term")
+        base = base.prefetch_related(_INSTRUCTORS, "course__tracks").annotate(
             students_count=Count(
                 "enrollments", filter=Q(enrollments__status="active"), distinct=True
             )
@@ -532,8 +532,8 @@ class MyCoursesView(APIView):
             return Response([])
         offering = (
             CourseOffering.objects.filter(pk=pk)
-            .select_related("course", "term")
-            .prefetch_related(_INSTRUCTORS)
+            .select_related("course__program", "term")
+            .prefetch_related(_INSTRUCTORS, "course__tracks")
             .first()
         )
         if offering is None:

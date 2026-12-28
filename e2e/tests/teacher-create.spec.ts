@@ -101,9 +101,14 @@ test("an assignment, a session and an announcement ask where they go", async ({ 
   await expect(page.getByRole("button", { name: "حفظ الجلسة" })).toBeDisabled();
   await shot("5-live");
 
+  // Who only teaches gets the course field at once. programme-staff.spec also makes this teacher
+  // a programme's head, who first chooses between the programme and a course; nothing is chosen.
   await page.goto("/announcements/new");
-  await expect(page.getByRole("radio").first()).toBeVisible();
+  const oneCourse = page.getByRole("radio", { name: "طلاب مادة محددة" });
+  await expect(oneCourse.or(course)).toBeVisible();
   await expect(page.locator('input[type="radio"]:checked')).toHaveCount(0);
+  if (await oneCourse.isVisible()) await oneCourse.check();
+  await expect(course).toContainText("اختر المادة");
   await shot("6-announcement");
 
   // From a course's page the course is the one it came from.
@@ -126,7 +131,46 @@ test("an assignment, a session and an announcement ask where they go", async ({ 
     await expect(course).toContainText("IT101");
   }
   await page.goto(`/announcements/new?offering=${id}`);
-  await expect(page.locator('input[type="radio"]:checked')).toHaveCount(1);
+  await expect(course).toContainText("IT101");
+});
+
+/** Two courses may read alike: the form says whose they are, and narrows by programme and
+ *  semester (owner, 2026-12-28). */
+test("a new item's course says its programme and semester, and filters by them", async ({
+  page,
+}, info) => {
+  const shot = async (name: string) => {
+    if (!process.env.E2E_SHOTS) return;
+    await page.waitForTimeout(400);
+    const path = `${process.env.E2E_SHOTS}/${info.project.name}-pick-${name}.png`;
+    await page.screenshot({ path });
+  };
+  await signIn(page, "dept.manager@demo.ecst.test");
+  const field = (name: string) => page.getByRole("combobox", { name, exact: true });
+  for (const path of [
+    "/lectures/new",
+    "/assignments/new",
+    "/live/new",
+    "/exams/new",
+    "/announcements/new",
+  ]) {
+    await page.goto(path);
+    if (path === "/announcements/new")
+      await page.getByRole("radio", { name: "طلاب مادة محددة" }).check();
+    await expect(field("التخصص")).toBeVisible();
+    await field("المادة").click();
+    const it101 = page.getByRole("option", { name: /^IT101/ });
+    await expect(it101).toContainText("الفصل الأول");
+    if (path === "/lectures/new") await shot("list");
+    await it101.click();
+    await expect(page.getByText(/ · الفصل الأول · .*شعبة/).last()).toBeVisible();
+    expect(await offscreen(page)).toEqual([]);
+    await shot(path.split("/")[1]!);
+    // A semester that is not the chosen course's: the course is asked for again.
+    await field("الفصل الدراسي").click();
+    await page.getByRole("option").last().click();
+    await expect(field("المادة")).toContainText("اختر المادة");
+  }
 });
 
 const PDF = Buffer.from(

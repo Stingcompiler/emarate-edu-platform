@@ -429,6 +429,11 @@ class BulkEnrollResultSerializer(serializers.Serializer):
     already_enrolled = serializers.IntegerField()
 
 
+class CourseTrackSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name_ar = serializers.CharField()
+
+
 class MyCourseSerializer(serializers.Serializer):
     """One course on the student's or teacher's list for the current term."""
 
@@ -440,6 +445,15 @@ class MyCourseSerializer(serializers.Serializer):
     credit_hours = serializers.IntegerField(source="course.credit_hours")
     section = serializers.CharField()
     term = serializers.CharField(source="term.name_ar")
+    # Whose course it is: its programme, its place in the plan, and the tracks that take it (none:
+    # all do). A teacher tells two courses apart by them (owner, 2026-12-28).
+    program_id = serializers.IntegerField(source="course.program_id", allow_null=True)
+    program_name = serializers.CharField(
+        source="course.program.name_ar", allow_null=True, default=None
+    )
+    level = serializers.IntegerField(source="course.default_level")
+    semester = serializers.IntegerField(source="course.default_term_order")
+    tracks = CourseTrackSerializer(source="course.tracks", many=True)
     my_role = serializers.CharField()
     # What a TA may do in this offering (docs/03 §3.9); ignored for other roles.
     ta_can_grade = serializers.BooleanField()

@@ -59,7 +59,13 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
-type OptionProps = { value?: string | number; children?: ReactNode; disabled?: boolean };
+type OptionProps = {
+  value?: string | number;
+  children?: ReactNode;
+  disabled?: boolean;
+  /** A second line under the option in the open list. */
+  "data-hint"?: string;
+};
 type GroupProps = { label?: string; children?: ReactNode };
 
 export function choicesFrom(children: ReactNode, group?: string): Choice[] {
@@ -76,6 +82,7 @@ export function choicesFrom(children: ReactNode, group?: string): Choice[] {
       out.push({
         value: String(element.props.value ?? label),
         label,
+        hint: element.props["data-hint"],
         group,
         disabled: !!element.props.disabled,
       });

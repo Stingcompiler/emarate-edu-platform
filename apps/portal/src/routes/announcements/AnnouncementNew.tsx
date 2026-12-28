@@ -1,7 +1,9 @@
+import type { Schemas } from "@ecst/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { CoursePick, courseStudents, useStaffedCourses } from "../../components/CoursePick";
 import { PortalShell } from "../../components/PortalShell";
 import {
   Button,
@@ -13,7 +15,7 @@ import {
   problemMessage,
   WithSide,
 } from "../../components/ui";
-import { api, ok, everyPage } from "../../lib/api";
+import { api, everyPage } from "../../lib/api";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
 import { hasRole, useMe } from "../../lib/auth";
 import { can } from "../../lib/nav";
@@ -27,18 +29,21 @@ type Option = {
   audience: "public" | "all_internal" | "students" | "staff";
 };
 
+/** The choice «طلاب مادة محددة», among the wider audiences. */
+const COURSE = "course";
+
+/** A TA announces to a course only when the teacher allowed it (docs/03 §3.9); a department
+ *  manager/supervisor to every course of the department. */
+const mayAnnounce = (c: Schemas["MyCourse"]) => c.my_role !== "ta" || !!c.ta_can_notify;
+
 /** Boards: TeacherAnnouncement, SiteManagerAnnouncementNew (phone); desktop derived.
  *  The server re-checks every scope/audience (docs/03 §7 «إعلانات»). */
 export function AnnouncementNew() {
   const unsaved = useUnsavedChanges();
   const me = useMe();
   const navigate = useNavigate();
-  const courses = useQuery({
-    // Courses taught plus, for a department manager/supervisor, the department's courses.
-    queryKey: ["me", "courses", "managed"],
-    queryFn: async () =>
-      ok(await api.GET("/api/v1/me/courses", { params: { query: { managed: true } } })) ?? [],
-  });
+  // Courses taught plus, for a department manager/supervisor, the department's courses.
+  const courses = useStaffedCourses();
   const departments = useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
@@ -132,30 +137,38 @@ export function AnnouncementNew() {
           scope_id: r.department,
           audience: "public",
         });
-    for (const c of courses.data ?? []) {
-      // A TA announces to a course only when the teacher allowed it (docs/03 §3.9); a
-      // department manager/supervisor to every course of the department.
-      if (
-        c.my_role === "teacher" ||
-        c.my_role === "manager" ||
-        (c.my_role === "ta" && c.ta_can_notify)
-      )
-        list.push({
-          key: `o${c.offering_id}`,
-          label: `طلاب ${c.code} — ${c.name_ar}`,
-          scope: "offering",
-          scope_id: c.offering_id,
-          audience: "students",
-        });
-    }
     return list;
-  }, [me.data, departments.data, programs.data, courses.data]);
+  }, [me.data, departments.data, programs.data]);
   // Nobody is chosen for the author, unless they came from a course's page (owner, 2026-12-25).
   const [params] = useSearchParams();
-  const [picked, setPicked] = useState(params.get("offering") ? `o${params.get("offering")}` : "");
+  const [picked, setPicked] = useState(params.get("offering") ? COURSE : "");
+  const [offering, setOffering] = useState(Number(params.get("offering")) || undefined);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const option = options.find((o) => o.key === picked);
+  const announced = (courses.data ?? []).filter(mayAnnounce);
+  const course = announced.find((c) => c.offering_id === offering);
+  // Someone who only teaches has nothing but courses to choose from.
+  const onlyCourses = !options.length && !departments.isLoading && !programs.isLoading;
+  const toCourse = picked === COURSE || onlyCourses;
+  const option: Option | undefined = !toCourse
+    ? options.find((o) => o.key === picked)
+    : course && {
+        key: COURSE,
+        label: `طلاب ${course.code} — ${course.name_ar} · ${courseStudents(course)}`,
+        scope: "offering",
+        scope_id: course.offering_id,
+        audience: "students",
+      };
+  const pickCourse = (
+    <CoursePick
+      value={offering}
+      onChange={(next) => {
+        setOffering(next);
+        unsaved.changed();
+      }}
+      allow={mayAnnounce}
+    />
+  );
   const save = useMutation({
     mutationFn: async (publish: boolean) => {
       const html = body
@@ -208,26 +221,44 @@ export function AnnouncementNew() {
           }
         >
           <SectionLabel>إلى</SectionLabel>
-          {courses.isSuccess && !options.length && (
+          {courses.isSuccess && onlyCourses && !announced.length && (
             <Notice>لا يمكنك نشر إعلانات الآن. اطلب من أستاذ المادة السماح للمعيد بالإعلان.</Notice>
           )}
-          <Card className="divide-y divide-border-soft">
-            {options.map((o) => (
-              <label
-                key={o.key}
-                className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-sm text-text"
-              >
-                <input
-                  type="radio"
-                  name="scope"
-                  className="size-5 accent-[var(--color-primary)]"
-                  checked={(option?.key ?? "") === o.key}
-                  onChange={() => setPicked(o.key)}
-                />
-                {o.label}
-              </label>
-            ))}
-          </Card>
+          {onlyCourses && announced.length > 0 && <Card className="p-4">{pickCourse}</Card>}
+          {!onlyCourses && (
+            <Card className="divide-y divide-border-soft">
+              {options.map((o) => (
+                <label
+                  key={o.key}
+                  className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-sm text-text"
+                >
+                  <input
+                    type="radio"
+                    name="scope"
+                    className="size-5 accent-[var(--color-primary)]"
+                    checked={picked === o.key}
+                    onChange={() => setPicked(o.key)}
+                  />
+                  {o.label}
+                </label>
+              ))}
+              {announced.length > 0 && (
+                <div>
+                  <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-sm text-text">
+                    <input
+                      type="radio"
+                      name="scope"
+                      className="size-5 accent-[var(--color-primary)]"
+                      checked={toCourse}
+                      onChange={() => setPicked(COURSE)}
+                    />
+                    طلاب مادة محددة
+                  </label>
+                  {toCourse && <div className="px-4 pb-4">{pickCourse}</div>}
+                </div>
+              )}
+            </Card>
+          )}
           <SectionLabel>الإعلان</SectionLabel>
           <Card>
             <Field label="العنوان" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -251,7 +282,7 @@ export function AnnouncementNew() {
             <Button
               className="flex-1 lg:flex-none lg:px-8"
               disabled={!option || !title || !body || save.isPending}
-              why={option ? undefined : "اختر من يصله الإعلان"}
+              why={option ? undefined : toCourse ? "اختر المادة" : "اختر من يصله الإعلان"}
               onClick={() => save.mutate(true)}
             >
               نشر الإعلان

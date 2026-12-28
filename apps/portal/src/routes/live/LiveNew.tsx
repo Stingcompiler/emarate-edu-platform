@@ -98,15 +98,13 @@ export function LiveNew() {
           <SectionLabel>الجلسة</SectionLabel>
           <Card>
             <Field label="العنوان" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <div className="px-4 py-2.5">
-              <span className="block text-xs text-text-muted">المادة</span>
+            <div className="px-4 py-3">
               <CoursePick
                 value={offering}
                 onChange={(next) => {
                   setOffering(next);
                   unsaved.changed();
                 }}
-                className="mt-1 block min-h-10 w-full bg-transparent text-base text-text"
               />
             </div>
           </Card>

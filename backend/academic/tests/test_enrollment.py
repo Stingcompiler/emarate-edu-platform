@@ -187,6 +187,40 @@ def test_my_courses(api, make_user, it_offering, ba_offering, cohort):
     assert (row["ta_can_grade"], row["ta_can_notify"]) == (False, True)
 
 
+def test_my_courses_say_whose_they_are(
+    api, make_user, it_offering, it_program, django_assert_num_queries
+):
+    """Two courses are told apart by programme, semester and track (owner, 2026-12-28)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    teacher = make_user(Role.TEACHER)
+    it_offering.instructors.create(user=teacher, role="teacher")
+    course = it_offering.course
+    course.program, course.default_level, course.default_term_order = it_program, 2, 1
+    course.save()
+    track = it_program.tracks.create(name_ar="الشبكات", name_en="Networks")
+    client = api(teacher)
+    client.get("/api/v1/me/courses")  # the first request also reads the site's settings
+    with CaptureQueriesContext(connection) as before:
+        [row] = client.get("/api/v1/me/courses", {"managed": 1}).data
+    queries = len(before)
+    assert (row["program_id"], row["program_name"]) == (it_program.pk, it_program.name_ar)
+    assert (row["level"], row["semester"], row["tracks"]) == (2, 1, [])
+    course.tracks.add(track)
+    [one] = client.get("/api/v1/me/courses", {"offering": it_offering.pk}).data
+    assert [t["name_ar"] for t in one["tracks"]] == ["الشبكات"]
+
+    # More courses cost no more queries.
+    for n in range(3):
+        other = Course.objects.create(program=it_program, code=f"IT9{n}", name_ar=f"مادة {n}")
+        CourseOffering.objects.create(course=other, term=it_offering.term).instructors.create(
+            user=teacher, role="teacher"
+        )
+    with django_assert_num_queries(queries):
+        assert len(client.get("/api/v1/me/courses", {"managed": 1}).data) == 4
+
+
 def test_academic_affairs_removes_assignments_but_never_a_course(
     api, make_user, it_dept, it_offering
 ):
