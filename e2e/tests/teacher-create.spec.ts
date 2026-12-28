@@ -101,7 +101,13 @@ test("an assignment, a session and an announcement ask where they go", async ({ 
   await expect(page.getByRole("button", { name: "حفظ الجلسة" })).toBeDisabled();
   await shot("5-live");
 
+  // Who only teaches gets the course field at once. programme-staff.spec also makes this teacher
+  // a programme's head, who first chooses between the programme and a course; nothing is chosen.
   await page.goto("/announcements/new");
+  const oneCourse = page.getByRole("radio", { name: "طلاب مادة محددة" });
+  await expect(oneCourse.or(course)).toBeVisible();
+  await expect(page.locator('input[type="radio"]:checked')).toHaveCount(0);
+  if (await oneCourse.isVisible()) await oneCourse.check();
   await expect(course).toContainText("اختر المادة");
   await shot("6-announcement");
 
