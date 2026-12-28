@@ -1,3 +1,4 @@
+import { Go } from "./Go";
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -64,7 +65,8 @@ export function NextStepCard({
   meta?: string;
   /** A short state at the end of the eyebrow line («مفتوح», «متاح للتسليم»). */
   tag?: string;
-  action: { label: string; to: string };
+  /** ``href``: a meeting outside the portal, opened instead of ``to``. */
+  action: { label: string; to: string; href?: string };
 }) {
   return (
     <section aria-label={eyebrow} className="rounded-lg bg-primary-500 p-5 text-white shadow-sm">
@@ -78,18 +80,19 @@ export function NextStepCard({
       </p>
       <h2 className="mt-2 text-xl font-bold leading-snug">
         {/* The title opens it too (people tap the words first); one tab stop: the button. */}
-        <Link to={action.to} tabIndex={-1} className="hover:underline">
+        <Go to={action.to} href={action.href} tabIndex={-1} className="hover:underline">
           {title}
-        </Link>
+        </Go>
       </h2>
       {meta && <p className="mt-1 text-sm text-primary-100">{meta}</p>}
       {/* Navy on white in both themes: primary-700 turns light in dark mode (tokens.css). */}
-      <Link
+      <Go
         to={action.to}
+        href={action.href}
         className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-white px-4 text-sm font-semibold text-navy-500 hover:bg-navy-50 lg:inline-flex lg:min-w-48"
       >
         {action.label}
-      </Link>
+      </Go>
     </section>
   );
 }

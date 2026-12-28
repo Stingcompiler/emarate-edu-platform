@@ -1,3 +1,5 @@
+import { Go } from "../../components/Go";
+import { joinLabel, meetingNow, useLiveSessions } from "../../lib/live";
 import { useQuery } from "@tanstack/react-query";
 import { BookPlus, CalendarClock, ClipboardPlus, Megaphone, Radio } from "lucide-react";
 import { Link } from "react-router";
@@ -45,13 +47,7 @@ export function TeacherToday() {
       )
       .entries(),
   ].map(([name, n]) => ({ name, n }));
-  const live = useQuery({
-    queryKey: ["live"],
-    queryFn: async () =>
-      everyPage((page) =>
-        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
-      ),
-  });
+  const live = useLiveSessions();
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
@@ -82,7 +78,8 @@ export function TeacherToday() {
         title: `بث: ${s.course_name || s.title}`,
         meta: s.title,
         to: "/live",
-        action: "صفحة البث",
+        href: meetingNow(s, now),
+        action: meetingNow(s, now) ? joinLabel(s) : "صفحة البث",
         tag: new Date(s.starts_at).getTime() <= now ? "جارٍ" : dueLabel(s.starts_at, now),
       })),
     ...(exams.data ?? [])
@@ -101,6 +98,7 @@ export function TeacherToday() {
         title: e.title,
         meta: `${e.course_name} · يُغلق ${dueLabel(e.closes_at, now).replace(/^بعد /, "خلال ")}`,
         to: `/exams/${e.public_id}/monitor`,
+        href: undefined,
         action: "مراقبة الاختبار",
         tag: new Date(e.opens_at).getTime() <= now ? "جارٍ" : dueLabel(e.opens_at, now),
       })),
@@ -113,6 +111,7 @@ export function TeacherToday() {
         title: `ينتهي موعد ${a.title}`,
         meta: a.course_name,
         to: `/assignments/${a.public_id}`,
+        href: undefined,
         action: "فتح الواجب",
         tag: dueLabel(a.due_at, now),
       })),
@@ -158,7 +157,7 @@ export function TeacherToday() {
             title={agenda[0].title}
             meta={agenda[0].meta}
             tag={agenda[0].tag || undefined}
-            action={{ label: agenda[0].action, to: agenda[0].to }}
+            action={{ label: agenda[0].action, to: agenda[0].to, href: agenda[0].href }}
           />
         </div>
       )}
@@ -166,9 +165,10 @@ export function TeacherToday() {
         <section>
           <Panel title="جدول اليوم" icon={CalendarClock}>
             {agenda.map((i) => (
-              <Link
+              <Go
                 key={i.key}
                 to={i.to}
+                href={i.href}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
               >
                 <span className="w-14 shrink-0 text-center text-xs text-text-muted">
@@ -185,7 +185,7 @@ export function TeacherToday() {
                   <span className="block truncate text-xs text-text-muted">{i.meta}</span>
                 </span>
                 <span className="shrink-0 text-xs font-semibold text-warning-strong">{i.tag}</span>
-              </Link>
+              </Go>
             ))}
             <ListStatus
               hasItems={agenda.length > 0}

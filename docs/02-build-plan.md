@@ -139,7 +139,7 @@ Cohort = (program, level, term) — مشتق، لا جدول (يُستخدم ل�
 - **الرفع:** ملف جاهز فقط (لا إدخال يدوي): `results_officer` لأي قسم؛ `department_manager/supervisor` لمواد قسمه. تحقق → معاينة → اعتماد ونشر في النطاق.
 - **التعديل:** طلب من مسؤول النتائج → موافقة أمين الشؤون العلمية → تطبيق بنسخة + AuditLog + إشعار الطالب.
 ### 4.8b `student_affairs` — Regulation(title, body/file, category, version, effective_from, requires_acknowledgement, status) + RegulationAcknowledgement(student, regulation, at); StudentCase(student, kind academic|exam_misconduct|conduct|welfare, description, attachments private, decision, sanction, effective_from/to, status open|decided|closed, published_to_student) + StudentCaseEvent; ExamMisconductReport(attempt/exam, reported_by teacher, evidence, status) → يتحول إلى StudentCase. القرار قد يغيّر `StudentRecord.status` (suspended) أو يمنع مقررًا.
-### 4.9 `live` — LiveSession(scope: offering|cohort, provider teams|meet|zoom|other, join_url, starts_at, ends_at, host, recording_url nullable). الرابط لا يُعاد إلا لمن له صلاحية؛ إشعار قبل 30 دقيقة (Beat).
+### 4.9 `live` — LiveSession(scope: offering|cohort, provider teams|meet|zoom|other, join_url, starts_at, ends_at, host, recording_url nullable). الرابط لا يُعاد إلا لمن له صلاحية، وفي وقته (`open_url` مع الجلسة من قبل البدء بـ15 دقيقة حتى نهايتها)، وزر «انضمام» رابط حقيقي للاجتماع نفسه في كل مكان (المالك، 2026-12-28)؛ إشعار قبل 30 دقيقة (Beat).
 ### 4.10 `contacts` — هوية الزائر
 - `Contact(email, phone_e164, name, email_verified_at, phone_verified_at)` يُطابَق/يُنشأ عند أي تقديم أو استفسار.
 - `ContactOTP` (بريد / SMS أو WhatsApp) + `VisitorSession` (JWT قصير، نطاق `contact:{id}`, 30 دقيقة).

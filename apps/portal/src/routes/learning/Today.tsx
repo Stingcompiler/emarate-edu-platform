@@ -3,7 +3,9 @@ import { CalendarDays, ListChecks, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { Go } from "../../components/Go";
 import { LiveBanner } from "../../components/LiveBanner";
+import { isLive, joinLabel, meetingNow, useLiveSessions } from "../../lib/live";
 import { PortalShell } from "../../components/PortalShell";
 import { TrackWish } from "../../components/TrackWish";
 import { AckBanner, NextStepCard, Panel } from "../../components/dashboard";
@@ -36,13 +38,7 @@ export function Today() {
   const studied = new Set(
     (courses.data ?? []).filter((c) => c.my_role === "student").map((c) => c.offering_id),
   );
-  const live = useQuery({
-    queryKey: ["live"],
-    queryFn: async () =>
-      everyPage((page) =>
-        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
-      ),
-  });
+  const live = useLiveSessions();
   const exams = useQuery({
     queryKey: ["exams"],
     queryFn: async () =>
@@ -77,9 +73,7 @@ export function Today() {
   const now = Date.now();
   const first = me.data?.full_name_ar?.split(" ")[0] ?? "";
   const sessions = (live.data ?? []).filter((s) => s.status !== "cancelled");
-  const liveNow = sessions.find(
-    (s) => new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() > now,
-  );
+  const liveNow = sessions.find((s) => isLive(s, now));
   const horizon = now + 2 * DAY;
   const agenda = [
     ...sessions
@@ -93,7 +87,8 @@ export function Today() {
         title: `بث: ${s.course_name || s.title}`,
         meta: `${s.title} · ${s.host_name}`,
         to: "/live",
-        action: "صفحة البث",
+        href: meetingNow(s, now),
+        action: meetingNow(s, now) ? joinLabel(s) : "صفحة البث",
         tag: new Date(s.starts_at).getTime() <= now ? "جارٍ" : "",
       })),
     ...(assignments.data ?? [])
@@ -109,6 +104,7 @@ export function Today() {
         title: `تسليم: ${a.title}`,
         meta: `${a.course_name} · ${count(Number(a.max_grade), N.mark)}`,
         to: `/assignments/${a.public_id}`,
+        href: undefined,
         action: "فتح الواجب",
         tag: dueLabel(a.due_at, now),
       })),
@@ -127,6 +123,7 @@ export function Today() {
         title: e.title,
         meta: `${e.course_name} · ${count(e.duration_minutes, N.minute)} · ${count(e.questions_count, N.question)}`,
         to: `/exams/${e.public_id}`,
+        href: undefined,
         action: "فتح الاختبار",
         tag: new Date(e.opens_at).getTime() <= now ? "مفتوح" : dueLabel(e.opens_at, now),
       })),
@@ -235,6 +232,8 @@ export function Today() {
       {liveNow && (
         <div className="mb-4">
           <LiveBanner
+            session={liveNow}
+            now={now}
             title={`${liveNow.course_name} — ${liveNow.title}`}
             meta={`${liveNow.host_name} · بدأ ${when(liveNow.starts_at)}`}
           />
@@ -266,7 +265,7 @@ export function Today() {
               minute: "2-digit",
             })}`}
             tag={next.tag || undefined}
-            action={{ label: next.action, to: next.to }}
+            action={{ label: next.action, to: next.to, href: next.href }}
           />
         </div>
       )}
@@ -278,9 +277,10 @@ export function Today() {
             more={{ label: "كل المهام", to: "/tasks" }}
           >
             {agenda.map((item) => (
-              <Link
+              <Go
                 key={item.key}
                 to={item.to}
+                href={item.href}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-surface-alt"
               >
                 {/* Today's items show their time; anything else its date (an item weeks late
@@ -309,7 +309,7 @@ export function Today() {
                     {item.tag}
                   </span>
                 )}
-              </Link>
+              </Go>
             ))}
             <ListStatus
               hasItems={agenda.length > 0}

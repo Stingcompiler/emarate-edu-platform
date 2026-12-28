@@ -1,5 +1,3 @@
-import type { Schemas } from "@ecst/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus, Radio } from "lucide-react";
 import { Link } from "react-router";
 
@@ -8,64 +6,33 @@ import {
   Button,
   Card,
   EmptyState,
-  Notice,
   SectionLabel,
   SideFigures,
   SideNote,
   StatusBadge,
   WithSide,
-  problemMessage,
 } from "../../components/ui";
-import { api, openAfter, everyPage } from "../../lib/api";
+import { PROVIDER, type Session, isLive, joinLabel, useLiveSessions } from "../../lib/live";
 import { teaching } from "../../lib/access";
 import { useMe } from "../../lib/auth";
 import { DAY_LABELS } from "../../lib/format";
-import { ALL } from "../../components/Pager";
 import { WhenEmpty } from "../../components/WhenEmpty";
 import { ZONE, dayOf, yourTime } from "../../lib/time";
 
-type Session = Schemas["LiveSession"];
 const time = new Intl.DateTimeFormat("ar-u-nu-latn", {
   timeZone: ZONE,
   hour: "numeric",
   minute: "2-digit",
 });
 const day = new Intl.DateTimeFormat("ar-u-nu-latn", { timeZone: ZONE, weekday: "long" });
-const PROVIDER: Record<string, string> = {
-  teams: "Teams",
-  meet: "Meet",
-  zoom: "Zoom",
-  other: "رابط",
-};
 
 /** Boards: StudentLive (phone), DesktopDeptLive (desktop). Links open in the provider's app. */
 export function LiveList() {
   const me = useMe();
-  const sessions = useQuery({
-    queryKey: ["live"],
-    queryFn: async () =>
-      everyPage((page) =>
-        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page } } }),
-      ),
-  });
-  const join = useMutation({
-    mutationFn: (id: string) =>
-      openAfter(async () => {
-        const { data, error } = await api.GET("/api/v1/live-sessions/{public_id}/join", {
-          params: { path: { public_id: id } },
-        });
-        if (!data) throw error;
-        return data.url;
-      }),
-  });
-  const now = Date.now();
+  const sessions = useLiveSessions();
+  const { now } = sessions;
   const rows = (sessions.data ?? []).filter((s) => new Date(s.ends_at).getTime() > now - 3_600_000);
-  const live = rows.filter(
-    (s) =>
-      s.status !== "cancelled" &&
-      new Date(s.starts_at).getTime() <= now &&
-      new Date(s.ends_at).getTime() > now,
-  );
+  const live = rows.filter((s) => isLive(s, now));
   const upcoming = rows.filter((s) => !live.includes(s));
   const groups = new Map<string, Session[]>();
   for (const s of upcoming) {
@@ -104,12 +71,11 @@ export function LiveList() {
             />
             <SideNote title="الانضمام">
               يُفتح الرابط في تطبيق المزوّد (Teams أو Zoom أو Meet). لا يظهر الرابط إلا للمسجلين في
-              المادة أو البرنامج، ويُسجَّل انضمامك.
+              المادة أو البرنامج، ويُفتح لهم قبل البدء بربع ساعة.
             </SideNote>
           </>
         }
       >
-        {join.isError && <Notice>{problemMessage(join.error)}</Notice>}
         {!rows.length && (
           <Card>
             <WhenEmpty of={sessions}>
@@ -130,13 +96,15 @@ export function LiveList() {
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {s.can_join && (
-              <Button
-                className="mt-3 w-full bg-accent hover:bg-accent-hover sm:w-auto"
-                onClick={() => join.mutate(s.public_id)}
+            {s.open_url && (
+              <a
+                href={s.open_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-accent px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-accent-hover sm:w-auto"
               >
-                انضمام
-              </Button>
+                {joinLabel(s)}
+              </a>
             )}
           </Card>
         ))}
@@ -171,11 +139,21 @@ export function LiveList() {
                   </span>
                   {s.status === "cancelled" ? (
                     <StatusBadge status="rejected" label="ملغاة" />
-                  ) : !s.can_join ? null : (
-                    <Button size="sm" variant="secondary" onClick={() => join.mutate(s.public_id)}>
-                      الرابط
-                    </Button>
-                  )}
+                  ) : s.open_url ? (
+                    <a
+                      href={s.open_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-alt lg:min-h-9 lg:px-3"
+                    >
+                      {Date.parse(s.opens_at) <= now ? "انضمام" : "الرابط"}
+                    </a>
+                  ) : s.can_join && Date.parse(s.opens_at) > now ? (
+                    <span className="shrink-0 text-center text-xs text-text-muted">
+                      يُفتح الرابط
+                      <span className="block">{time.format(new Date(s.opens_at))}</span>
+                    </span>
+                  ) : null}
                 </div>
               ))}
             </Card>

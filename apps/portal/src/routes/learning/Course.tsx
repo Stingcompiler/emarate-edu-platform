@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { LiveBanner } from "../../components/LiveBanner";
+import { isLive, useLiveSessions } from "../../lib/live";
 import { PortalShell } from "../../components/PortalShell";
 import {
   Button,
@@ -117,13 +118,7 @@ export function Course() {
         api.GET("/api/v1/exams", { params: { query: { ...ALL, page, offering } } }),
       ),
   });
-  const live = useQuery({
-    queryKey: ["live", offering],
-    queryFn: async () =>
-      everyPage((page) =>
-        api.GET("/api/v1/live-sessions", { params: { query: { ...ALL, page, offering } } }),
-      ),
-  });
+  const live = useLiveSessions(offering);
   const news = useQuery({
     queryKey: ["announcements", "offering", offering],
     // This course's announcements, filtered by the server (review 2026-09-29, P3).
@@ -140,12 +135,7 @@ export function Course() {
   const lecs = (lectures.data ?? []).slice().sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
   const work = (assignments.data ?? []).slice().sort((a, b) => a.due_at.localeCompare(b.due_at));
   const now = Date.now();
-  const liveNow = (live.data ?? []).find(
-    (s) =>
-      s.status !== "cancelled" &&
-      new Date(s.starts_at).getTime() <= now &&
-      new Date(s.ends_at).getTime() > now,
-  );
+  const liveNow = (live.data ?? []).find((s) => isLive(s, now));
   const graded = work.filter((a) => a.mine?.graded);
   const earned = graded.reduce((n, a) => n + Number(a.mine?.score ?? 0), 0);
   const possible = graded.reduce((n, a) => n + Number(a.max_grade ?? 0), 0);
@@ -292,7 +282,7 @@ export function Course() {
 
           {liveNow && (
             <div className="mt-4">
-              <LiveBanner title={liveNow.title} />
+              <LiveBanner session={liveNow} now={now} title={liveNow.title} />
             </div>
           )}
 

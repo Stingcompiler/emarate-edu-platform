@@ -17,6 +17,7 @@ import { DateField } from "../../components/DateField";
 import { api } from "../../lib/api";
 import { CoursePick } from "../../components/CoursePick";
 import { useUnsavedChanges } from "../../lib/useUnsavedChanges";
+import { readMeeting } from "../../lib/live";
 import { ZONE_LABEL, dayOf, fromWall } from "../../lib/time";
 
 /** Board: TeacherLiveNew (phone); desktop derived. The link is visible only to those in scope. */
@@ -30,6 +31,7 @@ export function LiveNew() {
   const [date, setDate] = useState(() => dayOf(Date.now() + 86_400_000));
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("11:00");
+  const link = readMeeting(url);
   const unsaved = useUnsavedChanges();
   const save = useMutation({
     mutationFn: async () => {
@@ -39,8 +41,8 @@ export function LiveNew() {
           scope: "offering",
           offering,
           title,
-          provider,
-          join_url: url,
+          provider: link.provider ?? provider,
+          join_url: link.url,
           starts_at: at(start),
           ends_at: at(end),
         } as never,
@@ -56,9 +58,11 @@ export function LiveNew() {
     ? "اختر المادة"
     : !title || !url
       ? "العنوان والرابط مطلوبان"
-      : !date || !start || !end
-        ? "أكمل تاريخ الجلسة ووقتها"
-        : undefined;
+      : link.problem
+        ? link.problem
+        : !date || !start || !end
+          ? "أكمل تاريخ الجلسة ووقتها"
+          : undefined;
   return (
     <PortalShell
       title="جلسة بث جديدة"
@@ -111,18 +115,28 @@ export function LiveNew() {
           <SectionLabel>المزوّد</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {(["teams", "meet", "zoom", "other"] as const).map((p) => (
-              <Chip key={p} active={provider === p} onClick={() => setProvider(p)}>
+              <Chip
+                key={p}
+                active={(link.provider ?? provider) === p}
+                onClick={() => setProvider(p)}
+              >
                 {{ teams: "Teams", meet: "Meet", zoom: "Zoom", other: "آخر" }[p]}
               </Chip>
             ))}
           </div>
           <Card className="mt-3">
             <Field
-              label="الرابط (https://…)"
+              label="رابط الاجتماع"
               dir="ltr"
+              placeholder="https://"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
+            <p className="px-4 pb-3 text-xs text-text-muted">
+              {url && link.problem
+                ? link.problem
+                : "الصق رابط الاجتماع أو الدعوة كاملة. زر الانضمام يفتحه مباشرة."}
+            </p>
           </Card>
         </WithSide>
       </div>
