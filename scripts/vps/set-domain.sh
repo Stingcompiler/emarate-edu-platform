@@ -6,8 +6,8 @@
 #
 # From the repository on the owner's Mac (run it once to see the plan, then with --apply):
 #
-#   ssh -i ~/.ssh/ovh_vps_ed25519 ubuntu@<server> 'sudo bash -s' < scripts/vps/set-domain.sh
-#   ssh -i ~/.ssh/ovh_vps_ed25519 ubuntu@<server> 'sudo bash -s -- --apply' < scripts/vps/set-domain.sh
+#   ssh -i ~/.ssh/ovh_vps_ed25519 ubuntu@<server> 'sudo bash -s -- --old=<now> --new=<next>' < scripts/vps/set-domain.sh
+#   ssh -i ~/.ssh/ovh_vps_ed25519 ubuntu@<server> 'sudo bash -s -- --old=<now> --new=<next> --apply' < scripts/vps/set-domain.sh
 #
 # Before: the domain's A records (@, www, portal) point at this server, and no AAAA does.
 # In order, stopping at the first failure (each file is copied first; Caddy is put back if its
@@ -25,8 +25,10 @@
 #   5. checks that the new addresses answer and the old ones redirect.
 # Prints which settings changed, never their values (the env file holds secrets).
 set -euo pipefail
-NEW=eust.edu.sd
-OLD=ecst.stingdev.pro
+# The move to eust.edu.sd is done, and the address before it is gone (owner, 2026-12-29): a next
+# move names both, --old=<the address now> --new=<the next one>.
+NEW=
+OLD=
 APPLY=
 for arg in "$@"; do
   case "$arg" in
@@ -36,6 +38,7 @@ for arg in "$@"; do
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+[ -n "$OLD" ] && [ -n "$NEW" ] || { echo "say both: --old=<address now> --new=<next address>" >&2; exit 2; }
 ENV=/opt/ecst/env
 DEPLOY_ENV=/opt/ecst/autodeploy.env
 BUILD=/opt/ecst/bin/build-site

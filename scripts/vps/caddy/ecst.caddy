@@ -74,13 +74,7 @@ portal.eust.edu.sd {
 	}
 }
 
-# The old addresses and www lead to the same page on eust.edu.sd (scripts/vps/set-domain.sh).
+# www leads to the same page on eust.edu.sd.
 www.eust.edu.sd {
 	redir https://eust.edu.sd{uri} permanent
-}
-ecst.stingdev.pro {
-	redir https://eust.edu.sd{uri} permanent
-}
-portal.ecst.stingdev.pro {
-	redir https://portal.eust.edu.sd{uri} permanent
 }

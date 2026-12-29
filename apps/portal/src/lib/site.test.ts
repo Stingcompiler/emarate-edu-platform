@@ -11,7 +11,7 @@ it("a site path never repeats the language (/ar//ar/ was a 404)", () => {
 
 // «العودة إلى موقع الكلية» from the installed app leaves for the phone's browser (owner,
 // 2026-11-11): a new window alone stayed in a sheet over the app on phones.
-const SITE = "https://ecst.stingdev.pro/ar/contact/?from=portal";
+const SITE = "https://eust.edu.sd/ar/contact/?from=portal";
 const IPHONE_17 =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 const IPHONE_16 =
@@ -60,7 +60,7 @@ it("on older iOS, which lacks that address, it keeps a new window", () => {
 it("on Android, a site link is an intent for a browser, with the page itself as the fallback", () => {
   const { href, target } = siteLinkFor(SITE, app(ANDROID));
   expect(target).toBeUndefined();
-  expect(href).toMatch(/^intent:\/\/ecst\.stingdev\.pro\/ar\/contact\/\?from=portal#Intent;/);
+  expect(href).toMatch(/^intent:\/\/eust\.edu\.sd\/ar\/contact\/\?from=portal#Intent;/);
   expect(href).toContain(";scheme=https;action=android.intent.action.VIEW;");
   expect(href).toContain(`S.browser_fallback_url=${encodeURIComponent(SITE)};end`);
 });
@@ -75,6 +75,6 @@ it("on a computer, a site link asks for a new browser window (a Mac without touc
 
 it("on Android, the page's own #part survives, before the intent's", () => {
   const { href } = siteLinkFor(`${SITE}#fees`, app(ANDROID));
-  expect(href).toMatch(/^intent:\/\/ecst\.stingdev\.pro\/ar\/contact\/\?from=portal#fees#Intent;/);
+  expect(href).toMatch(/^intent:\/\/eust\.edu\.sd\/ar\/contact\/\?from=portal#fees#Intent;/);
   expect(href.lastIndexOf("#")).toBe(href.indexOf("#Intent;"));
 });

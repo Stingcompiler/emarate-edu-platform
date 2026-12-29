@@ -8,7 +8,7 @@
 
 ---
 
-## 1. الموقع العام — `ecst.stingdev.pro` الآن، ثم `ecst.edu.sd` (Astro)
+## 1. الموقع العام — `eust.edu.sd` (Astro)
 
 المسارات بصيغة `/ar/...` و`/en/...` (الافتراضي عربي). كل صفحة: `title`, `description`, `canonical`, `hreflang`, OG, JSON-LD حسب النوع، Breadcrumb.
 
