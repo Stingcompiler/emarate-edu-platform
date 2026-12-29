@@ -68,7 +68,7 @@ test("the sitemap must hold absolute https addresses of one real host", () => {
     /not absolute https/,
   );
   assert.match(
-    checkSitemap(`<urlset>${url("https://ecst.stingdev.pro/ar/")}</urlset>`).join(),
+    checkSitemap(`<urlset>${url("https://demo.stingdev.pro/ar/")}</urlset>`).join(),
     /test address/,
   );
   assert.deepEqual(checkSitemap("<urlset></urlset>"), ["sitemap has no <loc> entries"]);

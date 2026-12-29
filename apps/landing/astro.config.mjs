@@ -8,8 +8,8 @@ const API = new URL(process.env.PUBLIC_API_URL ?? "http://127.0.0.1:8000").origi
 // Static site (SSG): pages are rebuilt from /api/public/* whenever the site
 // team publishes (docs/02 D9, Phase 9).
 export default defineConfig({
-  // The site's own address (canonical, share and sitemap links). A copy on another domain — the
-  // demo at ecst.stingdev.pro — sets SITE_URL at build time.
+  // The site's own address (canonical, share and sitemap links). The server
+  // sets SITE_URL at build time.
   site: process.env.SITE_URL || "https://ecst.edu.sd",
   output: "static",
   vite: { plugins: [tailwindcss()] },
