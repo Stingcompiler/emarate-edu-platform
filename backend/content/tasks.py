@@ -20,7 +20,8 @@ def trigger_site_rebuild(self) -> bool:
 
 @shared_task
 def rebuild_when_due() -> bool:
-    """Items scheduled for later (publish_at) or expiring (announcements' expires_at) change
+    """Items scheduled for later (publish_at) or expiring (announcements' expires_at), and
+    admission on the day it opens or closes, change
     what the site shows when their time comes, not when they are saved: rebuild then (review
     2026-11-01; they waited for the six-hourly build). Runs every ten minutes."""
     from datetime import timedelta
@@ -29,6 +30,8 @@ def rebuild_when_due() -> bool:
     from django.db.models import Q
     from django.utils import timezone
 
+    from admissions.models import AdmissionCycle, ProgramIntake
+
     from .models import Announcement, News, Page, Status
     from .services import request_site_rebuild
 
@@ -36,6 +39,7 @@ def rebuild_when_due() -> bool:
     since = cache.get("site-due-checked") or now - timedelta(minutes=10)
     cache.set("site-due-checked", now, timeout=None)
     window = Q(publish_at__gt=since, publish_at__lte=now)
+    turns = Q(opens_at__gt=since, opens_at__lte=now) | Q(closes_at__gt=since, closes_at__lte=now)
     due = (
         Page.objects.filter(window, status=Status.PUBLISHED).exists()
         or News.objects.filter(window, status=Status.PUBLISHED).exists()
@@ -44,6 +48,8 @@ def rebuild_when_due() -> bool:
             status=Status.PUBLISHED,
             audience=Announcement.Audience.PUBLIC,
         ).exists()
+        or AdmissionCycle.objects.filter(turns, is_active=True).exists()
+        or ProgramIntake.objects.filter(turns, is_open=True, cycle__is_active=True).exists()
     )
     if due:
         request_site_rebuild()

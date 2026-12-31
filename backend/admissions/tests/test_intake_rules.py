@@ -102,3 +102,65 @@ def test_who_decides_reads_the_seats_and_who_holds_them(api, make_user, intake):
     url = f"/api/v1/applications/{last.public_id}/transition"
     moved = client.post(url, {"to": "accepted"}, format="json")
     assert moved.status_code == 200 and moved.data["seats_taken"] == 3
+
+
+def test_the_public_site_follows_a_cycle_and_its_programmes(
+    head, applied, ba_program, monkeypatch, django_capture_on_commit_callbacks
+):
+    """Admission opened or closed showed on the site up to six hours later (owner, 2026-12-31)."""
+    calls = []
+    monkeypatch.setattr("admissions.views.request_site_rebuild", lambda: calls.append(1))
+
+    def rebuilds(send, status):
+        calls.clear()
+        with django_capture_on_commit_callbacks(execute=True):
+            answer = send()
+        assert answer.status_code == status, answer.data
+        return len(calls), answer.data
+
+    cycles = "/api/v1/admission-cycles"
+    now = timezone.now()
+    body = {
+        "academic_year": applied.cycle.academic_year_id,
+        "name": "ربيع",
+        "opens_at": now.isoformat(),
+        "closes_at": (now + timedelta(days=9)).isoformat(),
+    }
+    built, cycle = rebuilds(lambda: head.post(cycles, body, format="json"), 201)
+    assert built == 1
+    cycle = f"{cycles}/{cycle['id']}"
+    assert rebuilds(lambda: head.patch(cycle, {"is_active": False}, format="json"), 200)[0] == 1
+    new = {"cycle": int(cycle.split("/")[-1]), "program": ba_program.pk}
+    built, added = rebuilds(lambda: head.post(INTAKES, new, format="json"), 201)
+    assert built == 1
+    own = f"{INTAKES}/{added['id']}"
+    assert rebuilds(lambda: head.patch(own, {"is_open": False}, format="json"), 200)[0] == 1
+    assert rebuilds(lambda: head.delete(own), 204)[0] == 1
+    assert rebuilds(lambda: head.delete(cycle), 204)[0] == 1
+    # Refused: nothing changed on the site.
+    assert rebuilds(lambda: head.delete(f"{INTAKES}/{applied.pk}"), 409)[0] == 0
+
+
+def test_the_public_site_follows_the_day_admission_opens_and_closes(applied, monkeypatch):
+    from django.core.cache import cache
+
+    from content import services, tasks
+
+    calls = []
+    monkeypatch.setattr(services, "request_site_rebuild", lambda: calls.append(1))
+    cycle, now = applied.cycle, timezone.now()
+
+    def due(row, **fields):
+        type(row).objects.filter(pk=row.pk).update(**fields)
+        cache.delete("site-due-checked")
+        return tasks.rebuild_when_due()
+
+    minute, month = timedelta(minutes=1), timedelta(days=30)
+    assert due(cycle, opens_at=now - month, closes_at=now + month) is False
+    assert due(cycle, opens_at=now - minute) is True
+    assert due(cycle, opens_at=now - month, closes_at=now - minute) is True
+    assert due(cycle, is_active=False) is False  # stopped: its dates change nothing
+    assert due(cycle, is_active=True, closes_at=now + month) is False
+    assert due(applied, closes_at=now - minute) is True  # the programme's own date
+    assert due(applied, is_open=False) is False
+    assert len(calls) == 3
