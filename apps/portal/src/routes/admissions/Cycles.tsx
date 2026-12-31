@@ -17,6 +17,7 @@ import {
 import { DateField } from "../../components/DateField";
 import { api, everyPage } from "../../lib/api";
 import { hasRole, useMe } from "../../lib/auth";
+import { onSite } from "../../lib/admission";
 import { count, N, fmtDate } from "../../lib/format";
 import { ALL } from "../../components/Pager";
 import { Select } from "../../components/Select";
@@ -134,6 +135,10 @@ export function Cycles() {
     },
   });
   const used = new Set((intakes.data ?? []).map((i) => i.program));
+  // The time the page was opened: a cycle turns by the day.
+  const [now] = useState(() => Date.now());
+  const site = cycle && intakes.data ? onSite(cycle, intakes.data, now) : null;
+  const running = !!cycle && onSite(cycle, [{ is_open: true }], now).open;
   const applied = (intakes.data ?? []).reduce((n, i) => n + (i.applications_count ?? 0), 0);
   const removeCycle = useMutation({
     mutationFn: async (id: number) => {
@@ -217,8 +222,16 @@ export function Cycles() {
                 يُغلق: <b>{fmtDate(cycle.closes_at)}</b>
               </span>
               <StatusBadge
-                status={cycle.is_active ? "approved" : "closed"}
-                label={cycle.is_active ? "جارية" : "موقوفة"}
+                status={running ? "approved" : "closed"}
+                label={
+                  !cycle.is_active
+                    ? "موقوفة"
+                    : running
+                      ? "جارية"
+                      : Date.parse(cycle.opens_at) > now
+                        ? "لم تبدأ"
+                        : "انتهت"
+                }
               />
               <span className="ms-auto flex flex-wrap gap-2">
                 <Button
@@ -270,6 +283,11 @@ export function Cycles() {
               </div>
             )}
           </Card>
+          {site && (
+            <div className="mt-3">
+              <Notice tone={site.open ? "success" : "warning"}>{site.text}</Notice>
+            </div>
+          )}
           <SectionLabel>
             البرامج في هذه الدورة · {(intakes.data?.length ?? 0).toLocaleString("ar-u-nu-latn")}
           </SectionLabel>
@@ -282,8 +300,8 @@ export function Cycles() {
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold text-text">{i.program_name}</span>
                     <StatusBadge
-                      status={i.is_open ? "approved" : "closed"}
-                      label={i.is_open ? "يقبل" : "مغلق"}
+                      status={i.is_open && running ? "approved" : "closed"}
+                      label={!i.is_open ? "مغلق" : running ? "يقبل" : "ينتظر فتح الدورة"}
                     />
                   </span>
                   <span className="text-xs text-text-muted">

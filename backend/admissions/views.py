@@ -20,6 +20,7 @@ from accounts.throttles import OTPIPThrottle, OTPTargetThrottle
 from audit.services import RequestMeta, record, snapshot
 from contacts import visitor
 from contacts.visitor import IsVisitor, VisitorAuthentication, VisitorThrottle
+from content.services import request_site_rebuild
 from core.permissions import capability
 from inquiries.models import Inquiry, InquiryMessage
 from inquiries.services import visitor_reply
@@ -65,6 +66,13 @@ def _meta(request):
 
 class _Audited(viewsets.ModelViewSet):
     audit_name = ""
+    # The public site says which programmes take applications: a cycle or an intake that
+    # changes rebuilds it, or it kept the old answer for up to six hours (owner, 2026-12-31).
+    on_site = False
+
+    def _show(self) -> None:
+        if self.on_site:
+            transaction.on_commit(request_site_rebuild)
 
     def get_permissions(self):
         return [IsAuthenticated(), capability("admissions.view", "admissions.manage")()]
@@ -84,6 +92,7 @@ class _Audited(viewsets.ModelViewSet):
             obj,
             department_id=self._department(obj),
         )
+        self._show()
 
     def perform_update(self, serializer):
         old = snapshot(serializer.instance)
@@ -96,6 +105,7 @@ class _Audited(viewsets.ModelViewSet):
             new=snapshot(obj),
             department_id=self._department(obj),
         )
+        self._show()
 
     def perform_destroy(self, instance):
         if hasattr(instance, "applications") and instance.applications.exists():
@@ -124,12 +134,14 @@ class _Audited(viewsets.ModelViewSet):
                 ),
                 code="in_use",
             ) from None
+        self._show()
 
 
 @extend_schema(tags=["admissions"])
 class CycleViewSet(_Audited):
     serializer_class = CycleSerializer
     audit_name = "cycle"
+    on_site = True
 
     def perform_destroy(self, instance):
         """A cycle goes with its programmes only while no one has applied in it; after that it
@@ -152,6 +164,7 @@ class CycleViewSet(_Audited):
                 },
             )
             instance.delete()  # its programmes (intakes) go with it
+        self._show()
 
     def get_queryset(self):
         # Department roles see the cycles their departments' programmes open in, nothing of
@@ -169,6 +182,7 @@ class CycleViewSet(_Audited):
 class IntakeViewSet(_Audited):
     serializer_class = IntakeSerializer
     audit_name = "intake"
+    on_site = True
     filterset_fields = ["cycle", "program", "is_open"]
 
     def get_queryset(self):
